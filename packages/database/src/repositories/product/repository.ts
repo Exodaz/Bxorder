@@ -7,6 +7,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -798,6 +799,57 @@ export const productRepository = {
         )
     }
     return taken
+  },
+
+  /**
+   * Variants of these products that keep their own stock. Read them after
+   * `lockForStock`: every writer of variant stock holds the product's row lock.
+   */
+  async listStockedVariants(
+    input: { productIds: string[] },
+    tx: DatabaseClient = db,
+  ) {
+    if (input.productIds.length === 0) {
+      return []
+    }
+    return await tx
+      .select({
+        id: productVariantModel.id,
+        productId: productVariantModel.productId,
+        sku: productVariantModel.sku,
+        inventoryQuantity: productVariantModel.inventoryQuantity,
+      })
+      .from(productVariantModel)
+      .where(
+        and(
+          inArray(productVariantModel.productId, input.productIds),
+          isNotNull(productVariantModel.inventoryQuantity),
+          // An external store counts its own variants.
+          inArray(
+            productVariantModel.productId,
+            tx
+              .select({ id: productModel.id })
+              .from(productModel)
+              .where(eq(productModel.source, "chatbotx")),
+          ),
+        ),
+      )
+  },
+
+  /** Adds `delta` (negative to take) to one variant's own stock. */
+  async adjustVariantStock(
+    input: { variantId: string; delta: number },
+    tx: DatabaseClient = db,
+  ) {
+    if (input.delta === 0) {
+      return
+    }
+    await tx
+      .update(productVariantModel)
+      .set({
+        inventoryQuantity: sql`${productVariantModel.inventoryQuantity} + ${input.delta}`,
+      })
+      .where(eq(productVariantModel.id, input.variantId))
   },
 
   /**

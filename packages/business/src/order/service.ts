@@ -79,6 +79,10 @@ import {
   settlePaymentsForCancel,
 } from "../order-payment/settle"
 import { paymentMethodUnavailableException } from "../payment-provider/errors"
+import {
+  type StockroomOrderEventDraft,
+  stockroomService,
+} from "../stockroom/service"
 import { workspaceService } from "../workspace/service"
 import {
   ALL_ORDERS,
@@ -215,6 +219,8 @@ type PricedLine = OrderItemInsertValues & {
   gross: number
   /** Stock is taken from this product. */
   stockProductId: string
+  /** Set when the chosen variant keeps its own stock. */
+  stockVariantId: string | null
 }
 
 type OrderTotals = Pick<
@@ -331,7 +337,11 @@ const priceLine = (input: {
       `The chosen variant of "${product.name}" is not available.`,
     )
   }
-  if (!item.variantId && enabledVariants.length > 0) {
+  // Variants with their own stock must be picked, even when all are off.
+  const stockedByVariant =
+    product.source === "chatbotx" &&
+    product.variants.some((candidate) => candidate.inventoryQuantity != null)
+  if (!item.variantId && (enabledVariants.length > 0 || stockedByVariant)) {
     throw orderProductUnavailableException(
       `Choose a variant of "${product.name}".`,
     )
@@ -362,7 +372,7 @@ const priceLine = (input: {
     name: product.name,
     variantLabel: variant ? variantLabel(variant.combination) : null,
     combination: variant?.combination ?? null,
-    sku: product.sku,
+    sku: variant?.sku ?? product.sku,
     retailerId: null,
     imageUrl: product.images[0]?.url ?? null,
     vendorName: product.vendor?.name ?? null,
@@ -375,6 +385,11 @@ const priceLine = (input: {
     lineTotal: line.lineTotal,
     gross: line.gross,
     stockProductId: product.id,
+    // Only our own products: an external store counts its variants itself.
+    stockVariantId:
+      product.source === "chatbotx" && variant?.inventoryQuantity != null
+        ? variant.id
+        : null,
   }
 }
 
@@ -627,23 +642,34 @@ const quantitiesByProduct = (
   return quantities
 }
 
+/** One stock bucket: a variant with its own stock, else the whole product. */
+const stockKey = (line: {
+  stockProductId: string | null
+  stockVariantId?: string | null
+}) => `${line.stockProductId}:${line.stockVariantId ?? ""}`
+
 /**
- * Spreads what each product really lost over the lines that asked for it, in
+ * Spreads what each bucket really lost over the lines that asked for it, in
  * order, so every line records the units it got (a line never records more
- * than it ordered, and the lines of a product add up to what it lost).
+ * than it ordered, and the lines of a bucket add up to what it lost).
  */
 const allocateStockTaken = (
-  lines: Array<{ stockProductId: string | null; quantity: number }>,
-  takenByProduct: Map<string, number>,
+  lines: Array<{
+    stockProductId: string | null
+    stockVariantId?: string | null
+    quantity: number
+  }>,
+  takenByBucket: Map<string, number>,
 ): number[] => {
-  const remaining = new Map(takenByProduct)
+  const remaining = new Map(takenByBucket)
   return lines.map((line) => {
     if (!line.stockProductId) {
       return 0
     }
-    const available = remaining.get(line.stockProductId) ?? 0
+    const key = stockKey(line)
+    const available = remaining.get(key) ?? 0
     const taken = Math.min(line.quantity, available)
-    remaining.set(line.stockProductId, available - taken)
+    remaining.set(key, available - taken)
     return taken
   })
 }
@@ -894,13 +920,13 @@ class OrderService extends BaseService {
         now: new Date(),
       })
 
-      const stockTakenByProduct = await this.takeStock({
+      const stockTakenByBucket = await this.takeStock({
         workspaceId: input.workspaceId,
         lines,
         products,
         tx,
       })
-      const stockTakenByLine = allocateStockTaken(lines, stockTakenByProduct)
+      const stockTakenByLine = allocateStockTaken(lines, stockTakenByBucket)
 
       const number = await ecommerceSettingsRepository.nextOrderNumber(
         input.workspaceId,
@@ -952,7 +978,15 @@ class OrderService extends BaseService {
           workspaceId: input.workspaceId,
           orderId: created.id,
           items: lines.map(
-            ({ gross: _gross, stockProductId: _stock, ...line }, index) => ({
+            (
+              {
+                gross: _gross,
+                stockProductId: _stock,
+                stockVariantId: _variantStock,
+                ...line
+              },
+              index,
+            ) => ({
               ...line,
               stockTaken: stockTakenByLine[index] ?? 0,
             }),
@@ -1078,7 +1112,12 @@ class OrderService extends BaseService {
       currency: draft.currency,
       shippingType: draft.shippingType,
       lines: draft.lines.map(
-        ({ gross: _gross, stockProductId: _stock, ...line }) => line,
+        ({
+          gross: _gross,
+          stockProductId: _stock,
+          stockVariantId: _variantStock,
+          ...line
+        }) => line,
       ),
       totals: draft.totals,
       discount: draft.discount
@@ -1752,6 +1791,7 @@ class OrderService extends BaseService {
   }) {
     assertAllOrdersScope(input.scope ?? ALL_ORDERS)
     const ref = { workspaceId: input.workspaceId, orderId: input.orderId }
+    let cancelled: StockroomOrderEventDraft | undefined
     await db.transaction(async (tx) => {
       // Locked, so a concurrent cancel cannot also give the stock back.
       const current = await orderRepository.findForUpdate(ref, tx)
@@ -1764,6 +1804,15 @@ class OrderService extends BaseService {
       // A paid online order is cancelled (and refunded), never deleted with
       // the money kept; an unpaid one's payment pages are closed first.
       await assertDeletableWithPayments(current, tx)
+      // A sent order stays sent in Stockroom. Read while the lines exist;
+      // queued only after the delete committed.
+      if (current.status === "pending" || current.status === "accepted") {
+        cancelled = await stockroomService.readOrderEvent({
+          ...ref,
+          orderNumber: current.number,
+          status: "cancelled",
+        })
+      }
       // The code before the products, as when placing an order.
       await discountCodeService.release(ref, tx)
       if (STOCK_HOLDING_STATUSES.includes(current.status)) {
@@ -1771,6 +1820,7 @@ class OrderService extends BaseService {
       }
       await orderRepository.delete(ref, tx)
     })
+    await stockroomService.sendOrderEvent(cancelled)
     // The order is gone: the recount finds none and retracts its fact.
     await enqueueOrderRecount(ref)
     await this.invalidateCacheTags(`orders:${input.workspaceId}`)
@@ -1796,6 +1846,13 @@ class OrderService extends BaseService {
   }) {
     const { order } = input
     await this.invalidateCacheTags(`orders:${order.workspaceId}`)
+    // Before the early returns: new orders and contactless ones count too.
+    await stockroomService.queueOrderEvent({
+      workspaceId: order.workspaceId,
+      orderId: order.id,
+      orderNumber: order.number,
+      status: order.status,
+    })
 
     if (input.from === null) {
       // An online order awaiting its payment is announced when the money comes in.
@@ -2270,8 +2327,10 @@ class OrderService extends BaseService {
   }
 
   /**
-   * Takes each line's quantity from its product. A tracked product without
-   * enough stock refuses the order unless it allows out-of-stock purchase.
+   * Takes each line's quantity from its variant when that keeps its own stock,
+   * else from its product. A tracked product without enough stock refuses the
+   * order unless it allows out-of-stock purchase. Returns the units taken per
+   * `stockKey`.
    */
   private async takeStock(input: {
     workspaceId: string
@@ -2279,34 +2338,76 @@ class OrderService extends BaseService {
     products: Map<string, ProductForOrder>
     tx: DatabaseClient
   }): Promise<Map<string, number>> {
-    const needed = quantitiesByProduct(input.lines)
-    const takenByProduct = new Map<string, number>()
+    const needed = new Map<string, { line: PricedLine; quantity: number }>()
+    for (const line of input.lines) {
+      const key = stockKey(line)
+      const quantity = (needed.get(key)?.quantity ?? 0) + line.quantity
+      needed.set(key, { line, quantity })
+    }
+    const takenByBucket = new Map<string, number>()
     const locked = await productRepository.lockForStock(
-      { workspaceId: input.workspaceId, productIds: [...needed.keys()] },
+      {
+        workspaceId: input.workspaceId,
+        productIds: [...quantitiesByProduct(input.lines).keys()],
+      },
       input.tx,
     )
+    const variantStock = input.lines.some((line) => line.stockVariantId)
+      ? new Map(
+          (
+            await productRepository.listStockedVariants(
+              { productIds: locked.map((product) => product.id) },
+              input.tx,
+            )
+          ).map((row) => [row.id, row.inventoryQuantity ?? 0]),
+        )
+      : new Map<string, number>()
     for (const product of locked) {
-      const quantity = needed.get(product.id) ?? 0
-      if (product.inventoryPolicy !== "track" || quantity === 0) {
+      if (product.inventoryPolicy !== "track") {
         continue
       }
-      if (
-        product.inventoryQuantity < quantity &&
-        !product.allowOutOfStockPurchase
-      ) {
-        throw orderOutOfStockException(
-          input.products.get(product.id)?.name ?? product.id,
-        )
+      for (const [key, { line, quantity }] of needed) {
+        if (line.stockProductId !== product.id || quantity === 0) {
+          continue
+        }
+        const onHand = line.stockVariantId
+          ? (variantStock.get(line.stockVariantId) ?? 0)
+          : product.inventoryQuantity
+        if (onHand < quantity && !product.allowOutOfStockPurchase) {
+          throw orderOutOfStockException(
+            input.products.get(product.id)?.name ?? product.id,
+          )
+        }
+        // Stock never goes below zero, so an oversold order takes only what
+        // was there — and only that comes back on a cancel.
+        const fromProduct = {
+          workspaceId: input.workspaceId,
+          productId: product.id,
+        }
+        if (line.stockVariantId) {
+          const taken = Math.max(Math.min(quantity, onHand), 0)
+          await productRepository.adjustVariantStock(
+            { variantId: line.stockVariantId, delta: -taken },
+            input.tx,
+          )
+          // The product keeps the total of its variants.
+          await productRepository.takeInventory(
+            { ...fromProduct, quantity: taken },
+            input.tx,
+          )
+          takenByBucket.set(key, taken)
+        } else {
+          takenByBucket.set(
+            key,
+            await productRepository.takeInventory(
+              { ...fromProduct, quantity },
+              input.tx,
+            ),
+          )
+        }
       }
-      // Stock never goes below zero, so an oversold order takes only what
-      // was there — and only that comes back on a cancel.
-      const taken = await productRepository.takeInventory(
-        { workspaceId: input.workspaceId, productId: product.id, quantity },
-        input.tx,
-      )
-      takenByProduct.set(product.id, taken)
     }
-    return takenByProduct
+    return takenByBucket
   }
 
   /**
@@ -2334,6 +2435,25 @@ class OrderService extends BaseService {
       { workspaceId: input.workspaceId, productIds: [...quantities.keys()] },
       input.tx,
     )
+    const variants = await productRepository.listStockedVariants(
+      { productIds: locked.map((product) => product.id) },
+      input.tx,
+    )
+    for (const item of items) {
+      // By SKU too: saving a product rewrites its variants under new ids.
+      const variant = variants.find(
+        (row) =>
+          row.productId === item.productId &&
+          (row.id === item.variantId ||
+            (row.sku !== null && row.sku === item.sku)),
+      )
+      if (variant && item.stockTaken > 0) {
+        await productRepository.adjustVariantStock(
+          { variantId: variant.id, delta: item.stockTaken },
+          input.tx,
+        )
+      }
+    }
     for (const product of locked) {
       await productRepository.restoreInventory(
         {

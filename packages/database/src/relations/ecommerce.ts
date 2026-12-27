@@ -139,6 +139,19 @@ export const ecommerceRelations = defineRelationsPart(schema, (r) => ({
       optional: false,
     }),
   },
+  integrationStockroomModel: {
+    workspace: r.one.workspaceModel({
+      from: r.integrationStockroomModel.workspaceId,
+      to: r.workspaceModel.id,
+      optional: false,
+    }),
+  },
+  stockroomProductModel: {
+    product: r.one.productModel({
+      from: r.stockroomProductModel.productId,
+      to: r.productModel.id,
+    }),
+  },
   integrationWoocommerceModel: {
     workspace: r.one.workspaceModel({
       from: r.integrationWoocommerceModel.workspaceId,

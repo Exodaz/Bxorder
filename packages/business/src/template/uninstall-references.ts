@@ -423,6 +423,8 @@ export const OWN_CHILD_TABLES: readonly { table: string; column: string }[] = [
   { table: "ProductAddon", column: "productId" },
   { table: "ProductVariant", column: "productId" },
   { table: "ProductVariantOption", column: "productId" },
+  // Says which warehouse product a product mirrors; its id is cleared then.
+  { table: "StockroomProduct", column: "productId" },
 ]
 
 /** A table whose JSON columns embed ids under the registry's field names. */

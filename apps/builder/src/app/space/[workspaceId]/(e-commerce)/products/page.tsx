@@ -4,6 +4,7 @@ import {
   metaCatalogSyncRunService,
   productCategoryService,
   productService,
+  stockroomService,
 } from "@chatbotx.io/business"
 import { resolveExternalStoreLinks } from "@/features/external-store/lib/resolve-store-links"
 import { listImports } from "@/features/import/queries/list-imports.queries"
@@ -11,6 +12,7 @@ import { CategorySidebar } from "@/features/product-categories/components/catego
 import { toSafeMetaCatalogConnection } from "@/features/products/lib/meta-catalog-connection"
 import { ProductsTable } from "@/features/products/products-table"
 import { listProductsSearchParams } from "@/features/products/schema/query"
+import { StockroomCounts } from "@/features/stockroom/components/stockroom-counts"
 import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
 
 export default async function ProductsPage({
@@ -49,10 +51,15 @@ export default async function ProductsPage({
     await ecommerceSettingsService.storeSource(workspaceId),
   )
 
+  const stockroom = await stockroomService.getStatus(workspaceId)
+
   return (
     <div className="flex min-h-0 flex-1">
       <CategorySidebar categories={categories} workspaceId={workspaceId} />
-      <div className="min-w-0 flex-1 p-4">
+      <div className="min-w-0 flex-1 space-y-4 p-4">
+        {stockroom.connected ? (
+          <StockroomCounts stock={stockroom.stock} />
+        ) : null}
         <ProductsTable
           externalStore={
             externalStoreLinks ? { store: externalStoreLinks } : undefined

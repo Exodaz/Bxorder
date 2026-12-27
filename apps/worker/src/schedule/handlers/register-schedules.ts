@@ -87,6 +87,20 @@ export const registerSchedules = async () => {
   )
 
   await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.syncStockroom,
+    {
+      pattern: "*/5 * * * *",
+    },
+    {
+      name: ScheduleJobData.syncStockroom,
+      data: {
+        type: ScheduleJobData.syncStockroom,
+        data: {},
+      },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
     ScheduleJobData.expireUnpaidOrders,
     {
       pattern: everyMinuteAtOffset(ScheduleJobData.expireUnpaidOrders),

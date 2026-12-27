@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import {
   deliverTiktokConversionEvent,
+  stockroomService,
   withBlockedOwnerGuard,
 } from "@chatbotx.io/business"
 import { channelTypes } from "@chatbotx.io/database/partials"
@@ -295,6 +296,10 @@ function startIntegrationWorker() {
             }
             case IntegrationJobAction.liveVideoStatusChange: {
               await recordLiveVideoStatusChange(job.data.data)
+              return
+            }
+            case IntegrationJobAction.postStockroomOrder: {
+              await stockroomService.postOrderEvent(job.data.data)
               return
             }
             case IntegrationJobAction.incomingComment: {

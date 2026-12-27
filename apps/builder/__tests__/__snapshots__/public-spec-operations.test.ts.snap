@@ -4949,6 +4949,26 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "stockroom.connect",
+    "path": "/v1/stockroom",
+  },
+  {
+    "method": "DELETE",
+    "operationId": "stockroom.disconnect",
+    "path": "/v1/stockroom",
+  },
+  {
+    "method": "GET",
+    "operationId": "stockroom.getStatus",
+    "path": "/v1/stockroom",
+  },
+  {
+    "method": "POST",
+    "operationId": "stockroom.sync",
+    "path": "/v1/stockroom/sync",
+  },
+  {
+    "method": "POST",
     "operationId": "tags.create",
     "path": "/v1/tags",
   },

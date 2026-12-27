@@ -13989,7 +13989,8 @@
       "checkout": "Checkout",
       "adSignals": "Comunicar encomendas aos anúncios",
       "shopify": "Shopify",
-      "woocommerce": "WooCommerce"
+      "woocommerce": "WooCommerce",
+      "stockroom": "Stockroom"
     },
     "general": {
       "orderingAvailable": {
@@ -19377,6 +19378,38 @@
       "lastPolledAt": "Última verificação da caixa de correio",
       "lastPollError": "Último erro da caixa de correio",
       "connectedAt": "Ligado em"
+    }
+  },
+  "stockroom": {
+    "apiUrl": {
+      "label": "API URL",
+      "hint": "The base address of your Stockroom API, starting with https://.",
+      "connectedHint": "Your connected Stockroom."
+    },
+    "apiKey": {
+      "label": "API key",
+      "hint": "Stored encrypted and never shown again."
+    },
+    "reservationHours": {
+      "label": "Reservation hours",
+      "hint": "Unpaid bank-transfer orders are cancelled after this many hours. 0 keeps them."
+    },
+    "syncNow": "Sync now",
+    "synced": "Stock synced",
+    "syncError": "Stock sync failed",
+    "neverSynced": "Not synced yet",
+    "lastSynced": "Last synced {time} ({count} SKUs)",
+    "stock": {
+      "ready": "Ready",
+      "reserved": "Reserved",
+      "ordered": "Ordered",
+      "sent": "Sent"
+    },
+    "postEnabled": {
+      "label": "Send orders to Stockroom",
+      "hint": "Leave off until your Stockroom accepts orders.",
+      "on": "Order sending is on",
+      "off": "Order sending is off"
     }
   }
 }

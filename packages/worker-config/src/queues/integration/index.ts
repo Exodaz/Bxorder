@@ -49,6 +49,7 @@ export * from "./smtp-job-ids"
 
 export const IntegrationJobAction = {
   sendFlow: "sendFlow",
+  postStockroomOrder: "postStockroomOrder",
   resumeHeavyStep: "resumeHeavyStep",
   sendSequenceFlow: "sendSequenceFlow",
   runRef: "runRef",
@@ -1762,7 +1763,21 @@ export type IntegrationJobMetaReplyWatch = {
   data: MetaReplyWatchJobData
 }
 
+/** One order state, as told to Stockroom. Self-contained: the order may be gone. */
+export type StockroomOrderEvent = {
+  orderId: string
+  orderNumber: number
+  status: string
+  items: Array<{ sku: string; quantity: number }>
+}
+
+export type IntegrationJobPostStockroomOrder = {
+  type: typeof IntegrationJobAction.postStockroomOrder
+  data: { workspaceId: string; event: StockroomOrderEvent }
+}
+
 export type IntegrationJobData =
+  | IntegrationJobPostStockroomOrder
   | IntegrationJobReceiveMessage
   | IntegrationJobReceiveMessageEcho
   | IntegrationJobLiveVideoStatusChange

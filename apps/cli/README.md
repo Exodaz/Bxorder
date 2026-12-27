@@ -1791,6 +1791,15 @@ product's `status` included, which follows Shopify (`externalStoreManaged`).
 
 ---
 
+### `stockroom` (scope `ecommerce`)
+
+```bash
+chatbotx stockroom get      # Connection, last sync, units ready / reserved / ordered / sent (never the key)
+chatbotx stockroom create --apiUrl <https://stock.example.com/api/v1> --apiKey <key> [--reservationHours 24] [--postEnabled false]
+chatbotx stockroom sync     # Read stock now; new Stockroom products are added as drafts
+chatbotx stockroom delete   # Disconnect; products and their last stock are kept
+```
+
 ### `woocommerce` (scope `ecommerce`)
 
 ```bash

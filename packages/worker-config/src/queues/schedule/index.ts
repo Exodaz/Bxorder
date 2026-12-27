@@ -30,6 +30,7 @@ export const ScheduleJobData = {
   scanAbandonedCarts: "scanAbandonedCarts",
   repairPendingAdClicks: "repairPendingAdClicks",
   expireUnpaidOrders: "expireUnpaidOrders",
+  syncStockroom: "syncStockroom",
   syncUserQuota: "syncUserQuota",
   syncDeploymentQuota: "syncDeploymentQuota",
   reconcileTenants: "reconcileTenants",
@@ -299,6 +300,12 @@ export type ScheduleJobScanAbandonedCarts = {
 /** Every minute: cancels online orders whose payment never came in time. */
 export type ScheduleJobExpireUnpaidOrders = {
   type: typeof ScheduleJobData.expireUnpaidOrders
+  data: Record<string, never>
+}
+
+/** Every 5 minutes: expires reservations and reads Stockroom's stock. */
+export type ScheduleJobSyncStockroom = {
+  type: typeof ScheduleJobData.syncStockroom
   data: Record<string, never>
 }
 
@@ -684,6 +691,7 @@ export type ScheduleJobData =
   | ScheduleJobScanAbandonedCarts
   | ScheduleJobRepairPendingAdClicks
   | ScheduleJobExpireUnpaidOrders
+  | ScheduleJobSyncStockroom
   | ScheduleJobSyncUserQuota
   | ScheduleJobSyncDeploymentQuota
   | ScheduleJobReconcileTenants

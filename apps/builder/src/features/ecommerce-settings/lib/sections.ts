@@ -8,6 +8,7 @@ export const ecommerceSettingsSections = z.enum([
   "adSignals",
   "shopify",
   "woocommerce",
+  "stockroom",
 ])
 export type EcommerceSettingsSection = z.infer<typeof ecommerceSettingsSections>
 

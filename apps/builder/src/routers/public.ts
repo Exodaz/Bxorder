@@ -136,6 +136,7 @@ import { socialPostsAiSeriesPublicRouter } from "@/features/social-posts/api/ai-
 import { socialPostsPublicRouter } from "@/features/social-posts/api/public"
 import { socialPostsAiPublicRouter } from "@/features/social-posts-ai/api/public"
 import { spreadsheetsPublicRouter } from "@/features/spreadsheets/api/public"
+import { stockroomPublicRouter } from "@/features/stockroom/api/public"
 import { tagsPublicRouter } from "@/features/tags/api/public"
 import {
   templateInstallationsPublicRouter,
@@ -306,6 +307,7 @@ export const publicRouter = {
     ...whatsappPaymentPublicRouter,
   },
   whatsappTemplates: whatsappTemplatesPublicRouter,
+  stockroom: stockroomPublicRouter,
   woocommerce: wooCommercePublicRouter,
   responseSla: responseSlaPublicRouter,
   workingHours: workingHoursPublicRouter,

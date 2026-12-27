@@ -97,6 +97,7 @@ import { sweepConnectLinksJob } from "./handlers/sweep-connect-links"
 import { sweepStaleWhatsappCalls } from "./handlers/sweep-stale-whatsapp-calls"
 import { sweepWebhookDeliveries } from "./handlers/sweep-webhook-deliveries"
 import { syncDeploymentQuota } from "./handlers/sync-deployment-quota"
+import { syncStockroom } from "./handlers/sync-stockroom"
 import { syncUserQuota } from "./handlers/sync-user-quota"
 import { teardownExpiredTrial } from "./handlers/teardown-expired-trial"
 import { unsubscribeExpiredTrials } from "./handlers/unsubscribe-expired-trials"
@@ -203,6 +204,10 @@ async function startScheduleWorker() {
 
             case ScheduleJobData.scanAbandonedCarts:
               await scanAbandonedCarts()
+              return
+
+            case ScheduleJobData.syncStockroom:
+              await syncStockroom()
               return
 
             case ScheduleJobData.expireUnpaidOrders:

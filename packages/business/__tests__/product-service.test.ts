@@ -23,6 +23,8 @@ const newTx = () => ({
   delete: mocks.deleteRow,
   insert: mocks.insert,
   execute: mocks.execute,
+  // The variants' own SKU and stock, read before they are rewritten.
+  select: () => ({ from: () => ({ where: async () => [] }) }),
   // Every product counts as installed here, so the lock path still runs.
   query: { templateInstalledResourceModel: installedResourceModelStub() },
 })

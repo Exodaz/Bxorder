@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   lockForStock: vi.fn(),
   takeInventory: vi.fn(),
   restoreInventory: vi.fn(),
+  listStockedVariants: vi.fn(),
+  adjustVariantStock: vi.fn(),
   nextOrderNumber: vi.fn(),
   findSettings: vi.fn(),
   insertOrder: vi.fn(),
@@ -97,6 +99,10 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     lockForStock: (...args: unknown[]) => mocks.lockForStock(...args),
     takeInventory: (...args: unknown[]) => mocks.takeInventory(...args),
     restoreInventory: (...args: unknown[]) => mocks.restoreInventory(...args),
+    listStockedVariants: (...args: unknown[]) =>
+      mocks.listStockedVariants(...args),
+    adjustVariantStock: (...args: unknown[]) =>
+      mocks.adjustVariantStock(...args),
   },
 }))
 
@@ -132,6 +138,13 @@ vi.mock("../../workspace/service", () => ({
 // The ad signals (Meta, Google, TikTok) and the order confirmation templates
 // (WhatsApp inbox, Zalo ZNS) load channel services whose dependencies (quota,
 // analytics) are not part of these tests.
+vi.mock("../../stockroom/service", () => ({
+  stockroomService: {
+    queueOrderEvent: vi.fn(),
+    readOrderEvent: vi.fn(),
+    sendOrderEvent: vi.fn(),
+  },
+}))
 vi.mock("../../inbox/service", () => ({ inboxService: {} }))
 vi.mock("../purchase-signal", () => ({
   sendOrderSignals: async () => ({
@@ -266,6 +279,7 @@ beforeEach(() => {
   mocks.findContact.mockResolvedValue({ id: "c1", locale: null })
   mocks.findWorkspace.mockResolvedValue({ id: "ws1", timezone: "UTC" })
   mocks.resolveDiscount.mockResolvedValue(null)
+  mocks.listStockedVariants.mockResolvedValue([])
 })
 
 describe("orderService.place", () => {
@@ -494,6 +508,144 @@ describe("orderService.place", () => {
     await expect(
       orderService.place(placeInput({ items: [] })),
     ).rejects.toMatchObject({ code: "orderEmpty" })
+  })
+})
+
+describe("orderService.place — stock kept per variant", () => {
+  const variant = (id: string, color: string) => ({
+    id,
+    combination: { Color: color },
+    price: 10,
+    sku: `SKU-${color}`,
+    inventoryQuantity: 2,
+    isEnabled: true,
+  })
+
+  beforeEach(() => {
+    mocks.findForOrder.mockResolvedValue([
+      product({
+        source: "chatbotx",
+        variants: [variant("v-red", "Red"), variant("v-blue", "Blue")],
+      }),
+    ])
+    mocks.lockForStock.mockResolvedValue([
+      {
+        id: "p1",
+        inventoryPolicy: "track",
+        inventoryQuantity: 4,
+        allowOutOfStockPurchase: false,
+      },
+    ])
+    mocks.listStockedVariants.mockResolvedValue([
+      { id: "v-red", productId: "p1", sku: "SKU-Red", inventoryQuantity: 2 },
+      { id: "v-blue", productId: "p1", sku: "SKU-Blue", inventoryQuantity: 2 },
+    ])
+    mocks.takeInventory.mockImplementation(
+      async ({ quantity }: { quantity: number }) => quantity,
+    )
+  })
+
+  test("takes each colour from its own stock and the product total", async () => {
+    await orderService.place(
+      placeInput({
+        items: [
+          { productId: "p1", variantId: "v-red", quantity: 2 },
+          { productId: "p1", variantId: "v-blue", quantity: 1 },
+        ],
+      }),
+    )
+
+    expect(mocks.adjustVariantStock).toHaveBeenCalledWith(
+      { variantId: "v-red", delta: -2 },
+      tx,
+    )
+    expect(mocks.adjustVariantStock).toHaveBeenCalledWith(
+      { variantId: "v-blue", delta: -1 },
+      tx,
+    )
+    expect(mocks.insertItems).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({ sku: "SKU-Red", stockTaken: 2 }),
+          expect.objectContaining({ sku: "SKU-Blue", stockTaken: 1 }),
+        ],
+      }),
+      tx,
+    )
+  })
+
+  test("refuses a line with no colour when every colour is off", async () => {
+    mocks.findForOrder.mockResolvedValue([
+      product({
+        source: "chatbotx",
+        variants: [{ ...variant("v-red", "Red"), isEnabled: false }],
+      }),
+    ])
+
+    await expect(orderService.place(placeInput())).rejects.toThrow("Choose")
+    expect(mocks.insertOrder).not.toHaveBeenCalled()
+  })
+
+  test("refuses a sold-out colour although the product still has stock", async () => {
+    await expect(
+      orderService.place(
+        placeInput({
+          items: [{ productId: "p1", variantId: "v-red", quantity: 3 }],
+        }),
+      ),
+    ).rejects.toThrow()
+
+    expect(mocks.adjustVariantStock).not.toHaveBeenCalled()
+    expect(mocks.insertOrder).not.toHaveBeenCalled()
+  })
+})
+
+describe("orderService — giving variant stock back", () => {
+  const line = { productId: "p1", variantId: "v-old", sku: "SKU-Red" }
+
+  beforeEach(() => {
+    mocks.findOrder.mockResolvedValue({
+      id: "o1",
+      number: 7,
+      workspaceId: "ws1",
+      source: "api",
+      status: "pending",
+      paymentMethod: "cod",
+    })
+    mocks.listItems.mockResolvedValue([{ ...line, stockTaken: 2 }])
+    mocks.lockForStock.mockResolvedValue([{ id: "p1" }])
+    // Saving the product gave the variant a new id; its SKU is the same.
+    mocks.listStockedVariants.mockResolvedValue([
+      { id: "v-new", productId: "p1", sku: "SKU-Red", inventoryQuantity: 0 },
+    ])
+    mocks.transitionStatus.mockResolvedValue({
+      id: "o1",
+      workspaceId: "ws1",
+      status: "cancelled",
+    })
+  })
+
+  test("returns it to the same colour when the order is cancelled", async () => {
+    await orderService.transition({
+      workspaceId: "ws1",
+      orderId: "o1",
+      to: "cancelled",
+      actor: { type: "system" },
+    })
+
+    expect(mocks.adjustVariantStock).toHaveBeenCalledWith(
+      { variantId: "v-new", delta: 2 },
+      tx,
+    )
+  })
+
+  test("returns it when the order is deleted", async () => {
+    await orderService.delete({ workspaceId: "ws1", orderId: "o1" })
+
+    expect(mocks.adjustVariantStock).toHaveBeenCalledWith(
+      { variantId: "v-new", delta: 2 },
+      tx,
+    )
   })
 })
 

@@ -591,6 +591,12 @@ class ProductService extends BaseService {
         tx,
         guarded: true,
       })
+      // Variants are rewritten below; what the form does not carry (own SKU
+      // and stock) is taken from the row with the same option values.
+      const kept = await productVariantService.listForRewrite({
+        productId,
+        tx,
+      })
       await Promise.all([
         productVariantOptionService.deleteByProductId({ productId, tx }),
         productVariantService.deleteByProductId({ productId, tx }),
@@ -602,7 +608,11 @@ class ProductService extends BaseService {
           options: variantOptions,
           tx,
         }),
-        productVariantService.createBulk({ productId, variants, tx }),
+        productVariantService.createBulk({
+          productId,
+          variants: carryOverVariantFields(variants, kept),
+          tx,
+        }),
         productAddonService.createBulk({ productId, addons, tx }),
       ])
       const after = installed
@@ -763,7 +773,56 @@ class ProductVariantOptionService extends BaseService {
   }
 }
 
+/** Option values as one comparable key, whatever order they were typed in. */
+const combinationKey = (combination: Record<string, string>) =>
+  JSON.stringify(
+    Object.entries(combination).sort(([a], [b]) => a.localeCompare(b)),
+  )
+
+export const carryOverVariantFields = (
+  variants: ProductVariantInput[],
+  kept: Pick<
+    ProductVariantModel,
+    "combination" | "sku" | "inventoryQuantity"
+  >[],
+) => {
+  const byKey = new Map(
+    kept.map((row) => [combinationKey(row.combination), row]),
+  )
+  // With stock kept per variant, a new or renamed one starts empty rather
+  // than selling from the product's total.
+  const perVariant = kept.some((row) => row.inventoryQuantity !== null)
+  const unmatched = perVariant ? { inventoryQuantity: 0 } : {}
+  return variants.map((variant) => {
+    const row = byKey.get(combinationKey(variant.combination))
+    return row
+      ? {
+          ...variant,
+          sku: row.sku,
+          inventoryQuantity: row.inventoryQuantity,
+        }
+      : { ...variant, ...unmatched }
+  })
+}
+
 class ProductVariantService extends BaseService {
+  async listForRewrite(input: {
+    productId: string
+    tx?: DatabaseClient
+  }): Promise<
+    Pick<ProductVariantModel, "combination" | "sku" | "inventoryQuantity">[]
+  > {
+    const { productId, tx = db } = input
+    return await tx
+      .select({
+        combination: productVariantModel.combination,
+        sku: productVariantModel.sku,
+        inventoryQuantity: productVariantModel.inventoryQuantity,
+      })
+      .from(productVariantModel)
+      .where(eq(productVariantModel.productId, productId))
+  }
+
   async createBulk(input: {
     productId: string
     variants: ProductVariantInput[]

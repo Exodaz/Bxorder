@@ -6,6 +6,7 @@ import {
   inboxService,
   paymentProviderService,
   shopifyIntegrationService,
+  stockroomService,
   wooCommerceIntegrationService,
 } from "@chatbotx.io/business"
 import { notFound, redirect } from "next/navigation"
@@ -22,6 +23,7 @@ import {
   movedEcommerceSettingsSections,
 } from "@/features/ecommerce-settings/lib/sections"
 import { ShopifySettingsForm } from "@/features/shopify/components/shopify-settings-form"
+import { StockroomSettingsForm } from "@/features/stockroom/components/stockroom-settings-form"
 import { WooCommerceSettingsForm } from "@/features/woocommerce/components/woocommerce-settings-form"
 import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
 
@@ -116,6 +118,12 @@ export default async function EcommerceSettingsSectionPage({
         {section === "shopify" ? (
           <ShopifySettingsForm
             status={shopifyStatus}
+            workspaceId={workspaceId}
+          />
+        ) : null}
+        {section === "stockroom" ? (
+          <StockroomSettingsForm
+            status={await stockroomService.getStatus(workspaceId)}
             workspaceId={workspaceId}
           />
         ) : null}
