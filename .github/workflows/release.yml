@@ -14,6 +14,11 @@ on:
         options:
           - dev
           - prod
+      skip_checks:
+        description: "Skip the quality gate (branch builds only, never tags)"
+        required: false
+        default: false
+        type: boolean
 
 env:
   BUILD_PLATFORMS: linux/amd64 #,linux/arm64
@@ -47,7 +52,9 @@ jobs:
   # single-runner gate here.
   check:
     name: Quality gate
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      startsWith(github.ref, 'refs/tags/v')
+      || (github.event_name == 'workflow_dispatch' && !inputs.skip_checks)
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
