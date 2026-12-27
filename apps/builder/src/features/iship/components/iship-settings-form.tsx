@@ -103,13 +103,22 @@ function ConnectIship({ workspaceId }: { workspaceId: string }) {
         onSubmit={form.handleSubmit((values) => execute(values))}
       >
         <SettingRow description={t("phone.hint")} label={t("phone.label")}>
-          <InputField autoComplete="off" name="phone" />
+          <InputField
+            autoComplete="off"
+            inputMode="tel"
+            name="phone"
+            type="tel"
+          />
         </SettingRow>
         <SettingRow
           description={t("password.hint")}
           label={t("password.label")}
         >
-          <InputField autoComplete="off" name="password" type="password" />
+          <InputField
+            autoComplete="new-password"
+            name="password"
+            type="password"
+          />
         </SettingRow>
         <div className="flex justify-end">
           <Button disabled={isPending} type="submit">

@@ -8,7 +8,11 @@ const thaiPhone = z
   .pipe(z.string().regex(/^0\d{8,9}$/))
 
 export const connectIshipRequest = z.object({
-  phone: z.string().trim().min(8).max(20).describe("iShip account phone."),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+ -]{8,20}$/)
+    .describe("iShip account phone."),
   password: z
     .string()
     .min(1)
