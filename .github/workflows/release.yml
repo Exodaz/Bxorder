@@ -208,15 +208,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push main image
-        if: github.ref_name == 'main'
+      # A manual run on another branch publishes that branch's image (tagged
+      # with the branch name) so it can be tried before merging.
+      - name: Build and push branch image
+        if: github.ref_name == 'main' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch')
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ${{ env.DOCKER_REGISTRY }}/${{ needs.prepare-metadata.outputs.image_namespace }}/${{ matrix.image }}:main
+            ${{ env.DOCKER_REGISTRY }}/${{ needs.prepare-metadata.outputs.image_namespace }}/${{ matrix.image }}:${{ needs.prepare-metadata.outputs.version }}
           labels: ${{ needs.prepare-metadata.outputs.labels }}
           # Per-leg scope: the five matrix legs otherwise share one unscoped GHA
           # cache namespace and evict each other against the 10GB LRU budget.
