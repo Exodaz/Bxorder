@@ -437,6 +437,7 @@ describe("x-mcp outbound policy", () => {
       "miniApps.publishWhatsappDraft",
       "miniApps.pushWhatsappDraft",
       "postFeeds.resume",
+      "products.publish",
       "socialPosts.publish",
       "tiktokEvents.sendTestEvent",
       "webhooks.resendDelivery",

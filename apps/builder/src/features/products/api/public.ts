@@ -57,6 +57,7 @@ import {
   syncProductsToMetaCatalog,
 } from "../lib/meta-catalog-operations"
 import { startProductImportJob } from "../lib/start-product-import"
+import { adjustProductStockRequest } from "../schema/action"
 import {
   createMetaCatalogPublicRequest,
   createProductPublicRequest,
@@ -497,6 +498,66 @@ export const productsPublicRouter = {
         workspaceId: context.workspace.id,
         productId: id,
         ...data,
+      })
+    }),
+
+  adjustStock: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/products/{id}/stock",
+      summary: "Adjust product stock",
+      description:
+        "Use this to change what a product or one variant has in stock. A Stockroom product takes `variantId` and `adjustment` (added to the warehouse count on every sync; Stockroom is not changed). Any other product takes `quantity`. Read ids and current stock with `products.get`.",
+      successStatus: 204,
+      tags: ["Products"],
+    })
+    .input(
+      adjustProductStockRequest.and(
+        z.object({
+          id: zodBigintAsString().describe(
+            "Product id. Get it from `products.list`.",
+          ),
+        }),
+      ),
+    )
+    .errors({
+      ...possibleErrorsOnMutatingResource,
+      ...externalStoreManagedErrors,
+    })
+    .handler(async ({ context, input }) => {
+      const { id, ...data } = input
+      await productService.adjustStock({
+        ...data,
+        workspaceId: context.workspace.id,
+        productId: id,
+      })
+    }),
+
+  publish: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/products/{id}/publish",
+      summary: "Publish product",
+      description:
+        "Use this to put a product on sale: sets it active and, for a Stockroom product, enables every variant that has stock. A variant without a price can then only be ordered with an agreed unit price.",
+      successStatus: 204,
+      tags: ["Products"],
+    })
+    .input(
+      z.object({
+        id: zodBigintAsString().describe(
+          "Product id. Get it from `products.list`.",
+        ),
+      }),
+    )
+    .errors({
+      ...possibleErrorsOnMutatingResource,
+      ...externalStoreManagedErrors,
+    })
+    .handler(async ({ context, input }) => {
+      await productService.publish({
+        workspaceId: context.workspace.id,
+        productId: input.id,
       })
     }),
 

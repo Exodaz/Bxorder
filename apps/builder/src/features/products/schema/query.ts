@@ -3,10 +3,13 @@ import {
   createSearchParamsCache,
   parseAsInteger,
   parseAsString,
+  parseAsStringLiteral,
 } from "nuqs/server"
 import z from "zod"
 import { basePaginationRequest } from "@/lib/pagination"
 import { type ProductResource, productResource } from "./resource"
+
+const stockStatuses = ["available", "soldOut"] as const
 
 export const listProductsSearchParams = createSearchParamsCache({
   page: parseAsInteger.withDefault(1),
@@ -16,6 +19,7 @@ export const listProductsSearchParams = createSearchParamsCache({
   ]),
   name: parseAsString,
   categoryId: parseAsString,
+  stockStatus: parseAsStringLiteral(stockStatuses).withDefault("available"),
 })
 
 export type ListProductsSearchParams = Awaited<
@@ -37,6 +41,12 @@ export const listProductsRequest = basePaginationRequest.extend({
     .nullish()
     .describe(
       "Restrict to products in this category. Get it from `productCategories.list`.",
+    ),
+  stockStatus: z
+    .enum(stockStatuses)
+    .nullish()
+    .describe(
+      "`soldOut` lists warehouse (Stockroom) products with no stock left; `available` leaves those out. Omit for every product.",
     ),
 })
 export type ListProductsRequest = z.infer<typeof listProductsRequest>

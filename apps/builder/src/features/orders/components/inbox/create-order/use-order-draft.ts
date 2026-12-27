@@ -18,7 +18,9 @@ export type DraftLine = {
   productId: string
   name: string
   variantId: string | null
-  variants: Array<{ id: string; label: string }>
+  variants: Array<{ id: string; label: string; price?: number }>
+  /** The product's list price, for one without variants. */
+  price?: number
   quantity: number
   /** A price per unit the member typed; null keeps the product's price and discount. */
   agreedPrice: number | null

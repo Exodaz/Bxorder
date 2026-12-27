@@ -11244,7 +11244,8 @@
       "moreActions": "Digər əməliyyatlar",
       "quoteError": "Sifarişin qiymətini hesablamaq mümkün olmadı. Məhsulları yoxlayın və yenidən cəhd edin.",
       "discountTooLarge": "Endirim məhsulların dəyərindən böyükdür.",
-      "productDiscount": "Məhsul endirimi"
+      "productDiscount": "Məhsul endirimi",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "Reklam mənbəyi",
@@ -11407,6 +11408,26 @@
       "loading": "Yüklənir...",
       "loadError": "Məhsul təfərrüatlarını yükləmək mümkün olmadı",
       "close": "Bağla"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

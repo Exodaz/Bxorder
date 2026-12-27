@@ -7864,7 +7864,8 @@
       "moreActions": "Fler åtgärder",
       "quoteError": "Det gick inte att räkna ut orderns pris. Kontrollera produkterna och försök igen.",
       "discountTooLarge": "Rabatten är större än produkternas värde.",
-      "productDiscount": "Produktrabatt"
+      "productDiscount": "Produktrabatt",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "Annonskälla",
@@ -9370,6 +9371,26 @@
       "loading": "Läser in...",
       "loadError": "Det gick inte att läsa in produktdetaljerna",
       "close": "Stäng"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "qrCodeGenerator": {

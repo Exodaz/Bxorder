@@ -7574,7 +7574,8 @@
       "moreActions": "פעולות נוספות",
       "quoteError": "לא ניתן לחשב את מחיר ההזמנה. בדקו את המוצרים ונסו שוב.",
       "discountTooLarge": "ההנחה גדולה ממחיר המוצרים.",
-      "productDiscount": "הנחת מוצר"
+      "productDiscount": "הנחת מוצר",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "מקור המודעה",
@@ -7737,6 +7738,26 @@
       "loading": "טוען...",
       "loadError": "לא ניתן לטעון את פרטי המוצר",
       "close": "סגור"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

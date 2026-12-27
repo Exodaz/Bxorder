@@ -10548,7 +10548,8 @@
       "moreActions": "Thao tác khác",
       "quoteError": "Không tính được tiền đơn. Kiểm tra lại sản phẩm rồi thử lại.",
       "discountTooLarge": "Giảm giá đang lớn hơn tiền hàng.",
-      "productDiscount": "Giảm giá sản phẩm"
+      "productDiscount": "Giảm giá sản phẩm",
+      "needsPrice": "Sản phẩm này chưa có giá: nhập đơn giá đã thỏa thuận"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",
@@ -10711,6 +10712,26 @@
       "loading": "Đang tải...",
       "loadError": "Không thể tải chi tiết sản phẩm",
       "close": "Đóng"
+    },
+    "stockDialog": {
+      "title": "Sản phẩm",
+      "item": "Mục",
+      "price": "Giá",
+      "stock": "Tồn kho",
+      "adjustStock": "Điều chỉnh tồn kho",
+      "adjustment": "Điều chỉnh (+/-)",
+      "newQuantity": "Số lượng mới",
+      "note": "Ghi chú",
+      "adjusted": "đã điều chỉnh {value}",
+      "adjustmentHint": "Được cộng vào số lượng Stockroom mỗi lần đồng bộ. Stockroom không thay đổi. Nhập 0 để xóa.",
+      "publish": "Xuất bản",
+      "published": "Đã xuất bản sản phẩm",
+      "saved": "Đã lưu tồn kho",
+      "failed": "Đã xảy ra lỗi",
+      "showSoldOut": "Hết hàng",
+      "showAvailable": "Còn hàng",
+      "enableVariants": "Bán các phân loại còn hàng",
+      "notOnSale": "Chưa bán"
     }
   },
   "tiktok": {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   createVariants: vi.fn(),
   appendOptionValues: vi.fn(),
+  createProduct: vi.fn(async () => "p2"),
 }))
 
 vi.mock("@chatbotx.io/database/client", () => ({
@@ -20,6 +21,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     updateIntegration: async () => undefined,
     listLinks: async () => [{ stockroomProductId: "1", productId: "p1" }],
     listVariants: async () => [{ id: "v1", sku: "A", combination: {} }],
+    createProduct: mocks.createProduct,
     createVariants: mocks.createVariants,
     appendOptionValues: mocks.appendOptionValues,
     committedBySku: async () => new Map(),
@@ -71,6 +73,26 @@ describe("stockroomService.sync", () => {
       expect.anything(),
     )
     expect(mocks.appendOptionValues).toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  test("brings in a new product only when it has stock", async () => {
+    const newcomer = (id: string, available: number) => ({
+      ...row(`N${id}`, "Red"),
+      product: { id, name: "New" },
+      available,
+    })
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ data: [newcomer("2", 0), newcomer("3", 1)] }),
+    )
+
+    await stockroomService.sync("ws1")
+
+    expect(mocks.createProduct).toHaveBeenCalledTimes(1)
+    expect(mocks.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ stockroomProductId: "3" }),
+      expect.anything(),
+    )
     vi.unstubAllGlobals()
   })
 

@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest"
+import { splitOrderableItems } from "../src/order/service"
 import { carryOverVariantFields } from "../src/product/service"
 import {
   fetchStockroomStock,
@@ -204,5 +205,60 @@ describe("guessed product SKUs", () => {
       null,
       "LGB-ACE",
     ])
+  })
+})
+
+describe("the shop's own changes", () => {
+  const product = (stockroomLinks: { id: string }[]) =>
+    new Map([
+      [
+        "1",
+        {
+          id: "1",
+          name: "Bag",
+          status: "active",
+          source: "chatbotx",
+          price: 0,
+          discount: 0,
+          taxes: 0,
+          images: [],
+          variants: [],
+          vendor: null,
+          stockroomLinks,
+        },
+      ],
+    ]) as unknown as Parameters<typeof splitOrderableItems>[0]
+  const item = { productId: "1", variantId: null, quantity: 1 }
+
+  test("a warehouse product without a price needs an agreed one", () => {
+    const linked = product([{ id: "9" }])
+
+    expect(splitOrderableItems(linked, [item]).orderable).toHaveLength(0)
+    expect(
+      splitOrderableItems(linked, [{ ...item, unitPrice: 990 }]).orderable,
+    ).toHaveLength(1)
+    // A product of our own may be free.
+    expect(splitOrderableItems(product([]), [item]).orderable).toHaveLength(1)
+  })
+
+  test("a stock adjustment survives the edit form's rewrite", () => {
+    const [variant] = carryOverVariantFields(
+      [{ combination: { Color: "Red" }, price: 1, isEnabled: true }],
+      [
+        {
+          combination: { Color: "Red" },
+          sku: "A",
+          inventoryQuantity: 7,
+          stockAdjustment: 2,
+          stockAdjustmentNote: "found",
+        },
+      ],
+    )
+
+    expect(variant).toMatchObject({
+      inventoryQuantity: 7,
+      stockAdjustment: 2,
+      stockAdjustmentNote: "found",
+    })
   })
 })

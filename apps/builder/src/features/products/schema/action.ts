@@ -227,6 +227,34 @@ export const productFormRequest = z.object({
 
 export type ProductFormRequest = z.infer<typeof productFormRequest>
 
+export const adjustProductStockRequest = z.object({
+  variantId: z
+    .string()
+    .regex(/^\d+$/)
+    .nullish()
+    .describe("The variant to change. Ids come from `products.get`."),
+  quantity: z
+    .number()
+    .int()
+    .min(0)
+    .max(1_000_000)
+    .nullish()
+    .describe("The new stock, for a product not mirrored from Stockroom."),
+  adjustment: z
+    .number()
+    .int()
+    .min(-1_000_000)
+    .max(1_000_000)
+    .nullish()
+    .describe(
+      "Stockroom products only: units added to (or, if negative, taken from) the warehouse count on every sync. 0 clears it. Stockroom itself is not changed.",
+    ),
+  note: z.string().trim().max(200).nullish().describe("Why it was adjusted."),
+})
+export type AdjustProductStockRequest = z.infer<
+  typeof adjustProductStockRequest
+>
+
 export const toggleProductActiveRequest = z.object({ isActive: z.boolean() })
 
 export type ProductInsertData = Omit<

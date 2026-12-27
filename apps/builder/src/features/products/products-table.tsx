@@ -24,6 +24,7 @@ import type { listImports } from "@/features/import/queries/list-imports.queries
 import { TemplateLockedList } from "@/features/templates/components/lock-context"
 import { ImportProductDialog } from "./components/import-product-dialog"
 import { MetaCatalogDialog } from "./components/meta-catalog-dialog"
+import { ProductStockDialog } from "./components/product-stock-dialog"
 import { DeleteProductsDialog } from "./delete-product-dialog"
 import { getProductColumns } from "./products-table-columns"
 import { ProductsTableToolbarActions } from "./products-table-toolbar-actions"
@@ -37,6 +38,8 @@ type ProductsTableProps = {
   initialMetaCatalogState: Parameters<
     typeof MetaCatalogDialog
   >[0]["initialState"]
+  /** Set for a workspace with Stockroom: which products are listed. */
+  stockStatus?: "available" | "soldOut"
   /** Set while the store source is an external store: the table is read-only. */
   externalStore?: {
     store: ExternalStoreLinks
@@ -49,6 +52,7 @@ export function ProductsTable({
   importHistoryPromise,
   initialMetaCatalogState,
   externalStore,
+  stockStatus,
 }: ProductsTableProps) {
   const t = useTranslations()
   const router = useRouter()
@@ -93,6 +97,22 @@ export function ProductsTable({
             />
           ) : (
             <div className="flex items-center gap-2">
+              {stockStatus ? (
+                <Link
+                  className={buttonVariants({ size: "sm", variant: "outline" })}
+                  href={
+                    stockStatus === "soldOut"
+                      ? `/space/${workspaceId}/products`
+                      : `/space/${workspaceId}/products?stockStatus=soldOut`
+                  }
+                >
+                  {t(
+                    stockStatus === "soldOut"
+                      ? "products.stockDialog.showAvailable"
+                      : "products.stockDialog.showSoldOut",
+                  )}
+                </Link>
+              ) : null}
               <Link
                 className={buttonVariants({ size: "sm" })}
                 href={`/space/${workspaceId}/products/create`}
@@ -129,6 +149,14 @@ export function ProductsTable({
             </DataTableToolbar>
           </DataTable>
         </TemplateLockedList>
+
+        {!externalStore && rowAction?.variant === "view" ? (
+          <ProductStockDialog
+            onClose={() => setRowAction(null)}
+            productId={rowAction.row.original.id}
+            workspaceId={workspaceId}
+          />
+        ) : null}
 
         {externalStore && rowAction?.variant === "view" ? (
           <ProductExternalDetailsDialog

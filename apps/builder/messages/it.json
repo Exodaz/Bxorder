@@ -10193,7 +10193,8 @@
       "moreActions": "Altre azioni",
       "quoteError": "Impossibile calcolare il prezzo dell'ordine. Controlla i prodotti e riprova.",
       "discountTooLarge": "Lo sconto supera il valore dei prodotti.",
-      "productDiscount": "Sconto prodotto"
+      "productDiscount": "Sconto prodotto",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "Origine annuncio",
@@ -10356,6 +10357,26 @@
       "loading": "Caricamento...",
       "loadError": "Impossibile caricare i dettagli del prodotto",
       "close": "Chiudi"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

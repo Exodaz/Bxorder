@@ -35,6 +35,7 @@ export default async function ProductsPage({
         sort: search.sort,
         name: search.name,
         categoryId: search.categoryId,
+        stockStatus: search.stockStatus,
       }),
       productCategoryService.list(workspaceId),
       listImports({
@@ -70,6 +71,7 @@ export default async function ProductsPage({
             history: metaHistory,
           }}
           promises={Promise.resolve([products])}
+          stockStatus={stockroom.connected ? search.stockStatus : undefined}
           workspaceId={workspaceId}
         />
       </div>

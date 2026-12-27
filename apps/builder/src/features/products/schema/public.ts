@@ -107,6 +107,12 @@ const variant = z.object({
     .nullable()
     .optional()
     .describe("The variant's live-sale CF code."),
+  id: z.string().optional().describe("The variant id."),
+  stockAdjustment: z
+    .number()
+    .optional()
+    .describe("The shop's own change to the Stockroom count."),
+  stockAdjustmentNote: z.string().nullable().optional(),
   inventoryQuantity: z
     .number()
     .nullable()

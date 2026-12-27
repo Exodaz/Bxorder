@@ -26,6 +26,7 @@ import {
   productCategoryModel,
   productModel,
   productVariantModel,
+  stockroomProductModel,
   vendorModel,
 } from "@chatbotx.io/database/schema"
 import {
@@ -43,6 +44,11 @@ export type ProductListInput = {
   source?: StoreSource
   name?: string | null
   categoryId?: string | null
+  /**
+   * `soldOut` is the warehouse products with nothing left; `available` is
+   * everything else. Left out, both.
+   */
+  stockStatus?: "available" | "soldOut" | null
   /** Only these products — how a picker names the ones already chosen. */
   ids?: string[] | null
   page?: number
@@ -94,7 +100,22 @@ type ProductListWhere = NonNullable<
   >["where"]
 >
 
-type ProductSearchColumns = Record<"id" | "name" | "sku" | "cfCode", SQLWrapper>
+type ProductSearchColumns = Record<
+  "id" | "name" | "sku" | "cfCode" | "inventoryQuantity",
+  SQLWrapper
+>
+
+/** Only warehouse products can be sold out: others may not track stock. */
+export const stockStatusCondition = (
+  table: Record<"id" | "inventoryQuantity", SQLWrapper>,
+  status: "available" | "soldOut",
+) => {
+  const soldOut = sql`(coalesce(${table.inventoryQuantity}, 0) <= 0 AND EXISTS (
+    SELECT 1 FROM ${stockroomProductModel}
+    WHERE ${stockroomProductModel.productId} = ${table.id}
+  ))`
+  return status === "soldOut" ? soldOut : sql`NOT ${soldOut}`
+}
 
 /** The search box finds by name, SKU or CF code, the variants' too. */
 export const searchByNameOrCode = (
@@ -144,7 +165,27 @@ const shopVisibleWhere = (input: {
       eq(input.subcategory.isVisible, true),
     ),
     or(isNull(productModel.vendorId), eq(vendorModel.isActive, true)),
+    hasPrice(productModel),
   )
+
+/**
+ * False for a warehouse product nobody has priced: it cannot be ordered
+ * without an agreed price, so the webshop does not show it.
+ */
+export const hasPrice = (table: Record<"id" | "price", SQLWrapper>) =>
+  sql`NOT (
+    coalesce(${table.price}, 0) <= 0
+    AND EXISTS (
+      SELECT 1 FROM ${stockroomProductModel}
+      WHERE ${stockroomProductModel.productId} = ${table.id}
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM ${productVariantModel}
+      WHERE ${productVariantModel.productId} = ${table.id}
+        AND ${productVariantModel.isEnabled}
+        AND ${productVariantModel.price} > 0
+    )
+  )`
 
 /**
  * The Meta catalog each product was imported from (its name, else its id).
@@ -195,9 +236,15 @@ export const productRepository = {
       workspaceId: input.workspaceId,
       source: input.source ?? "chatbotx",
       // `RAW`, so the count below (which has no relations) can read it too.
-      ...(input.name
+      ...(input.name || input.stockStatus
         ? {
-            RAW: (table) => searchByNameOrCode(table, input.name as string),
+            RAW: (table) =>
+              sql`${and(
+                input.name ? searchByNameOrCode(table, input.name) : undefined,
+                input.stockStatus
+                  ? stockStatusCondition(table, input.stockStatus)
+                  : undefined,
+              )}`,
           }
         : {}),
       id: input.ids?.length ? { in: input.ids } : undefined,
@@ -741,6 +788,50 @@ export const productRepository = {
    * Everything an order line copies from a product: its variants to price a
    * variant line, and the vendor's name kept on the line.
    */
+  /** Call with the product row locked (`lockForStock`). */
+  async listVariantStock(productId: string, tx: DatabaseClient) {
+    return await tx
+      .select({
+        id: productVariantModel.id,
+        isEnabled: productVariantModel.isEnabled,
+        inventoryQuantity: productVariantModel.inventoryQuantity,
+        stockAdjustment: productVariantModel.stockAdjustment,
+      })
+      .from(productVariantModel)
+      .where(eq(productVariantModel.productId, productId))
+  },
+
+  async updateVariantStock(
+    input: {
+      variantId: string
+      values: {
+        inventoryQuantity?: number
+        stockAdjustment?: number
+        stockAdjustmentNote?: string | null
+        isEnabled?: boolean
+      }
+    },
+    tx: DatabaseClient,
+  ) {
+    await tx
+      .update(productVariantModel)
+      .set(input.values)
+      .where(eq(productVariantModel.id, input.variantId))
+  },
+
+  async updateStock(
+    input: { productId: string; inventoryQuantity: number },
+    tx: DatabaseClient,
+  ) {
+    await tx
+      .update(productModel)
+      .set({
+        inventoryPolicy: "track",
+        inventoryQuantity: input.inventoryQuantity,
+      })
+      .where(eq(productModel.id, input.productId))
+  },
+
   async findForOrder(
     input: { workspaceId: string; productIds: string[]; source?: StoreSource },
     tx: DatabaseClient = db,
@@ -757,6 +848,7 @@ export const productRepository = {
       },
       with: {
         variants: true,
+        stockroomLinks: { columns: { id: true } },
         vendor: {
           columns: {
             name: true,

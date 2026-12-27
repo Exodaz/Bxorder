@@ -24,6 +24,11 @@ export const productRelations = defineRelationsPart(schema, (r) => ({
       from: r.productModel.id,
       to: r.productVariantModel.productId,
     }),
+    /** Set when the product mirrors a Stockroom one. */
+    stockroomLinks: r.many.stockroomProductModel({
+      from: r.productModel.id,
+      to: r.stockroomProductModel.productId,
+    }),
     addons: r.many.productAddonModel({
       from: r.productModel.id,
       to: r.productAddonModel.productId,

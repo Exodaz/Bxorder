@@ -222,6 +222,7 @@ export const stockroomRepository = {
         id: productVariantModel.id,
         sku: productVariantModel.sku,
         combination: productVariantModel.combination,
+        stockAdjustment: productVariantModel.stockAdjustment,
       })
       .from(productVariantModel)
       .where(eq(productVariantModel.productId, productId))

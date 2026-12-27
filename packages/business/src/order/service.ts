@@ -349,6 +349,12 @@ const priceLine = (input: {
 
   const agreedPrice = item.unitPrice ?? null
   const unitPrice = agreedPrice ?? variant?.price ?? product.price
+  // The warehouse sends no price for some products: one has to be agreed.
+  if (product.stockroomLinks?.length && unitPrice <= 0) {
+    throw orderProductUnavailableException(
+      `"${product.name}" has no price yet. Set one, or give a unit price.`,
+    )
+  }
   // A price agreed with the customer is final: no product discount on top.
   const discountPercent =
     agreedPrice === null

@@ -11244,7 +11244,8 @@
       "moreActions": "More actions",
       "quoteError": "Couldn't price the order. Check the products and try again.",
       "discountTooLarge": "The discount is larger than the products.",
-      "productDiscount": "Product discount"
+      "productDiscount": "Product discount",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "Ad source",
@@ -11407,6 +11408,26 @@
       "loading": "Loading...",
       "loadError": "Could not load the product details",
       "close": "Close"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

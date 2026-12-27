@@ -10193,7 +10193,8 @@
       "moreActions": "その他の操作",
       "quoteError": "注文の金額を計算できませんでした。商品を確認して、もう一度お試しください。",
       "discountTooLarge": "割引が商品の金額を超えています。",
-      "productDiscount": "商品割引"
+      "productDiscount": "商品割引",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "広告ソース",
@@ -10356,6 +10357,26 @@
       "loading": "読み込み中...",
       "loadError": "商品の詳細を読み込めませんでした",
       "close": "閉じる"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

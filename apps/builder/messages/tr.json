@@ -10193,7 +10193,8 @@
       "moreActions": "Diğer işlemler",
       "quoteError": "Siparişin fiyatı hesaplanamadı. Ürünleri kontrol edip tekrar deneyin.",
       "discountTooLarge": "İndirim, ürünlerin tutarından büyük.",
-      "productDiscount": "Ürün indirimi"
+      "productDiscount": "Ürün indirimi",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "Reklam kaynağı",
@@ -10356,6 +10357,26 @@
       "loading": "Yükleniyor...",
       "loadError": "Ürün ayrıntıları yüklenemedi",
       "close": "Kapat"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

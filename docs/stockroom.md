@@ -12,6 +12,13 @@ nothing and records `syncError`.
 - One Stockroom product is one product with Color / Size variants, matched by
   SKU. New ones are **drafts**; a variant with price 0 is off. Name, price,
   images and status are never overwritten afterwards.
+- A Stockroom product with nothing to sell is not brought in. One that sells out
+  later is kept (its price, pictures and CF codes with it) but listed only under
+  `stockStatus=soldOut`.
+- `products.adjustStock` keeps a per-variant `adjustment` that every sync adds to
+  the Stockroom count. Stockroom is not told: recording the same units there too
+  counts them twice.
+- A mirrored product with no price is ordered only with an agreed unit price.
 - The product SKU is Stockroom's `parentSku`, else the leading parts its
   variant SKUs share (two or more, and only if no other product gets the same).
   It is left empty otherwise, and never overwritten once set.

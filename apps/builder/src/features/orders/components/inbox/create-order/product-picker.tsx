@@ -57,6 +57,7 @@ export function ProductPicker({
       key: `${product.id}:${Date.now()}`,
       productId: product.id,
       name: product.name,
+      price: product.price,
       quantity: 1,
       agreedPrice: null,
     }
@@ -69,9 +70,15 @@ export function ProductPicker({
       .filter((variant) => variant.isEnabled)
       .map((variant) => ({
         id: variant.id,
-        label: variantLabel(variant.combination),
+        price: variant.price,
+        stock: variant.inventoryQuantity,
+        label:
+          variant.inventoryQuantity == null
+            ? variantLabel(variant.combination)
+            : `${variantLabel(variant.combination)} · ${t("inboxPanel.stock", { count: variant.inventoryQuantity })}`,
       }))
-    const first = variants[0]
+    const first =
+      variants.find((variant) => (variant.stock ?? 1) > 0) ?? variants[0]
     if (!first) {
       toast.error(t("inboxPanel.productUnavailable"))
       return

@@ -21,6 +21,7 @@ import type {
   ProductVariantModel,
   ProductVariantOptionModel,
 } from "@chatbotx.io/database/types"
+import { invalidateCacheByTags } from "@chatbotx.io/redis"
 import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { resolveStoreSource } from "../ecommerce-settings/store-source"
@@ -91,6 +92,9 @@ export type ProductVariantInput = {
   /** Omitted keeps what the variant has. */
   sku?: string | null
   cfCode?: string | null
+  /** Set by `adjustStock` only; a rewrite carries them over. */
+  stockAdjustment?: number
+  stockAdjustmentNote?: string | null
 }
 
 export type ProductAddonInput = {
@@ -680,6 +684,142 @@ class ProductService extends BaseService {
     })
   }
 
+  /**
+   * The shop's own stock change. A warehouse product's count is the
+   * warehouse's, so what is kept there is a difference that each sync adds;
+   * any other product is simply counted again.
+   */
+  async adjustStock(input: {
+    workspaceId: string
+    productId: string
+    variantId?: string | null
+    quantity?: number | null
+    adjustment?: number | null
+    note?: string | null
+  }): Promise<void> {
+    const { workspaceId, productId } = input
+    await this.assertManagedHere({ workspaceId, productIds: [productId] })
+    await db.transaction(async (tx) => {
+      const [product] = await productRepository.lockForStock(
+        { workspaceId, productIds: [productId] },
+        tx,
+      )
+      if (!product) {
+        throw notFoundException("Product does not exist.")
+      }
+      const linked = await stockroomRepository.isLinkedProduct(
+        { workspaceId, productId },
+        tx,
+      )
+      const variants = await productRepository.listVariantStock(productId, tx)
+      const variant = input.variantId
+        ? variants.find((row) => row.id === input.variantId)
+        : undefined
+      if (input.variantId && !variant) {
+        throw notFoundException("Variant does not exist.")
+      }
+      if (linked) {
+        if (!variant || input.adjustment == null) {
+          throw stockException(
+            "A warehouse product takes a variantId and an adjustment.",
+          )
+        }
+        const adjusted = (row: (typeof variants)[number]) => {
+          const current = row.inventoryQuantity ?? 0
+          // Clamped at 0, the warehouse count cannot be worked back out of
+          // it: taking the reduction away would invent stock. Sync sets it.
+          const counted =
+            current === 0 && row.stockAdjustment < 0
+              ? row.stockAdjustment
+              : current - row.stockAdjustment
+          return Math.max(0, counted + (input.adjustment as number))
+        }
+        const quantityOf = (row: (typeof variants)[number]) =>
+          row.id === variant.id ? adjusted(row) : (row.inventoryQuantity ?? 0)
+        await productRepository.updateVariantStock(
+          {
+            variantId: variant.id,
+            values: {
+              inventoryQuantity: quantityOf(variant),
+              stockAdjustment: input.adjustment,
+              stockAdjustmentNote: blankToNull(input.note),
+            },
+          },
+          tx,
+        )
+        await productRepository.updateStock(
+          {
+            productId,
+            inventoryQuantity: variants.reduce(
+              (sum, row) => sum + quantityOf(row),
+              0,
+            ),
+          },
+          tx,
+        )
+        return
+      }
+      if (input.quantity == null) {
+        throw stockException("Give the new quantity.")
+      }
+      if (variant) {
+        if (variant.inventoryQuantity == null) {
+          throw stockException(
+            "Stock is kept on the product, not this variant.",
+          )
+        }
+        await productRepository.updateVariantStock(
+          {
+            variantId: variant.id,
+            values: { inventoryQuantity: input.quantity },
+          },
+          tx,
+        )
+        return
+      }
+      if (variants.some((row) => row.inventoryQuantity != null)) {
+        throw stockException("Stock is kept by variant: give a variantId.")
+      }
+      await productRepository.updateStock(
+        { productId, inventoryQuantity: input.quantity },
+        tx,
+      )
+    })
+    await invalidateCacheByTags([`products:${workspaceId}`])
+  }
+
+  /** Puts a product on sale, with every warehouse variant that has stock. */
+  async publish(input: {
+    workspaceId: string
+    productId: string
+  }): Promise<void> {
+    const { workspaceId, productId } = input
+    await this.update({ workspaceId, productId, data: { status: "active" } })
+    await db.transaction(async (tx) => {
+      await productRepository.lockForStock(
+        { workspaceId, productIds: [productId] },
+        tx,
+      )
+      const linked = await stockroomRepository.isLinkedProduct(
+        { workspaceId, productId },
+        tx,
+      )
+      if (!linked) {
+        return
+      }
+      const variants = await productRepository.listVariantStock(productId, tx)
+      for (const variant of variants) {
+        if (!variant.isEnabled && (variant.inventoryQuantity ?? 0) > 0) {
+          await productRepository.updateVariantStock(
+            { variantId: variant.id, values: { isEnabled: true } },
+            tx,
+          )
+        }
+      }
+    })
+    await invalidateCacheByTags([`products:${workspaceId}`])
+  }
+
   async delete(input: {
     ids: string[]
     workspaceId: string
@@ -816,6 +956,9 @@ class ProductVariantOptionService extends BaseService {
   }
 }
 
+const stockException = (message: string) =>
+  new ChatbotXException(message, "productStockInvalid", 400)
+
 const blankToNull = (value: string | null | undefined) => value?.trim() || null
 
 /** The CF codes of one product and its variants, as they are compared. */
@@ -862,7 +1005,11 @@ export const carryOverVariantFields = (
   kept: (Pick<
     ProductVariantModel,
     "combination" | "sku" | "inventoryQuantity"
-  > & { cfCode?: string | null })[],
+  > & {
+    cfCode?: string | null
+    stockAdjustment?: number
+    stockAdjustmentNote?: string | null
+  })[],
   /** Warehouse SKUs match stock, so they are not edited here. */
   options: { keepSku?: boolean } = {},
 ) => {
@@ -889,6 +1036,12 @@ export const carryOverVariantFields = (
         ? { cfCode: row.cfCode }
         : {}),
       inventoryQuantity: row.inventoryQuantity,
+      ...(row.stockAdjustment
+        ? {
+            stockAdjustment: row.stockAdjustment,
+            stockAdjustmentNote: row.stockAdjustmentNote,
+          }
+        : {}),
     }
   })
 }
@@ -900,7 +1053,12 @@ class ProductVariantService extends BaseService {
   }): Promise<
     Pick<
       ProductVariantModel,
-      "combination" | "sku" | "cfCode" | "inventoryQuantity"
+      | "combination"
+      | "sku"
+      | "cfCode"
+      | "inventoryQuantity"
+      | "stockAdjustment"
+      | "stockAdjustmentNote"
     >[]
   > {
     const { productId, tx = db } = input
@@ -910,6 +1068,8 @@ class ProductVariantService extends BaseService {
         sku: productVariantModel.sku,
         cfCode: productVariantModel.cfCode,
         inventoryQuantity: productVariantModel.inventoryQuantity,
+        stockAdjustment: productVariantModel.stockAdjustment,
+        stockAdjustmentNote: productVariantModel.stockAdjustmentNote,
       })
       .from(productVariantModel)
       .where(eq(productVariantModel.productId, productId))

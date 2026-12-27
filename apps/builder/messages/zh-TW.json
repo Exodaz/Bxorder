@@ -10239,7 +10239,8 @@
       "moreActions": "更多操作",
       "quoteError": "無法計算訂單金額。請檢查商品後再試一次。",
       "discountTooLarge": "折扣超過了商品金額。",
-      "productDiscount": "商品折扣"
+      "productDiscount": "商品折扣",
+      "needsPrice": "This product has no price: enter the agreed unit price"
     },
     "adSource": {
       "label": "廣告來源",
@@ -10402,6 +10403,26 @@
       "loading": "載入中...",
       "loadError": "無法載入商品詳細資料",
       "close": "關閉"
+    },
+    "stockDialog": {
+      "title": "Product",
+      "item": "Item",
+      "price": "Price",
+      "stock": "Stock",
+      "adjustStock": "Adjust stock",
+      "adjustment": "Adjustment (+/-)",
+      "newQuantity": "New quantity",
+      "note": "Note",
+      "adjusted": "adjusted {value}",
+      "adjustmentHint": "Added to the Stockroom count on every sync. Stockroom itself is not changed. Enter 0 to clear it.",
+      "publish": "Publish",
+      "published": "Product published",
+      "saved": "Stock saved",
+      "failed": "Something went wrong",
+      "showSoldOut": "Sold out",
+      "showAvailable": "In stock",
+      "enableVariants": "Put stocked variants on sale",
+      "notOnSale": "Not on sale"
     }
   },
   "tiktok": {

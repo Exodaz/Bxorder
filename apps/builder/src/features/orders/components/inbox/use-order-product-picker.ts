@@ -27,6 +27,8 @@ export function useOrderProductSearch({
       input: {
         workspaceId,
         name: debouncedKeyword.trim() || undefined,
+        stockStatus: "available",
+        sort: [{ id: "inventoryQuantity", desc: true }],
         page: 1,
         perPage: PAGE_SIZE,
       },

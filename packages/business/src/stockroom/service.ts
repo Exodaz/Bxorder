@@ -223,6 +223,10 @@ class StockroomService extends BaseService {
       await db.transaction(async (tx) => {
         let productId = links.get(product.stockroomProductId)
         if (!productId) {
+          // Nothing to sell: it is brought in once the warehouse has it.
+          if (!product.variants.some((variant) => variant.available > 0)) {
+            return
+          }
           productId = await stockroomRepository.createProduct(
             { ...product, workspaceId, currency },
             tx,
@@ -271,7 +275,8 @@ class StockroomService extends BaseService {
             variants: variants.map((variant) => ({
               id: variant.id,
               quantity: sellableQuantity(
-                available.get(variant.sku ?? "") ?? 0,
+                (available.get(variant.sku ?? "") ?? 0) +
+                  variant.stockAdjustment,
                 committed.get(variant.sku ?? "") ?? 0,
               ),
             })),

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "48297fd8-88ce-4570-a2dd-24f5a90eb64e",
+  "prevIds": [
+    "43f8edf9-c4f2-4e0d-b18d-06a2813b86de"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ProductVariant",
+        "stockAdjustment"
+      ],
+      "writes": [
+        "s|col|public.ProductVariant.stockAdjustment",
+        "n|col|public.ProductVariant.stockAdjustment",
+        "e|col|public.ProductVariant.stockAdjustment"
+      ],
+      "reads": [
+        "n|tbl|public.ProductVariant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ProductVariant",
+        "stockAdjustmentNote"
+      ],
+      "writes": [
+        "s|col|public.ProductVariant.stockAdjustmentNote",
+        "n|col|public.ProductVariant.stockAdjustmentNote",
+        "e|col|public.ProductVariant.stockAdjustmentNote"
+      ],
+      "reads": [
+        "n|tbl|public.ProductVariant",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ProductVariant",
+        "name": "stockAdjustment",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ProductVariant",
+        "name": "stockAdjustmentNote",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

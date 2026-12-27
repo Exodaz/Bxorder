@@ -217,7 +217,13 @@ export function getProductColumns({
       ),
       cell: ({ row }) => (
         <span className="flex max-w-75 items-center font-medium">
-          <span className="truncate">{row.original.name}</span>
+          <button
+            className="truncate text-start hover:underline"
+            onClick={() => setRowAction({ row, variant: "view" })}
+            type="button"
+          >
+            {row.original.name}
+          </button>
           <LockBadge resourceId={row.original.id} />
         </span>
       ),

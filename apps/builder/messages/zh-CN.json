@@ -7864,7 +7864,8 @@
       "moreActions": "更多操作",
       "quoteError": "无法计算订单金额。请检查商品后重试。",
       "discountTooLarge": "折扣超过了商品金额。",
-      "productDiscount": "商品折扣"
+      "productDiscount": "商品折扣",
+      "needsPrice": "该商品没有价格，请输入约定单价"
     },
     "adSource": {
       "label": "广告来源",
@@ -9370,6 +9371,26 @@
       "loading": "加载中...",
       "loadError": "无法加载商品详情",
       "close": "关闭"
+    },
+    "stockDialog": {
+      "title": "商品",
+      "item": "项目",
+      "price": "价格",
+      "stock": "库存",
+      "adjustStock": "调整库存",
+      "adjustment": "调整量 (+/-)",
+      "newQuantity": "新数量",
+      "note": "备注",
+      "adjusted": "已调整 {value}",
+      "adjustmentHint": "每次同步时加到 Stockroom 数量上，不会修改 Stockroom。输入 0 可清除。",
+      "publish": "发布",
+      "published": "商品已发布",
+      "saved": "库存已保存",
+      "failed": "出错了",
+      "showSoldOut": "已售罄",
+      "showAvailable": "有库存",
+      "enableVariants": "上架有库存的规格",
+      "notOnSale": "未上架"
     }
   },
   "qrCodeGenerator": {
