@@ -7530,7 +7530,7 @@
     "inboxPanel": {
       "tabs": {
         "info": "מידע",
-        "createOrder": "יצירת הזמנה"
+        "order": "Order"
       },
       "customer": "לקוח",
       "products": "מוצרים",
@@ -7539,7 +7539,6 @@
       "noProducts": "אין עדיין מוצרים. חפשו כדי להוסיף.",
       "payment": "תשלום",
       "freeShipping": "משלוח חינם",
-      "bankTransferPaid": "העברה בנקאית (שולם)",
       "orderValue": "ערך ההזמנה",
       "due": "נותר לגבות",
       "confirmHint": "באישור, הלקוח מקבל את אישור ההזמנה.",
@@ -7553,7 +7552,6 @@
       "searchProducts": "חיפוש מוצרים",
       "stock": "מלאי: {count}",
       "productUnavailable": "אזל מהמלאי או לא זמין",
-      "ordersTitle": "הזמנות ({count})",
       "noOrders": "אין עדיין הזמנות.",
       "confirm": "אישור",
       "confirmed": "ההזמנה אושרה",
@@ -7575,7 +7573,17 @@
       "quoteError": "לא ניתן לחשב את מחיר ההזמנה. בדקו את המוצרים ונסו שוב.",
       "discountTooLarge": "ההנחה גדולה ממחיר המוצרים.",
       "productDiscount": "הנחת מוצר",
-      "needsPrice": "This product has no price: enter the agreed unit price"
+      "needsPrice": "This product has no price: enter the agreed unit price",
+      "orderTitle": "Order",
+      "newOrder": "New Order",
+      "listOrder": "List Order",
+      "createdLabel": "Created · {date}",
+      "alreadyPaid": "Already paid",
+      "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
+      "sendBill": "Send bill",
+      "resendBill": "Send bill again",
+      "billSent": "Bill sent to the customer",
+      "billError": "Couldn't send the bill"
     },
     "adSource": {
       "label": "מקור המודעה",
@@ -19436,5 +19444,25 @@
       "on": "Order sending is on",
       "off": "Order sending is off"
     }
+  },
+  "paymentAccounts": {
+    "title": "Payments",
+    "bankTitle": "Bank accounts",
+    "gatewayTitle": "Payment gateways",
+    "bankName": "Bank",
+    "accountNumber": "Account number",
+    "accountName": "Account name",
+    "promptPayId": "PromptPay number (optional)",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "active": "Active",
+    "empty": "No bank account yet.",
+    "confirmDelete": "Delete this bank account?",
+    "saved": "Saved",
+    "failed": "Something went wrong",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "manage": "Manage",
+    "comingSoon": "Coming soon"
   }
 }

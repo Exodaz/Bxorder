@@ -6,7 +6,10 @@ import { useAction } from "next-safe-action/hooks"
 import { toast } from "sonner"
 import { toastActionError } from "@/lib/errors/safe-action-error-handler"
 import { orpc } from "@/lib/orpc/query"
-import { markOrderPaidAction } from "../../actions/inbox-order.action"
+import {
+  markOrderPaidAction,
+  sendOrderBillAction,
+} from "../../actions/inbox-order.action"
 import {
   cancelOrderAction,
   transitionOrderAction,
@@ -66,6 +69,16 @@ export function useContactOrderActions({
       onError: toastActionError(t("statusUpdateError")),
     },
   )
+  const sendBill = useAction(
+    sendOrderBillAction.bind(null, workspaceId, order.id),
+    {
+      onSuccess: () => {
+        toast.success(t("inboxPanel.billSent"))
+        refresh()
+      },
+      onError: toastActionError(t("inboxPanel.billError")),
+    },
+  )
   const markPaid = useAction(
     markOrderPaidAction.bind(null, workspaceId, order.id),
     {
@@ -85,7 +98,12 @@ export function useContactOrderActions({
     transition,
     cancel,
     markPaid,
+    sendBill,
     refresh,
-    isPending: transition.isPending || cancel.isPending || markPaid.isPending,
+    isPending:
+      transition.isPending ||
+      cancel.isPending ||
+      markPaid.isPending ||
+      sendBill.isPending,
   }
 }

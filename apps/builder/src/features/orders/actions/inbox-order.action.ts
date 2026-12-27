@@ -1,6 +1,6 @@
 "use server"
 
-import { orderService } from "@chatbotx.io/business"
+import { orderBillService, orderService } from "@chatbotx.io/business"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { workspaceActionClient } from "@/lib/safe-action"
 import { orderCallerOfAction, orderScopeForCaller } from "../lib/order-access"
@@ -67,3 +67,16 @@ export const updateOrderDetailsAction = workspaceActionClient
       })
     },
   )
+
+/** Sends the customer their bill, as `orders.sendBill`, in the member's order scope. */
+export const sendOrderBillAction = workspaceActionClient
+  .bindArgsSchemas([zodBigintAsString(), zodBigintAsString()])
+  .action(async ({ ctx, bindArgsParsedInputs: [workspaceId, orderId] }) => {
+    // Refuses an order outside the member's scope.
+    await orderService.getDetail({
+      workspaceId,
+      orderId,
+      scope: await orderScopeForCaller(orderCallerOfAction(ctx)),
+    })
+    await orderBillService.send({ workspaceId, orderId })
+  })

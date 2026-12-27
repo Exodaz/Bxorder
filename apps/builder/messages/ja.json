@@ -10149,7 +10149,7 @@
     "inboxPanel": {
       "tabs": {
         "info": "情報",
-        "createOrder": "注文を作成"
+        "order": "Order"
       },
       "customer": "顧客",
       "products": "商品",
@@ -10158,7 +10158,6 @@
       "noProducts": "商品がまだありません。検索して追加してください。",
       "payment": "支払い",
       "freeShipping": "送料無料",
-      "bankTransferPaid": "銀行振込（支払い済み）",
       "orderValue": "注文金額",
       "due": "未回収額",
       "confirmHint": "確認すると、顧客に注文確認が送信されます。",
@@ -10172,7 +10171,6 @@
       "searchProducts": "商品を検索",
       "stock": "在庫: {count}",
       "productUnavailable": "在庫切れまたは販売不可",
-      "ordersTitle": "注文 ({count})",
       "noOrders": "注文はまだありません。",
       "confirm": "確認",
       "confirmed": "注文を確認しました",
@@ -10194,7 +10192,17 @@
       "quoteError": "注文の金額を計算できませんでした。商品を確認して、もう一度お試しください。",
       "discountTooLarge": "割引が商品の金額を超えています。",
       "productDiscount": "商品割引",
-      "needsPrice": "This product has no price: enter the agreed unit price"
+      "needsPrice": "This product has no price: enter the agreed unit price",
+      "orderTitle": "Order",
+      "newOrder": "New Order",
+      "listOrder": "List Order",
+      "createdLabel": "Created · {date}",
+      "alreadyPaid": "Already paid",
+      "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
+      "sendBill": "Send bill",
+      "resendBill": "Send bill again",
+      "billSent": "Bill sent to the customer",
+      "billError": "Couldn't send the bill"
     },
     "adSource": {
       "label": "広告ソース",
@@ -19436,5 +19444,25 @@
       "on": "Order sending is on",
       "off": "Order sending is off"
     }
+  },
+  "paymentAccounts": {
+    "title": "Payments",
+    "bankTitle": "Bank accounts",
+    "gatewayTitle": "Payment gateways",
+    "bankName": "Bank",
+    "accountNumber": "Account number",
+    "accountName": "Account name",
+    "promptPayId": "PromptPay number (optional)",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "active": "Active",
+    "empty": "No bank account yet.",
+    "confirmDelete": "Delete this bank account?",
+    "saved": "Saved",
+    "failed": "Something went wrong",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "manage": "Manage",
+    "comingSoon": "Coming soon"
   }
 }

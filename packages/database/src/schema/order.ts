@@ -14,6 +14,7 @@ import {
   type FulfillmentStatus,
   fulfillmentStatuses,
   type OrderActorType,
+  type OrderPaymentAccount,
   type OrderShippingAddress,
   type OrderSource,
   type OrderStatus,
@@ -158,6 +159,11 @@ export const orderModel = pgTable(
     trackingCompany: text(),
     trackingNumber: text(),
     trackingUrl: text(),
+    /** The secret in the customer's bill link; set when a bill is first sent. */
+    billToken: text(),
+    billSentAt: timestamp(timestampConfig),
+    /** The bank account asked for, copied so a sent bill never changes. */
+    paymentAccount: jsonb().$type<OrderPaymentAccount>(),
   },
   (table) => [
     uniqueIndex("Order_workspaceId_externalId_key")
@@ -168,6 +174,9 @@ export const orderModel = pgTable(
       table.source,
       table.createdAt.desc(),
     ),
+    uniqueIndex("Order_billToken_key")
+      .on(table.billToken)
+      .where(sql`${table.billToken} IS NOT NULL`),
     uniqueIndex("Order_workspaceId_number_key").on(
       table.workspaceId,
       table.number,

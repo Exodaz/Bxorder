@@ -2,15 +2,6 @@ packages:
   - apps/*
   - packages/*
   - integrations/*
-
-onlyBuiltDependencies:
-  - core-js-pure
-  - esbuild
-  - isolated-vm
-  - lefthook
-
-# Shared dependency versions. Reference with "catalog:" in package.json.
-catalogMode: strict
 catalog:
   # Pinned to the release on the same @ai-sdk/provider as "ai": @openrouter/ai-sdk-provider does not
   # declare that dependency, so with two versions installed its types may follow the wrong one.
@@ -55,6 +46,7 @@ catalog:
   msw: "^2.7.3"
   next: 16.5.2
   pg: "^8.20.0"
+  promptpay-qr: ^0.5.0
   react: 19.2.5
   react-dom: 19.2.5
   react-hook-form: "^7.74.0"
@@ -73,3 +65,12 @@ catalog:
   # private protocol at any time, so upgrades are reviewed by hand.
   zca-js: 2.2.0
   zod: "^4.3.6"
+
+# Shared dependency versions. Reference with "catalog:" in package.json.
+catalogMode: strict
+
+onlyBuiltDependencies:
+  - core-js-pure
+  - esbuild
+  - isolated-vm
+  - lefthook

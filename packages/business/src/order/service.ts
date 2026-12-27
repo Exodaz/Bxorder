@@ -83,6 +83,7 @@ import {
   type StockroomOrderEventDraft,
   stockroomService,
 } from "../stockroom/service"
+import { storePaymentAccountService } from "../store-payment-account/service"
 import { workspaceService } from "../workspace/service"
 import {
   ALL_ORDERS,
@@ -204,6 +205,8 @@ export type PlaceOrderInput = {
    * the order is placed paid. Cash on delivery and bank transfer only.
    */
   markPaid?: boolean
+  /** The bank account a `bankTransfer` order asks the customer to pay into. */
+  paymentAccountId?: string | null
   /**
    * Runs inside the order's transaction once the order is written — the web
    * shop empties the cart here, so a failed order never loses it.
@@ -686,6 +689,7 @@ const hasTypedInTerms = (input: PlaceOrderInput) =>
   input.shippingTotal != null ||
   input.discountAmount != null ||
   Boolean(input.markPaid) ||
+  input.paymentAccountId != null ||
   input.paymentMethod === "bankTransfer"
 
 class OrderService extends BaseService {
@@ -949,6 +953,13 @@ class OrderService extends BaseService {
           channel: contact?.channel ?? null,
           source: input.source,
           ...payment,
+          paymentAccount:
+            input.paymentAccountId && payment.paymentMethod === "bankTransfer"
+              ? await storePaymentAccountService.snapshot({
+                  workspaceId: input.workspaceId,
+                  id: input.paymentAccountId,
+                })
+              : null,
           currency,
           ...totals,
           discountCodeId: discount?.discountCode.id ?? null,
@@ -1717,7 +1728,11 @@ class OrderService extends BaseService {
       if (current.status === "cancelled") {
         throw orderNotEditableException()
       }
-      if (current.status === "pending") {
+      // A transfer comes before the order is confirmed; cash comes after.
+      if (
+        current.status === "pending" &&
+        current.paymentMethod !== "bankTransfer"
+      ) {
         throw orderNotConfirmedException()
       }
       const paid = await orderRepository.markPaid(

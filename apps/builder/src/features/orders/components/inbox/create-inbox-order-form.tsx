@@ -5,6 +5,13 @@ import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Checkbox } from "@chatbotx.io/ui/components/ui/checkbox"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@chatbotx.io/ui/components/ui/select"
 import { Separator } from "@chatbotx.io/ui/components/ui/separator"
 import { Textarea } from "@chatbotx.io/ui/components/ui/textarea"
 import { useDebouncedCallback } from "@chatbotx.io/ui/hooks/use-debounced-callback"
@@ -26,7 +33,12 @@ import { formatOrderMoney } from "../../lib/order-money"
 import { MoneyInput } from "./create-order/money-input"
 import { OrderLineRow } from "./create-order/order-line-row"
 import { ProductPicker } from "./create-order/product-picker"
-import { quoteLineFor, useOrderDraft } from "./create-order/use-order-draft"
+import {
+  accountChoice,
+  isOnlineChoice,
+  quoteLineFor,
+  useOrderDraft,
+} from "./create-order/use-order-draft"
 
 const PHONE_LOOKUP_DEBOUNCE_MS = 400
 const MIN_PHONE_LENGTH = 6
@@ -44,14 +56,12 @@ export function CreateInboxOrderForm({
   contactId,
   defaultName,
   defaultPhone,
-  onCreated,
 }: {
   workspaceId: string
   conversationId: string
   contactId: string
   defaultName: string
   defaultPhone: string
-  onCreated: () => void
 }) {
   const t = useTranslations("orders")
   const queryClient = useQueryClient()
@@ -73,7 +83,27 @@ export function CreateInboxOrderForm({
   const quote = draft.quote?.data
   const quoteError = draft.quote?.error
   const totals = quote?.totals
-  const due = draft.bankTransfer ? 0 : (totals?.total ?? 0)
+  const accounts = store?.paymentAccounts ?? []
+  const defaultAccount =
+    accounts.find((account) => account.isDefault) ?? accounts[0]
+  const payment =
+    draft.payment ?? (defaultAccount ? accountChoice(defaultAccount.id) : "cod")
+  const paymentOptions = [
+    ...accounts.map((account) => ({
+      value: accountChoice(account.id),
+      label: `${account.bankName} ${account.accountNumber}`,
+    })),
+    ...(accounts.length === 0
+      ? [{ value: "bankTransfer", label: t("paymentMethods.bankTransfer") }]
+      : []),
+    { value: "cod", label: t("paymentMethods.cod") },
+    ...(store?.onlineMethods ?? []).map((method) => ({
+      value: method,
+      label: t(`paymentMethods.${method}`),
+    })),
+  ]
+  const alreadyPaid = draft.alreadyPaid && !isOnlineChoice(payment)
+  const due = alreadyPaid ? 0 : (totals?.total ?? 0)
   const totalQuantity = draft.lines.reduce(
     (sum, line) => sum + line.quantity,
     0,
@@ -91,7 +121,6 @@ export function CreateInboxOrderForm({
           queryKey: orpc.ordersAPI.findOrderByPhoneAPI.key(),
         })
         draft.reset()
-        onCreated()
       },
       onError: toastActionError(t("inboxPanel.createError")),
     },
@@ -102,7 +131,7 @@ export function CreateInboxOrderForm({
       toast.error(t("inboxPanel.noProducts"))
       return
     }
-    create.execute(draft.toCreateInput())
+    create.execute(draft.toCreateInput(payment))
   }
 
   return (
@@ -173,16 +202,45 @@ export function CreateInboxOrderForm({
             />
             {t("inboxPanel.freeShipping")}
           </Label>
-          <Label className="font-normal">
-            <Checkbox
-              checked={draft.bankTransfer}
-              onCheckedChange={(checked) =>
-                draft.setBankTransfer(checked === true)
-              }
-            />
-            {t("inboxPanel.bankTransferPaid")}
-          </Label>
+          {isOnlineChoice(payment) ? null : (
+            <Label className="font-normal">
+              <Checkbox
+                checked={draft.alreadyPaid}
+                onCheckedChange={(checked) =>
+                  draft.setAlreadyPaid(checked === true)
+                }
+              />
+              {t("inboxPanel.alreadyPaid")}
+            </Label>
+          )}
         </div>
+        <Select
+          items={paymentOptions}
+          onValueChange={(next) => {
+            if (typeof next === "string") {
+              draft.setPayment(next)
+            }
+          }}
+          value={payment}
+        >
+          <SelectTrigger
+            aria-label={t("fields.paymentMethod")}
+            className="w-full"
+            size="sm"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {paymentOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+            <SelectItem disabled value="moneyspace">
+              {t("inboxPanel.moneyspaceSoon")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
         <AmountRow
           label={t("inboxPanel.orderValue")}
           value={money(totals?.subtotal ?? 0)}
@@ -221,9 +279,9 @@ export function CreateInboxOrderForm({
         {totals ? (
           <AmountRow label={t("fields.total")} value={money(totals.total)} />
         ) : null}
-        {draft.bankTransfer && totals ? (
+        {alreadyPaid && totals ? (
           <AmountRow
-            label={t("paymentMethods.bankTransfer")}
+            label={t("inboxPanel.alreadyPaid")}
             value={`− ${money(totals.total)}`}
           />
         ) : null}

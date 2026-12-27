@@ -337,6 +337,13 @@ export const orderShippingAddressSchema = z.object({
 })
 export type OrderShippingAddress = z.infer<typeof orderShippingAddressSchema>
 
+export type OrderPaymentAccount = {
+  bankName: string
+  accountNumber: string
+  accountName: string
+  promptPayId: string | null
+}
+
 /**
  * Store settings, grouped the way the settings page shows them. The table
  * stores them flat; `ecommerceSettingsService` converts between the two.

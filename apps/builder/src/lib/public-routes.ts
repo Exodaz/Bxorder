@@ -46,6 +46,8 @@ export const PUBLIC_ROUTES = [
   "/email-topic",
   "/extensions",
   "/booking",
+  // A customer's bill; the unguessable token in the path is the credential.
+  "/bill",
   // Web shop; the cart and orders are attributed only via a signed shop token.
   "/shop",
   "/portal/redeem",

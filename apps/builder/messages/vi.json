@@ -10504,7 +10504,7 @@
     "inboxPanel": {
       "tabs": {
         "info": "Thông tin",
-        "createOrder": "Tạo đơn"
+        "order": "Đơn hàng"
       },
       "customer": "Khách hàng",
       "products": "Sản phẩm",
@@ -10513,7 +10513,6 @@
       "noProducts": "Chưa có sản phẩm. Tìm để thêm.",
       "payment": "Thanh toán",
       "freeShipping": "Miễn phí giao hàng",
-      "bankTransferPaid": "Chuyển khoản (đã trả)",
       "orderValue": "Tổng giá trị đơn",
       "due": "Còn phải thu",
       "confirmHint": "Khi xác nhận, khách sẽ nhận tin xác nhận đơn hàng.",
@@ -10527,7 +10526,6 @@
       "searchProducts": "Tìm sản phẩm",
       "stock": "Tồn: {count}",
       "productUnavailable": "Hết hàng hoặc không bán",
-      "ordersTitle": "Đơn hàng ({count})",
       "noOrders": "Chưa có đơn hàng.",
       "confirm": "Xác nhận",
       "confirmed": "Đã xác nhận đơn",
@@ -10549,7 +10547,17 @@
       "quoteError": "Không tính được tiền đơn. Kiểm tra lại sản phẩm rồi thử lại.",
       "discountTooLarge": "Giảm giá đang lớn hơn tiền hàng.",
       "productDiscount": "Giảm giá sản phẩm",
-      "needsPrice": "Sản phẩm này chưa có giá: nhập đơn giá đã thỏa thuận"
+      "needsPrice": "Sản phẩm này chưa có giá: nhập đơn giá đã thỏa thuận",
+      "orderTitle": "Đơn hàng",
+      "newOrder": "Đơn mới",
+      "listOrder": "Danh sách đơn",
+      "createdLabel": "Đã tạo · {date}",
+      "alreadyPaid": "Đã thanh toán",
+      "moneyspaceSoon": "Thẻ tín dụng (Moneyspace) — sắp ra mắt",
+      "sendBill": "Gửi hóa đơn",
+      "resendBill": "Gửi lại hóa đơn",
+      "billSent": "Đã gửi hóa đơn cho khách",
+      "billError": "Không gửi được hóa đơn"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",
@@ -19436,5 +19444,25 @@
       "on": "Order sending is on",
       "off": "Order sending is off"
     }
+  },
+  "paymentAccounts": {
+    "title": "Thanh toán",
+    "bankTitle": "Tài khoản ngân hàng",
+    "gatewayTitle": "Cổng thanh toán",
+    "bankName": "Ngân hàng",
+    "accountNumber": "Số tài khoản",
+    "accountName": "Tên tài khoản",
+    "promptPayId": "Số PromptPay (không bắt buộc)",
+    "default": "Mặc định",
+    "makeDefault": "Đặt làm mặc định",
+    "active": "Đang dùng",
+    "empty": "Chưa có tài khoản ngân hàng.",
+    "confirmDelete": "Xóa tài khoản ngân hàng này?",
+    "saved": "Đã lưu",
+    "failed": "Đã xảy ra lỗi",
+    "connected": "Đã kết nối",
+    "notConnected": "Chưa kết nối",
+    "manage": "Quản lý",
+    "comingSoon": "Sắp ra mắt"
   }
 }

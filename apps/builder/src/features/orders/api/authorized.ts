@@ -1,6 +1,12 @@
-import { ecommerceSettingsService, orderService } from "@chatbotx.io/business"
+import {
+  ecommerceSettingsService,
+  orderService,
+  storePaymentAccountService,
+} from "@chatbotx.io/business"
 import {
   currencyPositions,
+  isOnlinePaymentMethod,
+  onlinePaymentProviders,
   shippingModes,
 } from "@chatbotx.io/database/partials"
 import { zodBigintAsString } from "@chatbotx.io/utils"
@@ -8,6 +14,7 @@ import { z } from "zod"
 import type { MemberScopeContext } from "@/lib/public-api/member-scope"
 import { workspaceAuthorizedMidddleware } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
+import { paymentAccountResource } from "../../payment-accounts/schema/public"
 import { orderScopeForCaller } from "../lib/order-access"
 import { quoteOrder } from "../lib/order-quote"
 import {
@@ -36,6 +43,8 @@ const orderFormContextResource = z.object({
   currencyPosition: currencyPositions,
   shippingMode: shippingModes,
   deliveryCost: z.number(),
+  onlineMethods: z.array(onlinePaymentProviders),
+  paymentAccounts: z.array(paymentAccountResource),
 })
 export type OrderFormContextResource = z.infer<typeof orderFormContextResource>
 
@@ -59,6 +68,12 @@ export const ordersAuthorizedAPI = {
         currencyPosition: settings.payments.currencyPosition,
         shippingMode: settings.shipping.shippingType,
         deliveryCost: settings.shipping.deliveryCost,
+        onlineMethods: settings.payments.paymentMethods.filter(
+          isOnlinePaymentMethod,
+        ),
+        paymentAccounts: (
+          await storePaymentAccountService.list(input.workspaceId)
+        ).filter((account) => account.isActive),
       }
     }),
 

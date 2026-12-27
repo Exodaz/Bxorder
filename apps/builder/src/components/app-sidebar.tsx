@@ -80,6 +80,7 @@ const ECOMMERCE_SEGMENTS = [
   "product-vendors",
   "orders",
   "discount-codes",
+  "payments",
   "ecommerce-settings",
   "ecommerce-analytics",
 ]

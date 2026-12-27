@@ -13,6 +13,8 @@ export {
   type OrderAdSignalsView,
   updateOrderAdSignals,
 } from "./ad-signals"
+export * from "./bill"
+export * from "./bill-strings"
 export * from "./errors"
 export {
   getOrderMessageTemplates,

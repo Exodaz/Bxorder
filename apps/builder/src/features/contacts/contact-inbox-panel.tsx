@@ -18,8 +18,7 @@ import { PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CreateContactAppointmentDialog } from "@/features/appointment-management/components/inbox/create-contact-appointment-dialog"
-import { ContactOrdersSection } from "@/features/orders/components/inbox/contact-orders-section"
-import { CreateInboxOrderForm } from "@/features/orders/components/inbox/create-inbox-order-form"
+import { InboxOrderPanel } from "@/features/orders/components/inbox/inbox-order-panel"
 import { ContactPipelinesSection } from "@/features/pipelines/components/inbox/contact-pipelines-section"
 import { orpc } from "@/lib/orpc/query"
 import { useChatStore } from "../chat/store/chat-store-provider"
@@ -290,7 +289,7 @@ export const ContactInboxPanel = ({
           {t("orders.inboxPanel.tabs.info")}
         </TabsTrigger>
         <TabsTrigger className={BRAND_TAB_CLASS} value="createOrder">
-          {t("orders.inboxPanel.tabs.createOrder")}
+          {t("orders.inboxPanel.tabs.order")}
         </TabsTrigger>
       </TabsList>
       <TabsContent className="flex flex-col gap-2" value="info">
@@ -338,24 +337,14 @@ export const ContactInboxPanel = ({
             </AccordionItem>
           ))}
         </Accordion>
-
-        {contactData?.id ? (
-          <ContactOrdersSection
-            contactId={contactData.id}
-            key={contactData.id}
-            workspaceId={workspaceId}
-          />
-        ) : null}
       </TabsContent>
       <TabsContent value="createOrder">
-        {contactData?.id && activeConversationId ? (
-          <CreateInboxOrderForm
+        {contactData?.id ? (
+          <InboxOrderPanel
             contactId={contactData.id}
-            conversationId={activeConversationId}
+            conversationId={activeConversationId ?? null}
             defaultName={contactDisplayName(contactData) ?? ""}
             defaultPhone={contactData.phoneNumber ?? ""}
-            key={`${activeConversationId}:${contactData.id}`}
-            onCreated={() => setPanelTab("info")}
             workspaceId={workspaceId}
           />
         ) : null}

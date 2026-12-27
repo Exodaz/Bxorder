@@ -1,13 +1,17 @@
 import {
   type OrderActor,
+  orderBillService,
   orderPaymentService,
   orderService,
 } from "@chatbotx.io/business"
+import { zodBigintAsString } from "@chatbotx.io/utils"
+import { z } from "zod"
 import {
   possibleErrorsOnDeletingOrder,
   possibleErrorsOnFindingResource,
   possibleErrorsOnListingResource,
   possibleErrorsOnMarkingOrderPaid,
+  possibleErrorsOnMutatingResource,
   possibleErrorsOnPlacingOrder,
   possibleErrorsOnStartingOrderPayment,
   possibleErrorsOnTransitioningOrder,
@@ -172,13 +176,37 @@ export const ordersPublicRouter = {
       })
     }),
 
+  sendBill: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/orders/{id}/send-bill",
+      summary: "Send order bill",
+      description:
+        "Sends the customer a message with the order's total, the bank account to pay into and a link to the bill page. It messages a real person: send only when asked to. Refused (`orderBillUnavailable`) for a cancelled order or one without a customer.",
+      tags: ["Orders"],
+    })
+    .input(
+      z.object({
+        id: zodBigintAsString().describe("Order id, from `orders.list`."),
+      }),
+    )
+    .output(z.object({ url: z.string() }))
+    .errors(possibleErrorsOnMutatingResource)
+    .handler(
+      async ({ context, input }) =>
+        await orderBillService.send({
+          workspaceId: context.workspace.id,
+          orderId: input.id,
+        }),
+    ),
+
   markPaid: workspaceTokenAuthAPI
     .route({
       method: "POST",
       path: "/v1/orders/{id}/mark-paid",
       summary: "Mark order paid",
       description:
-        "Records that the customer paid a confirmed `cod` or `bankTransfer` order (the transfer came in, the cash was taken): `paymentStatus` becomes `paid` and `orderPaid` fires. A `pending` order is confirmed first (`orderNotConfirmed`). For an order created in a conversation that is already accepted, a Purchase with the order's value goes to the channel's Meta dataset once (`purchase`). An order paid online is settled by its payment (`orderPaymentNotManual`).",
+        "Records that the customer paid a confirmed `cod` or `bankTransfer` order (the transfer came in, the cash was taken): `paymentStatus` becomes `paid` and `orderPaid` fires. A `pending` cash on delivery order is confirmed first (`orderNotConfirmed`); a bank transfer can be paid before that. For an order created in a conversation that is already accepted, a Purchase with the order's value goes to the channel's Meta dataset once (`purchase`). An order paid online is settled by its payment (`orderPaymentNotManual`).",
       tags: ["Orders"],
     })
     .input(orderIdRequest)

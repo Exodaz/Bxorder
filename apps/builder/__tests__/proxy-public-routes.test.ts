@@ -42,6 +42,11 @@ describe("isPublicRoute", () => {
     expect(isPublicRoute("/goals")).toBe(false)
   })
 
+  test("a customer's bill needs no session, billing pages still do", () => {
+    expect(isPublicRoute("/bill/abc")).toBe(true)
+    expect(isPublicRoute("/billing")).toBe(false)
+  })
+
   test("signed media proxy route families are public", () => {
     expect(isPublicRoute("/media/attachment/signed-token")).toBe(true)
     expect(isPublicRoute("/media/avatar/signed-token")).toBe(true)

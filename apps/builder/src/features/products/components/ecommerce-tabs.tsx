@@ -17,6 +17,7 @@ export function EcommerceTabs({ workspaceId }: { workspaceId: string }) {
   const tabs = [
     { label: t("products.title"), href: `${base}/products` },
     { label: t("orders.title"), href: `${base}/orders` },
+    { label: t("paymentAccounts.title"), href: `${base}/payments` },
     { label: t("discountCodes.title"), href: `${base}/discount-codes` },
     { label: t("productVendors.title"), href: `${base}/product-vendors` },
     { label: t("productCategories.title"), href: `${base}/product-categories` },

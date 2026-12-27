@@ -3619,6 +3619,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.sendBill",
+    "path": "/v1/orders/{id}/send-bill",
+  },
+  {
+    "method": "POST",
     "operationId": "orders.ship",
     "path": "/v1/orders/{id}/ship",
   },
@@ -3626,6 +3631,26 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "PATCH",
     "operationId": "orders.updateDetails",
     "path": "/v1/orders/{id}",
+  },
+  {
+    "method": "POST",
+    "operationId": "paymentAccounts.create",
+    "path": "/v1/payment-accounts",
+  },
+  {
+    "method": "DELETE",
+    "operationId": "paymentAccounts.delete",
+    "path": "/v1/payment-accounts/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "paymentAccounts.list",
+    "path": "/v1/payment-accounts",
+  },
+  {
+    "method": "PATCH",
+    "operationId": "paymentAccounts.update",
+    "path": "/v1/payment-accounts/{id}",
   },
   {
     "method": "POST",

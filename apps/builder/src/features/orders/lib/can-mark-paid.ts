@@ -19,5 +19,6 @@ export const canMarkOrderPaid = (order: {
   !isExternalStoreSource(order.source) &&
   isManuallySettledPaymentMethod(order.paymentMethod) &&
   order.paymentStatus === "unpaid" &&
-  order.status !== "pending" &&
+  // A transfer comes before the order is confirmed; cash comes after.
+  (order.status !== "pending" || order.paymentMethod === "bankTransfer") &&
   order.status !== "cancelled"

@@ -87,6 +87,19 @@ export const publicOrderResource = z.object({
   trackingCompany: z.string().nullable(),
   trackingNumber: z.string().nullable(),
   trackingUrl: z.string().nullable(),
+  billSentAt: z
+    .date()
+    .nullable()
+    .describe("When the bill was last sent (`orders.sendBill`)."),
+  paymentAccount: z
+    .object({
+      bankName: z.string(),
+      accountNumber: z.string(),
+      accountName: z.string(),
+      promptPayId: z.string().nullable(),
+    })
+    .nullable()
+    .describe("The bank account a `bankTransfer` order asks for."),
   createdAt: z.date(),
   updatedAt: z.date(),
 })
@@ -259,6 +272,11 @@ export const createOrderPublicRequest = z.object({
     .optional()
     .describe(
       "The customer already paid (`cod` or `bankTransfer` only): the order is created `paid`.",
+    ),
+  paymentAccountId: zodBigintAsString()
+    .nullish()
+    .describe(
+      "For `bankTransfer`: the bank account the customer pays into, from `paymentAccounts.list`. It is copied onto the order and shown on its bill.",
     ),
   conversationId: zodBigintAsString()
     .optional()

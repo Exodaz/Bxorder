@@ -778,3 +778,10 @@ the settings and the order page mark them, nothing else stops them.
 
 Delivery cost per location, email to members on a new order, and product
 add-ons in the web shop.
+
+## Bank accounts and order bills
+
+- `StorePaymentAccount` (`storePaymentAccountService`, `paymentAccounts.*`, the **Payments** tab) holds the accounts customers transfer to; writes from the UI need a workspace super admin. A `bankTransfer` order copies the chosen account onto `Order.paymentAccount`, so a later edit does not change a sent bill.
+- `orderBillService.send` (`orders.sendBill`, the Inbox card's **Send bill**) messages the customer the total, the account and a link. The link is `/bill/{Order.billToken}`: public, unguessable per order, `noindex`. A PromptPay QR for the exact total shows for THB orders whose account has a PromptPay number; Stripe / PayPal orders get a pay button.
+- A bank transfer can be marked paid while the order is still `pending`; cash on delivery still needs the order confirmed first.
+- Not built yet: slip verification, Moneyspace, carrier (iShip) tracking.

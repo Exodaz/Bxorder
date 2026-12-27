@@ -1,0 +1,142 @@
+import { orderRepository } from "@chatbotx.io/database/repositories"
+import { joinAppUrl } from "@chatbotx.io/utils/web-url"
+import { conversationService } from "../conversation/service"
+import { ecommerceSettingsService } from "../ecommerce-settings/service"
+import { ChatbotXException, notFoundException } from "../errors"
+import { messageService } from "../message/service"
+import { orderPaymentService } from "../order-payment/service"
+import { resolveWorkspaceAppUrl } from "../platform/settings"
+import { type BillStrings, billStrings } from "./bill-strings"
+
+const BILL_TOKEN_BYTES = 24
+const BILL_TOKEN_PATTERN = /^[0-9a-f]{48}$/
+
+/** Web Crypto, not `node:crypto`: the builder's router reaches this file. */
+const newBillToken = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(BILL_TOKEN_BYTES)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("")
+
+export const billPath = (token: string) => `/bill/${token}`
+
+const billError = (message: string) =>
+  new ChatbotXException(message, "orderBillUnavailable", 400)
+
+const money = (amount: number, currency: string) =>
+  `${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+
+export const buildBillText = (input: {
+  strings: BillStrings
+  number: number
+  total: number
+  currency: string
+  paymentStatus: string
+  account: {
+    bankName: string
+    accountNumber: string
+    accountName: string
+  } | null
+  url: string
+}): string => {
+  const { strings, account } = input
+  return [
+    `${strings.bill} #${input.number}`,
+    `${strings.total}: ${money(input.total, input.currency)}`,
+    ...(input.paymentStatus === "paid" ? [strings.paid] : []),
+    ...(account && input.paymentStatus !== "paid"
+      ? [
+          "",
+          `${strings.payTo}: ${account.bankName}`,
+          `${strings.accountNumber}: ${account.accountNumber}`,
+          `${strings.accountName}: ${account.accountName}`,
+        ]
+      : []),
+    "",
+    `${strings.openBill}:`,
+    input.url,
+  ].join("\n")
+}
+
+class OrderBillService {
+  /**
+   * Sends the customer their bill in the conversation the order belongs to,
+   * with a link to the bill page. Only ever on a member's (or API) request.
+   */
+  async send(input: { workspaceId: string; orderId: string }) {
+    const order = await orderRepository.find(input)
+    if (!order) {
+      throw notFoundException("Order does not exist.")
+    }
+    if (order.status === "cancelled") {
+      throw billError("A cancelled order has no bill to pay.")
+    }
+    if (!order.contactId) {
+      throw billError("This order has no customer to send the bill to.")
+    }
+    const { conversation, contactInbox } =
+      await conversationService.resolveContactInboxForSend({
+        workspaceId: order.workspaceId,
+        contactId: order.contactId,
+        inboxId: order.inboxId ?? undefined,
+      })
+    const token = order.billToken ?? newBillToken()
+    const url = joinAppUrl(
+      await resolveWorkspaceAppUrl({ workspaceId: order.workspaceId }),
+      billPath(token),
+    )
+    // The link must work the moment the customer gets it.
+    await orderRepository.update({
+      ...input,
+      values: { billToken: token },
+    })
+    await messageService.createOutgoing({
+      conversation,
+      contactInbox,
+      input: {
+        text: buildBillText({
+          strings: billStrings(order.currency),
+          number: order.number,
+          total: order.total,
+          currency: order.currency,
+          paymentStatus: order.paymentStatus,
+          account: order.paymentAccount,
+          url,
+        }),
+      },
+      sendFrom: "api",
+    })
+    await orderRepository.update({
+      ...input,
+      values: { billSentAt: new Date() },
+    })
+    return { url }
+  }
+
+  /** The Stripe or PayPal page of the bill behind `token`; null when unknown. */
+  async checkoutUrl(token: string) {
+    const bill = await this.findByToken(token)
+    if (!bill) {
+      return null
+    }
+    const { url } = await orderPaymentService.startCheckout({
+      workspaceId: bill.order.workspaceId,
+      orderId: bill.order.id,
+    })
+    return url
+  }
+
+  /** What the bill page shows; the token is the only credential. */
+  async findByToken(token: string) {
+    if (!BILL_TOKEN_PATTERN.test(token)) {
+      return null
+    }
+    const order = await orderRepository.findByBillToken(token)
+    if (!order) {
+      return null
+    }
+    const settings = await ecommerceSettingsService.get(order.workspaceId)
+    return { order, settings }
+  }
+}
+
+export const orderBillService = new OrderBillService()

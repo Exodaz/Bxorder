@@ -7820,7 +7820,7 @@
     "inboxPanel": {
       "tabs": {
         "info": "Info",
-        "createOrder": "Skapa order"
+        "order": "Order"
       },
       "customer": "Kund",
       "products": "Produkter",
@@ -7829,7 +7829,6 @@
       "noProducts": "Inga produkter än. Sök för att lägga till.",
       "payment": "Betalning",
       "freeShipping": "Fri frakt",
-      "bankTransferPaid": "Banköverföring (betald)",
       "orderValue": "Ordervärde",
       "due": "Kvar att ta betalt",
       "confirmHint": "Vid bekräftelse får kunden orderbekräftelsen.",
@@ -7843,7 +7842,6 @@
       "searchProducts": "Sök produkter",
       "stock": "Lager: {count}",
       "productUnavailable": "Slut i lager eller ej tillgänglig",
-      "ordersTitle": "Ordrar ({count})",
       "noOrders": "Inga ordrar än.",
       "confirm": "Bekräfta",
       "confirmed": "Ordern bekräftad",
@@ -7865,7 +7863,17 @@
       "quoteError": "Det gick inte att räkna ut orderns pris. Kontrollera produkterna och försök igen.",
       "discountTooLarge": "Rabatten är större än produkternas värde.",
       "productDiscount": "Produktrabatt",
-      "needsPrice": "This product has no price: enter the agreed unit price"
+      "needsPrice": "This product has no price: enter the agreed unit price",
+      "orderTitle": "Order",
+      "newOrder": "New Order",
+      "listOrder": "List Order",
+      "createdLabel": "Created · {date}",
+      "alreadyPaid": "Already paid",
+      "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
+      "sendBill": "Send bill",
+      "resendBill": "Send bill again",
+      "billSent": "Bill sent to the customer",
+      "billError": "Couldn't send the bill"
     },
     "adSource": {
       "label": "Annonskälla",
@@ -19436,5 +19444,25 @@
       "on": "Order sending is on",
       "off": "Order sending is off"
     }
+  },
+  "paymentAccounts": {
+    "title": "Payments",
+    "bankTitle": "Bank accounts",
+    "gatewayTitle": "Payment gateways",
+    "bankName": "Bank",
+    "accountNumber": "Account number",
+    "accountName": "Account name",
+    "promptPayId": "PromptPay number (optional)",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "active": "Active",
+    "empty": "No bank account yet.",
+    "confirmDelete": "Delete this bank account?",
+    "saved": "Saved",
+    "failed": "Something went wrong",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "manage": "Manage",
+    "comingSoon": "Coming soon"
   }
 }

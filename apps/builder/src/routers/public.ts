@@ -102,6 +102,7 @@ import { metaCapiEventsPublicRouter } from "@/features/meta-conversions/api/publ
 import { miniAppsPublicRouter } from "@/features/mini-apps/api/public"
 import { minigamesPublicRouter } from "@/features/minigames/api/public"
 import { ordersPublicRouter } from "@/features/orders/api/public"
+import { paymentAccountsPublicRouter } from "@/features/payment-accounts/api/public"
 import { paymentProvidersPublicRouter } from "@/features/payment-providers/api/public"
 import { messengerPersonasPublicRouter } from "@/features/personas/api/public"
 import { pipelinesPublicRouter } from "@/features/pipelines/api/public"
@@ -260,6 +261,7 @@ export const publicRouter = {
   templates: templatesPublicRouter,
   openHours: openHoursPublicRouter,
   orders: ordersPublicRouter,
+  paymentAccounts: paymentAccountsPublicRouter,
   paymentProviders: paymentProvidersPublicRouter,
   placeCategories: placeCategoriesPublicRouter,
   placeLocations: placeLocationsPublicRouter,

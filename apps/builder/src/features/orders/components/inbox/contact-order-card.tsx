@@ -19,6 +19,7 @@ import {
   ExternalLinkIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  SendIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
@@ -59,7 +60,7 @@ export function ContactOrderCard({
   const t = useTranslations("orders")
   const format = useFormatter()
   const [editing, setEditing] = useState(false)
-  const { transition, cancel, markPaid, isPending, refresh } =
+  const { transition, cancel, markPaid, sendBill, isPending, refresh } =
     useContactOrderActions({
       workspaceId,
       order,
@@ -74,6 +75,8 @@ export function ContactOrderCard({
       order.status === "accepted" ||
       order.status === "shipped")
   const canMarkPaid = canMarkOrderPaid(order)
+  const canSendBill =
+    !external && order.status !== "cancelled" && order.contactId !== null
   const canEdit =
     !external && order.status !== "concluded" && order.status !== "cancelled"
   const menuMoves = external ? [] : MENU_TRANSITIONS[order.status]
@@ -177,8 +180,28 @@ export function ContactOrderCard({
           </dl>
         </div>
 
-        {canConfirm || canMarkPaid || canCancel || menuMoves.length > 0 ? (
+        {canConfirm ||
+        canMarkPaid ||
+        canSendBill ||
+        canCancel ||
+        menuMoves.length > 0 ? (
           <footer className="flex flex-wrap items-center gap-1.5">
+            {canSendBill ? (
+              <Button
+                disabled={isPending}
+                onClick={() => sendBill.execute()}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <SendIcon />
+                {t(
+                  order.billSentAt
+                    ? "inboxPanel.resendBill"
+                    : "inboxPanel.sendBill",
+                )}
+              </Button>
+            ) : null}
             {canConfirm ? (
               <Button
                 disabled={isPending}

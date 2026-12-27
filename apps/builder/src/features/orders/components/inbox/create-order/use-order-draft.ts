@@ -26,6 +26,24 @@ export type DraftLine = {
   agreedPrice: number | null
 }
 
+export const isOnlineChoice = (choice: string) =>
+  choice === "stripe" || choice === "paypal"
+
+const ACCOUNT_PREFIX = "account:"
+export const accountChoice = (id: string) => `${ACCOUNT_PREFIX}${id}`
+
+const paymentOf = (
+  choice: string,
+): Pick<CreateInboxOrderRequest, "paymentMethod" | "paymentAccountId"> =>
+  choice.startsWith(ACCOUNT_PREFIX)
+    ? {
+        paymentMethod: "bankTransfer",
+        paymentAccountId: choice.slice(ACCOUNT_PREFIX.length),
+      }
+    : {
+        paymentMethod: choice as CreateInboxOrderRequest["paymentMethod"],
+      }
+
 export type CustomerDraft = {
   name: string
   phone: string
@@ -77,7 +95,9 @@ export function useOrderDraft({
   const [freeShipping, setFreeShipping] = useState(true)
   const [shippingFee, setShippingFee] = useState<number | null>(null)
   const [discount, setDiscount] = useState<number | null>(null)
-  const [bankTransfer, setBankTransfer] = useState(false)
+  /** `cod`, `bankTransfer`, `account:<id>`, `stripe` or `paypal`; null until chosen. */
+  const [payment, setPayment] = useState<string | null>(null)
+  const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [note, setNote] = useState("")
 
   const terms: QuoteOrderPublicRequest = useMemo(
@@ -139,12 +159,13 @@ export function useOrderDraft({
     setFreeShipping(true)
     setShippingFee(null)
     setDiscount(null)
-    setBankTransfer(false)
+    setPayment(null)
+    setAlreadyPaid(false)
     setNote("")
   }
 
   /** The `orders.create` input the draft stands for. */
-  const toCreateInput = (): CreateInboxOrderRequest => {
+  const toCreateInput = (choice: string): CreateInboxOrderRequest => {
     const hasAddress = Boolean(
       customer.street.trim() || customer.city.trim() || customer.state.trim(),
     )
@@ -161,8 +182,8 @@ export function useOrderDraft({
         : null,
       shippingTotal: terms.shippingTotal,
       discountAmount: terms.discountAmount,
-      paymentMethod: bankTransfer ? "bankTransfer" : "cod",
-      markPaid: bankTransfer,
+      ...paymentOf(choice),
+      markPaid: alreadyPaid && !isOnlineChoice(choice),
       note: note.trim() || null,
     }
   }
@@ -180,8 +201,10 @@ export function useOrderDraft({
     setShippingFee,
     discount,
     setDiscount,
-    bankTransfer,
-    setBankTransfer,
+    payment,
+    setPayment,
+    alreadyPaid,
+    setAlreadyPaid,
     note,
     setNote,
     quote: lines.length > 0 ? quote : undefined,

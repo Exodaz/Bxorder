@@ -213,6 +213,14 @@ export const orderRepository = {
    * cancelled: of two payments landing at once only one wins, and a payment
    * for a cancelled order changes nothing (it is refunded instead).
    */
+  /** The bill page's read: the token stands for the order. */
+  async findByBillToken(token: string, tx: DatabaseClient = db) {
+    return await tx.query.orderModel.findFirst({
+      where: { billToken: token },
+      with: { items: true },
+    })
+  },
+
   async markPaid(
     input: { workspaceId: string; orderId: string; paidAt: Date },
     tx: DatabaseClient = db,

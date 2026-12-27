@@ -7820,7 +7820,7 @@
     "inboxPanel": {
       "tabs": {
         "info": "信息",
-        "createOrder": "创建订单"
+        "order": "订单"
       },
       "customer": "客户",
       "products": "商品",
@@ -7829,7 +7829,6 @@
       "noProducts": "还没有商品。搜索以添加。",
       "payment": "付款",
       "freeShipping": "免运费",
-      "bankTransferPaid": "银行转账（已付）",
       "orderValue": "订单金额",
       "due": "待收金额",
       "confirmHint": "确认后，客户会收到订单确认。",
@@ -7843,7 +7842,6 @@
       "searchProducts": "搜索商品",
       "stock": "库存：{count}",
       "productUnavailable": "缺货或不可售",
-      "ordersTitle": "订单 ({count})",
       "noOrders": "暂无订单。",
       "confirm": "确认",
       "confirmed": "订单已确认",
@@ -7865,7 +7863,17 @@
       "quoteError": "无法计算订单金额。请检查商品后重试。",
       "discountTooLarge": "折扣超过了商品金额。",
       "productDiscount": "商品折扣",
-      "needsPrice": "该商品没有价格，请输入约定单价"
+      "needsPrice": "该商品没有价格，请输入约定单价",
+      "orderTitle": "订单",
+      "newOrder": "新订单",
+      "listOrder": "订单列表",
+      "createdLabel": "创建于 {date}",
+      "alreadyPaid": "已付款",
+      "moneyspaceSoon": "信用卡（Moneyspace）— 即将推出",
+      "sendBill": "发送账单",
+      "resendBill": "重新发送账单",
+      "billSent": "账单已发送给客户",
+      "billError": "账单发送失败"
     },
     "adSource": {
       "label": "广告来源",
@@ -19436,5 +19444,25 @@
       "on": "Order sending is on",
       "off": "Order sending is off"
     }
+  },
+  "paymentAccounts": {
+    "title": "支付",
+    "bankTitle": "银行账户",
+    "gatewayTitle": "支付网关",
+    "bankName": "银行",
+    "accountNumber": "账号",
+    "accountName": "户名",
+    "promptPayId": "PromptPay 号码（可选）",
+    "default": "默认",
+    "makeDefault": "设为默认",
+    "active": "启用",
+    "empty": "还没有银行账户。",
+    "confirmDelete": "删除此银行账户？",
+    "saved": "已保存",
+    "failed": "出错了",
+    "connected": "已连接",
+    "notConnected": "未连接",
+    "manage": "管理",
+    "comingSoon": "即将推出"
   }
 }
