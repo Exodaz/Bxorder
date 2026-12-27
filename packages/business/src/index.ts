@@ -151,6 +151,7 @@ export * from "./integration-whatsapp"
 export * from "./integration-zalo"
 export * from "./integration-zalo-personal"
 export * from "./invitation"
+export * from "./iship"
 // Only the edition predicate: callers outside this package (e.g. the MCP
 // endpoint policy in `@chatbotx.io/ai`) branch on it, but `keys()` itself
 // stays private.

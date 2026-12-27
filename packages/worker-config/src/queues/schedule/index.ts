@@ -31,6 +31,7 @@ export const ScheduleJobData = {
   repairPendingAdClicks: "repairPendingAdClicks",
   expireUnpaidOrders: "expireUnpaidOrders",
   syncStockroom: "syncStockroom",
+  syncIship: "syncIship",
   syncUserQuota: "syncUserQuota",
   syncDeploymentQuota: "syncDeploymentQuota",
   reconcileTenants: "reconcileTenants",
@@ -306,6 +307,12 @@ export type ScheduleJobExpireUnpaidOrders = {
 /** Every 5 minutes: expires reservations and reads Stockroom's stock. */
 export type ScheduleJobSyncStockroom = {
   type: typeof ScheduleJobData.syncStockroom
+  data: Record<string, never>
+}
+
+/** Every 15 minutes: asks iShip where the open parcels are. */
+export type ScheduleJobSyncIship = {
+  type: typeof ScheduleJobData.syncIship
   data: Record<string, never>
 }
 
@@ -692,6 +699,7 @@ export type ScheduleJobData =
   | ScheduleJobRepairPendingAdClicks
   | ScheduleJobExpireUnpaidOrders
   | ScheduleJobSyncStockroom
+  | ScheduleJobSyncIship
   | ScheduleJobSyncUserQuota
   | ScheduleJobSyncDeploymentQuota
   | ScheduleJobReconcileTenants

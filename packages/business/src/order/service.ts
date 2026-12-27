@@ -73,6 +73,7 @@ import {
 import { ecommerceSettingsService } from "../ecommerce-settings/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { externalStoreManagedException } from "../external-store/errors"
+import { assertNoBookedParcel } from "../iship/guard"
 import { logger } from "../logger"
 import { messageService } from "../message/service"
 import { maxEventAgeMs } from "../meta-conversions/timing"
@@ -1319,6 +1320,9 @@ class OrderService extends BaseService {
       if (!getOrderStatusesAllowedBefore(to).includes(current.status)) {
         throw orderInvalidStatusTransitionException(current.status, to)
       }
+      if (to === "cancelled") {
+        await assertNoBookedParcel({ workspaceId, orderId }, tx)
+      }
       if (to === "accepted" && isAwaitingOnlinePayment(current)) {
         throw orderAwaitingPaymentException()
       }
@@ -1825,6 +1829,7 @@ class OrderService extends BaseService {
       if (isExternalStoreSource(current.source)) {
         throw externalStoreManagedException(current.source)
       }
+      await assertNoBookedParcel(ref, tx)
       // The rows go with the order; their images are removed after the commit.
       slipKeys = (await orderPaymentSlipRepository.list(ref, tx)).map(
         (slip) => slip.objectKey,

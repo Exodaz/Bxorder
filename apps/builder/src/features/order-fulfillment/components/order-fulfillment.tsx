@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { type FormEvent, useState } from "react"
 import { toast } from "sonner"
+import { OrderParcel } from "@/features/iship/components/order-parcel"
 import type { OrderDetailResource } from "@/features/orders/schema/public"
 import { toastActionError } from "@/lib/errors/safe-action-error-handler"
 import {
@@ -69,6 +70,14 @@ export function OrderFulfillment({
           </Button>
         ) : null}
       </div>
+      <OrderParcel
+        bookable={
+          stage === "paid" || stage === "readyToPack" || stage === "packed"
+        }
+        onChanged={onChanged}
+        orderId={order.id}
+        workspaceId={workspaceId}
+      />
       {canShip ? (
         <form className="flex flex-wrap gap-1.5" onSubmit={submit}>
           <Input

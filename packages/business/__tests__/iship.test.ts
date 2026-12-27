@@ -1,0 +1,200 @@
+import { beforeEach, describe, expect, test, vi } from "vitest"
+
+const mocks = vi.hoisted(() => ({
+  order: vi.fn(),
+  integration: vi.fn(),
+  list: vi.fn(),
+  insert: vi.fn(),
+  updateShipment: vi.fn(),
+  deleteShipment: vi.fn(),
+  announce: vi.fn(),
+  transition: vi.fn(),
+  findOrder: vi.fn(),
+}))
+
+vi.mock("@chatbotx.io/database/repositories", () => ({
+  ishipRepository: {
+    findIntegration: mocks.integration,
+    listShipments: mocks.list,
+    insertShipment: mocks.insert,
+    updateShipment: mocks.updateShipment,
+    deleteShipment: mocks.deleteShipment,
+  },
+  orderRepository: { find: mocks.findOrder, update: vi.fn() },
+}))
+vi.mock("@chatbotx.io/encryption", () => ({
+  encryptUtils: { decryptObject: async () => ({ accessToken: "t" }) },
+}))
+vi.mock("../src/order/service", () => ({
+  orderService: { getDetail: mocks.order, transition: mocks.transition },
+}))
+vi.mock("../src/order/fulfillment", () => ({
+  orderFulfillmentService: { announceTracking: mocks.announce },
+}))
+
+const { ishipService } = await import("../src/iship/service")
+const { assertNoBookedParcel } = await import("../src/iship/guard")
+
+const order = {
+  number: 7,
+  status: "pending",
+  paymentStatus: "paid",
+  paymentMethod: "bankTransfer",
+  shippingType: "delivery",
+  addressConfirmedAt: new Date(),
+  packedAt: null,
+  currency: "THB",
+  total: 590,
+  customerName: "A",
+  customerPhone: "0812345678",
+  shippingAddress: {
+    line1: "99/1",
+    line2: "คลองตัน",
+    city: "คลองเตย",
+    state: "กรุงเทพมหานคร",
+    zip: "10110",
+  },
+  items: [{ name: "Tote", variantLabel: "Gray", quantity: 1, unitPrice: 590 }],
+}
+const row = {
+  senderName: "Shop",
+  senderPhone: "0800000000",
+  senderAddress: "1",
+  senderSubdistrict: "ประเวศ",
+  senderDistrict: "ประเวศ",
+  senderProvince: "กรุงเทพมหานคร",
+  senderZip: "10250",
+  courierCode: "FlashLive",
+  categoryId: 7,
+  weightGrams: 500,
+  widthCm: 1,
+  lengthCm: 1,
+  heightCm: 1,
+  encryptedAuth: {},
+}
+
+const answer = (body: unknown, status = 200) =>
+  Response.json(body as object, { status })
+const couriers = { data: [{ code: "FlashLive", name: "Flash" }] }
+const booked: Record<string, unknown>[] = []
+const iship = (create: () => Response | Promise<Response>) =>
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/api/courier_code")) {
+      return answer(couriers)
+    }
+    booked.push(JSON.parse(String(init?.body)))
+    return await create()
+  })
+
+const create = () =>
+  ishipService.createParcel({ workspaceId: "1", orderId: "9" })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  booked.length = 0
+  mocks.order.mockResolvedValue(order)
+  mocks.integration.mockResolvedValue(row)
+  mocks.list.mockResolvedValue([])
+  mocks.insert.mockImplementation(async (values) => ({ id: "5", ...values }))
+})
+
+describe("ishipService.createParcel", () => {
+  test("books the parcel and tells the customer the number", async () => {
+    iship(() => answer({ data: { tracking_number: "TH1", ref: "R1" } }))
+
+    await create()
+
+    expect(booked[0]).toMatchObject({
+      custom_order_id: "cbx-9-5",
+      dst_district: "คลองตัน",
+      dst_amphure: "คลองเตย",
+      dst_province: "กรุงเทพ",
+      cod_amount: 0,
+      weight: 0.5,
+    })
+    expect(mocks.announce).toHaveBeenCalledWith(
+      expect.objectContaining({ trackingNumber: "TH1" }),
+    )
+  })
+
+  test("collects the total on an unpaid cash on delivery order", async () => {
+    mocks.order.mockResolvedValue({
+      ...order,
+      status: "accepted",
+      paymentMethod: "cod",
+      paymentStatus: "unpaid",
+    })
+    iship(() => answer({ data: { tracking_number: "TH1" } }))
+
+    await create()
+
+    expect(booked[0]?.cod_amount).toBe(590)
+  })
+
+  test("forgets a booking iShip refused", async () => {
+    iship(() => answer({ status: false, message: "no credit" }))
+
+    await expect(create()).rejects.toThrow("no credit")
+    expect(mocks.deleteShipment).toHaveBeenCalled()
+  })
+
+  test("keeps a booking whose answer was lost, so none is booked twice", async () => {
+    iship(() => answer({}, 502))
+
+    await create()
+
+    expect(mocks.deleteShipment).not.toHaveBeenCalled()
+    expect(mocks.updateShipment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        values: expect.objectContaining({ status: "unknown" }),
+      }),
+    )
+  })
+
+  test("books nothing for an unpaid, foreign or half-addressed order", async () => {
+    iship(() => answer({}))
+    for (const [change, reason] of [
+      [{ paymentStatus: "unpaid" }, "paid"],
+      [{ currency: "USD" }, "baht"],
+      [{ shippingAddress: { line1: "1" } }, "missing"],
+    ] as const) {
+      mocks.order.mockResolvedValue({ ...order, ...change })
+      await expect(create()).rejects.toThrow(reason)
+    }
+    expect(mocks.insert).not.toHaveBeenCalled()
+  })
+
+  test("books nothing while the order already has a parcel", async () => {
+    iship(() => answer({}))
+    mocks.insert.mockResolvedValue(undefined)
+
+    await expect(create()).rejects.toThrow("already")
+    expect(booked).toHaveLength(0)
+  })
+})
+
+describe("parcel status", () => {
+  test("a collected parcel marks the order sent", async () => {
+    mocks.list.mockResolvedValue([
+      { id: "5", status: "created", trackingNumber: "TH1" },
+    ])
+    mocks.findOrder.mockResolvedValue({ status: "accepted" })
+    vi.stubGlobal("fetch", async () =>
+      answer({ data: { trace_routes: [{ status: "picked_up" }] } }),
+    )
+
+    await ishipService.refreshParcel({ workspaceId: "1", orderId: "9" })
+
+    expect(mocks.transition).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "shipped" }),
+    )
+  })
+
+  test("a booked parcel blocks cancelling its order", async () => {
+    mocks.list.mockResolvedValue([{ status: "created" }])
+
+    await expect(
+      assertNoBookedParcel({ workspaceId: "1", orderId: "9" }),
+    ).rejects.toThrow("parcel first")
+  })
+})

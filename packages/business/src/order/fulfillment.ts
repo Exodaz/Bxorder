@@ -101,6 +101,32 @@ class OrderFulfillmentService {
     })
   }
 
+  /**
+   * Keeps a parcel's tracking number as soon as it is booked and sends it to
+   * the customer. The order stays in packing until the courier collects it.
+   */
+  async announceTracking(input: {
+    workspaceId: string
+    orderId: string
+    trackingCompany: string
+    trackingNumber: string
+  }) {
+    const { workspaceId, orderId, trackingCompany, trackingNumber } = input
+    const order = await orderRepository.find({ workspaceId, orderId })
+    if (!order) {
+      return
+    }
+    await orderRepository.update({
+      workspaceId,
+      orderId,
+      values: { trackingCompany, trackingNumber, trackingUrl: null },
+    })
+    await this.tellCustomer(
+      order,
+      `${billStrings(order.currency).tracking}: ${trackingCompany} ${trackingNumber}`,
+    )
+  }
+
   private async readable(input: FulfillmentInput) {
     // Scope is enforced by the detail read; the row has the columns we need.
     await orderService.getDetail(input)

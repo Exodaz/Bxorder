@@ -93,6 +93,7 @@ import { whatsappPaymentPublicRouter } from "@/features/integration-whatsapp/pay
 import { zaloChannelsPublicRouter } from "@/features/integration-zalo/api/public"
 import { zaloPersonalPublicRouter } from "@/features/integration-zalo-personal/api/public"
 import { integrationsPublicRouter } from "@/features/integrations/api/public"
+import { ishipPublicRouter } from "@/features/iship/api/public"
 import { leaderboardsPublicRouter } from "@/features/leaderboards/api/public"
 import { magicLinksPublicRouter } from "@/features/magic-links/api/public"
 import { mePublicRouter } from "@/features/me/api/public"
@@ -313,6 +314,7 @@ export const publicRouter = {
   },
   whatsappTemplates: whatsappTemplatesPublicRouter,
   thaiAddresses: thaiAddressesPublicRouter,
+  iship: ishipPublicRouter,
   stockroom: stockroomPublicRouter,
   woocommerce: wooCommercePublicRouter,
   responseSla: responseSlaPublicRouter,

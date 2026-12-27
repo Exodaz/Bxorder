@@ -4,6 +4,7 @@ import {
   getOrderAdSignals,
   getOrderMessageTemplates,
   inboxService,
+  ishipService,
   paymentProviderService,
   shopifyIntegrationService,
   stockroomService,
@@ -22,10 +23,26 @@ import {
   externalStoreHiddenSections,
   movedEcommerceSettingsSections,
 } from "@/features/ecommerce-settings/lib/sections"
+import { IshipSettingsForm } from "@/features/iship/components/iship-settings-form"
 import { ShopifySettingsForm } from "@/features/shopify/components/shopify-settings-form"
 import { StockroomSettingsForm } from "@/features/stockroom/components/stockroom-settings-form"
 import { WooCommerceSettingsForm } from "@/features/woocommerce/components/woocommerce-settings-form"
 import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
+
+async function IshipSection({ workspaceId }: { workspaceId: string }) {
+  const status = await ishipService.getStatus(workspaceId)
+  // The settings still open when iShip cannot be reached.
+  const couriers = status.connected
+    ? await ishipService.listCouriers(workspaceId).catch(() => [])
+    : []
+  return (
+    <IshipSettingsForm
+      couriers={couriers}
+      status={status}
+      workspaceId={workspaceId}
+    />
+  )
+}
 
 export default async function EcommerceSettingsSectionPage({
   params,
@@ -126,6 +143,9 @@ export default async function EcommerceSettingsSectionPage({
             status={await stockroomService.getStatus(workspaceId)}
             workspaceId={workspaceId}
           />
+        ) : null}
+        {section === "iship" ? (
+          <IshipSection workspaceId={workspaceId} />
         ) : null}
         {section === "woocommerce" ? (
           <WooCommerceSettingsForm

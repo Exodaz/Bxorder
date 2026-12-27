@@ -14027,7 +14027,8 @@
       "adSignals": "Informar pedidos a anuncios",
       "shopify": "Shopify",
       "woocommerce": "WooCommerce",
-      "stockroom": "Stockroom"
+      "stockroom": "Stockroom",
+      "iship": "iShip"
     },
     "general": {
       "orderingAvailable": {
@@ -19498,6 +19499,50 @@
       "shipped": "Shipped",
       "done": "Completed",
       "cancelled": "Cancelled"
+    }
+  },
+  "iship": {
+    "create": "Book iShip parcel",
+    "confirmCreate": "Press again to book (may charge)",
+    "label": "Label",
+    "refresh": "Check status",
+    "cancel": "Cancel parcel",
+    "confirmCancel": "Press again to cancel",
+    "failed": "iShip failed",
+    "saved": "iShip settings saved",
+    "categoryHint": "0 documents, 1 dry food, 2 goods, 3 IT, 4 clothes, 5 media, 6 car parts, 7 shoes and bags, 8 sports, 9 cosmetics, 10 furniture, 11 fruit, 99 other",
+    "phone": {
+      "label": "iShip phone",
+      "hint": "The phone number of your iShip account"
+    },
+    "password": {
+      "label": "iShip password",
+      "hint": "Used once to sign in. Only the token is kept, never the password."
+    },
+    "statuses": {
+      "creating": "Booking",
+      "unknown": "No answer from iShip: check status, do not book again",
+      "created": "Waiting for pickup",
+      "shipping": "On the way",
+      "delivered": "Delivered",
+      "problem": "Problem",
+      "returned": "Returned",
+      "cancelled": "Cancelled"
+    },
+    "fields": {
+      "senderName": "Sender name",
+      "senderPhone": "Sender phone",
+      "senderAddress": "Sender address",
+      "senderSubdistrict": "Subdistrict",
+      "senderDistrict": "District",
+      "senderProvince": "Province",
+      "senderZip": "Postcode",
+      "courierCode": "Default courier",
+      "categoryId": "Parcel type",
+      "weightGrams": "Weight (g)",
+      "widthCm": "Width (cm)",
+      "lengthCm": "Length (cm)",
+      "heightCm": "Height (cm)"
     }
   }
 }

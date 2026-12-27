@@ -87,6 +87,20 @@ export const registerSchedules = async () => {
   )
 
   await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.syncIship,
+    {
+      pattern: "*/15 * * * *",
+    },
+    {
+      name: ScheduleJobData.syncIship,
+      data: {
+        type: ScheduleJobData.syncIship,
+        data: {},
+      },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
     ScheduleJobData.syncStockroom,
     {
       pattern: "*/5 * * * *",

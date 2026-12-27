@@ -2624,6 +2624,31 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "iship.connect",
+    "path": "/v1/iship",
+  },
+  {
+    "method": "DELETE",
+    "operationId": "iship.disconnect",
+    "path": "/v1/iship",
+  },
+  {
+    "method": "GET",
+    "operationId": "iship.getStatus",
+    "path": "/v1/iship",
+  },
+  {
+    "method": "GET",
+    "operationId": "iship.listCouriers",
+    "path": "/v1/iship/couriers",
+  },
+  {
+    "method": "PUT",
+    "operationId": "iship.saveSettings",
+    "path": "/v1/iship/settings",
+  },
+  {
+    "method": "POST",
     "operationId": "keywords.create",
     "path": "/v1/keywords",
   },
@@ -3588,6 +3613,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/orders/{id}/cancel",
   },
   {
+    "method": "DELETE",
+    "operationId": "orders.cancelParcel",
+    "path": "/v1/orders/{id}/parcel",
+  },
+  {
     "method": "POST",
     "operationId": "orders.conclude",
     "path": "/v1/orders/{id}/conclude",
@@ -3596,6 +3626,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "POST",
     "operationId": "orders.create",
     "path": "/v1/orders",
+  },
+  {
+    "method": "POST",
+    "operationId": "orders.createParcel",
+    "path": "/v1/orders/{id}/parcel",
   },
   {
     "method": "DELETE",
@@ -3616,6 +3651,16 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "GET",
     "operationId": "orders.get",
     "path": "/v1/orders/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "orders.getParcel",
+    "path": "/v1/orders/{id}/parcel",
+  },
+  {
+    "method": "GET",
+    "operationId": "orders.getParcelLabel",
+    "path": "/v1/orders/{id}/parcel/label",
   },
   {
     "method": "POST",
@@ -3651,6 +3696,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "POST",
     "operationId": "orders.quote",
     "path": "/v1/orders/quote",
+  },
+  {
+    "method": "POST",
+    "operationId": "orders.refreshParcel",
+    "path": "/v1/orders/{id}/parcel/refresh",
   },
   {
     "method": "POST",

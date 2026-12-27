@@ -82,6 +82,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     find: (...args: unknown[]) => mocks.findSettings(...args),
   },
   orderPaymentSlipRepository: { list: async () => [] },
+  ishipRepository: { listShipments: async () => [] },
   orderRepository: {
     insert: (...args: unknown[]) => mocks.insertOrder(...args),
     insertItems: (...args: unknown[]) => mocks.insertItems(...args),
