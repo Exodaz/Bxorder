@@ -35,7 +35,7 @@ vi.mock("../src/platform/settings", () => ({
 
 const { orderBillService } = await import("../src/order/bill")
 
-const BILL_URL = /^https:\/\/shop\.example\/bill\/[0-9a-f]{48}$/
+const BILL_URL = /^https:\/\/shop\.example\/bill\/[0-9A-Za-z]{12}$/
 
 const order = {
   workspaceId: "1",
@@ -99,6 +99,13 @@ describe("orderBillService", () => {
     await expect(send()).rejects.toThrow("only commented")
     expect(mocks.update).not.toHaveBeenCalled()
     expect(mocks.send).not.toHaveBeenCalled()
+  })
+
+  test("still opens a link sent with the longer token", async () => {
+    mocks.findByBillToken.mockResolvedValue(undefined)
+    await orderBillService.findByToken("a".repeat(48))
+
+    expect(mocks.findByBillToken).toHaveBeenCalledWith("a".repeat(48))
   })
 
   test("a malformed token reads nothing", async () => {
