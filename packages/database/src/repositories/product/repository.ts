@@ -970,6 +970,48 @@ export const productRepository = {
    * Which of these CF codes (lower case) another product or variant of the
    * workspace already has.
    */
+  /** The product or variant each (lowercase) CF code stands for. */
+  async findByCfCodes(
+    input: { workspaceId: string; codes: string[] },
+    tx: DatabaseClient = db,
+  ): Promise<
+    Array<{ code: string; productId: string; variantId: string | null }>
+  > {
+    const inWorkspace = eq(productModel.workspaceId, input.workspaceId)
+    const [products, variants] = await Promise.all([
+      tx
+        .select({ code: productModel.cfCode, productId: productModel.id })
+        .from(productModel)
+        .where(
+          and(
+            inWorkspace,
+            inArray(sql`lower(${productModel.cfCode})`, input.codes),
+          ),
+        ),
+      tx
+        .select({
+          code: productVariantModel.cfCode,
+          productId: productModel.id,
+          variantId: productVariantModel.id,
+        })
+        .from(productVariantModel)
+        .innerJoin(
+          productModel,
+          eq(productModel.id, productVariantModel.productId),
+        )
+        .where(
+          and(
+            inWorkspace,
+            inArray(sql`lower(${productVariantModel.cfCode})`, input.codes),
+          ),
+        ),
+    ])
+    return [
+      ...products.map((row) => ({ ...row, variantId: null })),
+      ...variants,
+    ].map((row) => ({ ...row, code: (row.code ?? "").toLowerCase() }))
+  },
+
   async findTakenCfCodes(
     input: {
       workspaceId: string

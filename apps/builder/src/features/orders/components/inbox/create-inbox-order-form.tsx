@@ -26,6 +26,11 @@ import { useFormatter, useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { useId, useState } from "react"
 import { toast } from "sonner"
+import { deleteCfDraftAction } from "@/features/cf-drafts/actions/cf-draft.action"
+import {
+  CfRequests,
+  cfDraftsQueryKey,
+} from "@/features/cf-drafts/components/cf-requests"
 import { toastActionError } from "@/lib/errors/safe-action-error-handler"
 import { orpc } from "@/lib/orpc/query"
 import { createInboxOrderAction } from "../../actions/inbox-order.action"
@@ -68,6 +73,8 @@ export function CreateInboxOrderForm({
   const fieldId = useId()
   const draft = useOrderDraft({ workspaceId, defaultName, defaultPhone })
   const { customer, setCustomer } = draft
+  /** CF requests already in the form; they are done once the order exists. */
+  const [cfAdded, setCfAdded] = useState<string[]>([])
 
   const formContext = useQuery(
     orpc.ordersAPI.getOrderFormContextAPI.queryOptions({
@@ -121,6 +128,14 @@ export function CreateInboxOrderForm({
           queryKey: orpc.ordersAPI.findOrderByPhoneAPI.key(),
         })
         draft.reset()
+        Promise.all(
+          cfAdded.map((id) => deleteCfDraftAction(workspaceId, { id })),
+        ).then(() => {
+          setCfAdded([])
+          queryClient.invalidateQueries({
+            queryKey: cfDraftsQueryKey(contactId),
+          })
+        })
       },
       onError: toastActionError(t("inboxPanel.createError")),
     },
@@ -183,6 +198,15 @@ export function CreateInboxOrderForm({
             {t("inboxPanel.productUnavailable")}
           </QuoteAlert>
         ) : null}
+        <CfRequests
+          added={cfAdded}
+          contactId={contactId}
+          onAdd={(draftId, line) => {
+            draft.addLine(line)
+            setCfAdded((current) => [...current, draftId])
+          }}
+          workspaceId={workspaceId}
+        />
         <ProductPicker
           currency={currency}
           onPick={draft.addLine}
@@ -318,7 +342,10 @@ export function CreateInboxOrderForm({
       <div className="grid grid-cols-2 gap-2">
         <Button
           disabled={create.isPending}
-          onClick={draft.reset}
+          onClick={() => {
+            draft.reset()
+            setCfAdded([])
+          }}
           type="button"
           variant="secondary"
         >

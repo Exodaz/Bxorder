@@ -7874,7 +7874,10 @@
       "resendBill": "重新发送账单",
       "billSent": "账单已发送给客户",
       "billError": "账单发送失败",
-      "addressConfirmed": "客户已确认地址"
+      "addressConfirmed": "客户已确认地址",
+      "cfRequests": "CF 请求",
+      "cfAdd": "添加到订单",
+      "cfDismiss": "忽略"
     },
     "adSource": {
       "label": "广告来源",

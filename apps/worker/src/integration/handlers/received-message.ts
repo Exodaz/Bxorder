@@ -164,6 +164,7 @@ import {
   isInstagramViaFacebook,
   resolveIntegrationContextFromContactInbox,
 } from "../../services/integrations"
+import { recordCfSafely } from "./cf-request"
 import { scheduleAdConversationResync } from "./coexist/ad-conversation-resync"
 import { isCommentReply, processCommentAutomation } from "./comment-automation"
 import type { CommentAutomationChannelType } from "./comment-automation/channel-type"
@@ -3143,6 +3144,14 @@ const handleComment = async (
       message: savedComment,
     }),
   )
+
+  // Also for a redelivery: the draft is unique per message and code.
+  await recordCfSafely({
+    workspaceId: inbox.workspaceId,
+    contactId: contactInbox.contactId,
+    messageId: savedComment.id,
+    text: commentData.message,
+  })
 
   // Before every early return below, and for a redelivered comment too: the
   // count is guarded by a mark on the stored comment, so it moves once per

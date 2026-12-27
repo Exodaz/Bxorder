@@ -10203,7 +10203,10 @@
       "resendBill": "Send bill again",
       "billSent": "Bill sent to the customer",
       "billError": "Couldn't send the bill",
-      "addressConfirmed": "Address confirmed by the customer"
+      "addressConfirmed": "Address confirmed by the customer",
+      "cfRequests": "CF requests",
+      "cfAdd": "Add to order",
+      "cfDismiss": "Dismiss"
     },
     "adSource": {
       "label": "Sumber iklan",

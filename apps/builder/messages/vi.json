@@ -10558,7 +10558,10 @@
       "resendBill": "Gửi lại hóa đơn",
       "billSent": "Đã gửi hóa đơn cho khách",
       "billError": "Không gửi được hóa đơn",
-      "addressConfirmed": "Khách đã xác nhận địa chỉ"
+      "addressConfirmed": "Khách đã xác nhận địa chỉ",
+      "cfRequests": "Yêu cầu CF",
+      "cfAdd": "Thêm vào đơn",
+      "cfDismiss": "Bỏ qua"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",

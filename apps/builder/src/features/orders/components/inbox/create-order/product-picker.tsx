@@ -19,14 +19,11 @@ import { SearchIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
-import { getProductDetailAction } from "@/features/products/actions/get-product-detail-action"
 import { ProductThumbnail } from "@/features/products/components/product-thumbnail"
 import type { ProductResource } from "@/features/products/schema/resource"
 import { useOrderProductSearch } from "../use-order-product-picker"
+import { loadDraftVariants } from "./draft-line"
 import type { DraftLine } from "./use-order-draft"
-
-const variantLabel = (combination: Record<string, string>) =>
-  Object.values(combination).join(" / ")
 
 /**
  * Search and add a product; one with variants starts on its first enabled
@@ -65,18 +62,11 @@ export function ProductPicker({
       onPick({ ...base, variantId: null, variants: [] })
       return
     }
-    const result = await getProductDetailAction(workspaceId, product.id)
-    const variants = (result?.data?.variants ?? [])
-      .filter((variant) => variant.isEnabled)
-      .map((variant) => ({
-        id: variant.id,
-        price: variant.price,
-        stock: variant.inventoryQuantity,
-        label:
-          variant.inventoryQuantity == null
-            ? variantLabel(variant.combination)
-            : `${variantLabel(variant.combination)} · ${t("inboxPanel.stock", { count: variant.inventoryQuantity })}`,
-      }))
+    const { variants } = await loadDraftVariants(
+      workspaceId,
+      product.id,
+      (label, stock) => `${label} · ${t("inboxPanel.stock", { count: stock })}`,
+    )
     const first =
       variants.find((variant) => (variant.stock ?? 1) > 0) ?? variants[0]
     if (!first) {

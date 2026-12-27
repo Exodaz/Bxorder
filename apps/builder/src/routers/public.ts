@@ -17,6 +17,7 @@ import {
   capabilitiesPublicRouter,
   schemasPublicRouter,
 } from "@/features/capabilities/api/public"
+import { cfDraftsPublicRouter } from "@/features/cf-drafts/api/public"
 import {
   channelIntegrationsPublicRouter,
   createCapiRoutes,
@@ -262,6 +263,7 @@ export const publicRouter = {
   templates: templatesPublicRouter,
   openHours: openHoursPublicRouter,
   orders: ordersPublicRouter,
+  cfDrafts: cfDraftsPublicRouter,
   paymentAccounts: paymentAccountsPublicRouter,
   paymentProviders: paymentProvidersPublicRouter,
   placeCategories: placeCategoriesPublicRouter,

@@ -948,6 +948,16 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/carts/{identifier}",
   },
   {
+    "method": "DELETE",
+    "operationId": "cfDrafts.delete",
+    "path": "/v1/cf-drafts/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "cfDrafts.list",
+    "path": "/v1/cf-drafts",
+  },
+  {
     "method": "GET",
     "operationId": "channelIntegrations.list",
     "path": "/v1/channel-integrations",

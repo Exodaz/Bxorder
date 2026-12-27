@@ -1,5 +1,6 @@
 import type { IntegrationJobReceiveMessage } from "@chatbotx.io/worker-config"
 import { dispatchStoryAutomation } from "../story-automation-dispatch"
+import { recordCfSafely } from "./cf-request"
 import { receiveMessage } from "./received-message"
 import { routeIncomingInput } from "./route-incoming-input"
 import { recordWhatsappCallPermissionReply } from "./whatsapp-call-permission-reply"
@@ -19,10 +20,26 @@ export async function processIncomingMessage(
     return
   }
   await routeReceivedMessage(received)
+  await noteCfRequest(received)
   // The last step, after every early return of the routing: see
   // `recordConversionOccurrences`.
   await received.recordConversionOccurrences()
   await received.recordWebhookEvent()
+}
+
+async function noteCfRequest(
+  received: NonNullable<Awaited<ReturnType<typeof receiveMessage>>>,
+): Promise<void> {
+  const { message, conversation } = received
+  if (message?.senderType !== "contact" || !conversation.contactId) {
+    return
+  }
+  await recordCfSafely({
+    workspaceId: conversation.workspaceId,
+    contactId: conversation.contactId,
+    messageId: message.id,
+    text: message.text,
+  })
 }
 
 async function routeReceivedMessage(

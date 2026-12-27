@@ -425,6 +425,8 @@ export const OWN_CHILD_TABLES: readonly { table: string; column: string }[] = [
   { table: "ProductVariantOption", column: "productId" },
   // Says which warehouse product a product mirrors; its id is cleared then.
   { table: "StockroomProduct", column: "productId" },
+  // A customer's unreviewed "CF" note goes with the product it named.
+  { table: "CfDraft", column: "productId" },
 ]
 
 /** A table whose JSON columns embed ids under the registry's field names. */
