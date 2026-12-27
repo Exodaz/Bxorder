@@ -19476,5 +19476,23 @@
     "noOrder": "Không có đơn chờ chuyển khoản",
     "added": "Đã thêm biên lai vào đơn",
     "failed": "Đã xảy ra lỗi"
+  },
+  "fulfillment": {
+    "queue": "Chờ đóng gói",
+    "markPacked": "Đã đóng gói",
+    "send": "Gửi hàng",
+    "carrier": "Đơn vị vận chuyển",
+    "trackingNumber": "Mã vận đơn",
+    "saved": "Đã lưu và báo khách",
+    "failed": "Không cập nhật được đơn",
+    "stages": {
+      "awaitingPayment": "Chờ thanh toán",
+      "paid": "Đã thanh toán",
+      "readyToPack": "Chờ đóng gói",
+      "packed": "Đã đóng gói",
+      "shipped": "Đã gửi",
+      "done": "Hoàn tất",
+      "cancelled": "Đã hủy"
+    }
   }
 }

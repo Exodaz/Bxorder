@@ -50,6 +50,8 @@ export type OrderListInput = {
   keyword?: string | null
   /** Orders whose customer came from one of these ads (any of them). */
   adSource?: OrderAdSource[] | null
+  /** The packing queue: the orders `orderStageOf` calls `readyToPack`. */
+  readyToPack?: boolean | null
   page?: number
   perPage?: number
   sort?: { id: string; desc: boolean }[] | null
@@ -77,6 +79,23 @@ type OrderListWhere = NonNullable<
   NonNullable<Parameters<typeof db.query.orderModel.findMany>[0]>["where"]
 >
 
+/** As `orderStageOf`'s `readyToPack`, in SQL. */
+const READY_TO_PACK: OrderListWhere = {
+  status: { in: ["pending", "accepted"] },
+  packedAt: { isNull: true },
+  OR: [
+    {
+      paymentStatus: "paid",
+      OR: [
+        { status: "accepted" },
+        { addressConfirmedAt: { isNotNull: true } },
+        { shippingType: "pickup" },
+      ],
+    },
+    { paymentMethod: "cod", status: "accepted" },
+  ],
+}
+
 const buildListWhere = (input: OrderListInput): OrderListWhere => {
   const keyword = input.keyword?.trim()
   const numberMatch = keyword ? ORDER_NUMBER_PATTERN.exec(keyword) : null
@@ -99,6 +118,7 @@ const buildListWhere = (input: OrderListInput): OrderListWhere => {
       : undefined,
     contactId: input.contactId ?? undefined,
     createdAt,
+    ...(input.readyToPack ? { AND: [READY_TO_PACK] } : {}),
     ...(input.adSource?.length
       ? {
           RAW: (order) => orderAdSourceWhere(order, input.adSource ?? []),

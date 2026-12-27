@@ -493,6 +493,8 @@
     "payment-accounts/payment-account.action:updatePaymentAccountAction": "covered:payment-accounts",
     "payment-accounts/payment-account.action:deletePaymentAccountAction": "covered:payment-accounts",
     "orders/inbox-order.action:sendOrderBillAction": "covered:orders",
+    "order-fulfillment/fulfillment.action:markOrderPackedAction": "covered:order-fulfillment",
+    "order-fulfillment/fulfillment.action:setOrderTrackingAction": "covered:order-fulfillment",
     "order-slips/order-slip.action:listOrderSlipsAction": "covered:order-slips",
     "order-slips/order-slip.action:getOrderSlipImageAction": "covered:order-slips",
     "order-slips/order-slip.action:addOrderSlipAction": "covered:order-slips",

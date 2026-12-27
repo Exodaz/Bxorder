@@ -6,6 +6,7 @@ import {
 } from "@chatbotx.io/business"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
+import { orderFulfillmentPublicProcedures } from "@/features/order-fulfillment/api/public"
 import { orderSlipsPublicProcedures } from "@/features/order-slips/api/public"
 import {
   possibleErrorsOnDeletingOrder,
@@ -202,6 +203,7 @@ export const ordersPublicRouter = {
     ),
 
   ...orderSlipsPublicProcedures,
+  ...orderFulfillmentPublicProcedures,
 
   markPaid: workspaceTokenAuthAPI
     .route({

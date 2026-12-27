@@ -91,6 +91,10 @@ export const publicOrderResource = z.object({
     .date()
     .nullable()
     .describe("When the customer confirmed the address on the bill page."),
+  packedAt: z
+    .date()
+    .nullable()
+    .describe("When the goods were packed (`orders.markPacked`)."),
   billSentAt: z
     .date()
     .nullable()
@@ -203,6 +207,13 @@ export const listOrdersPublicRequest = z.object({
   contactId: zodBigintAsString()
     .optional()
     .describe("Only this contact's orders. Get it from `contacts.list`."),
+  readyToPack: z
+    .stringbool()
+    .or(z.boolean())
+    .optional()
+    .describe(
+      "Only the packing queue: paid (or confirmed cash) and not packed.",
+    ),
   adSource: z
     .array(orderAdSources)
     .optional()

@@ -1,0 +1,148 @@
+import { orderStageOf } from "@chatbotx.io/database/partials"
+import { orderRepository } from "@chatbotx.io/database/repositories"
+import { conversationService } from "../conversation/service"
+import { ChatbotXException, notFoundException } from "../errors"
+import { logger } from "../logger"
+import { messageService } from "../message/service"
+import type { OrderAccessScope } from "./access"
+import { billStrings } from "./bill-strings"
+import { type OrderActor, orderService } from "./service"
+
+type FulfillmentInput = {
+  workspaceId: string
+  orderId: string
+  actor: OrderActor
+  scope?: OrderAccessScope
+}
+
+export type OrderTracking = {
+  trackingCompany?: string | null
+  trackingNumber: string
+  trackingUrl?: string | null
+}
+
+const fulfillmentError = (message: string) =>
+  new ChatbotXException(message, "orderFulfillmentRefused", 422)
+
+/** Packing and sending a parcel, on top of the order's status flow. */
+class OrderFulfillmentService {
+  /** The goods are in the box. Confirms a still pending order on the way. */
+  async markPacked(input: FulfillmentInput) {
+    const { workspaceId, orderId } = input
+    const order = await this.readable(input)
+    const stage = orderStageOf(order)
+    if (stage === "packed") {
+      return await orderService.getDetail(input)
+    }
+    if (!(stage === "readyToPack" || stage === "paid")) {
+      throw fulfillmentError(
+        "Only a paid order, or a confirmed cash on delivery order, can be packed.",
+      )
+    }
+    if (order.status === "pending") {
+      await orderService.transition({ ...input, to: "accepted" })
+    }
+    await orderRepository.update({
+      workspaceId,
+      orderId,
+      values: { packedAt: new Date() },
+    })
+    await this.tellCustomer(order, billStrings(order.currency).packedMessage)
+    return await orderService.getDetail(input)
+  }
+
+  /**
+   * Keeps the tracking number and marks the order shipped, telling the
+   * customer both in one message. On a shipped order it only corrects the
+   * number and tells them again.
+   */
+  async ship(input: FulfillmentInput & OrderTracking) {
+    const { workspaceId, orderId, actor, scope, ...tracking } = input
+    const ref = { workspaceId, orderId, scope }
+    const order = await this.readable(input)
+    const stage = orderStageOf(order)
+    if (
+      !(stage === "packed" || stage === "readyToPack" || stage === "shipped")
+    ) {
+      throw fulfillmentError("Only an order that is being packed can be sent.")
+    }
+    const trackingNumber = tracking.trackingNumber.trim()
+    if (!trackingNumber) {
+      throw fulfillmentError("A tracking number is required.")
+    }
+    await orderRepository.update({
+      workspaceId,
+      orderId,
+      values: {
+        trackingCompany: tracking.trackingCompany?.trim() || null,
+        trackingNumber,
+        trackingUrl: tracking.trackingUrl?.trim() || null,
+      },
+    })
+    const message = [
+      `${billStrings(order.currency).tracking}: ${[tracking.trackingCompany, trackingNumber].filter(Boolean).join(" ")}`,
+      tracking.trackingUrl,
+    ]
+      .filter(Boolean)
+      .join("\n")
+    if (stage === "shipped") {
+      await this.tellCustomer(order, message)
+      return await orderService.getDetail(ref)
+    }
+    if (order.status === "pending") {
+      await orderService.transition({ ...ref, actor, to: "accepted" })
+    }
+    return await orderService.transition({
+      ...ref,
+      actor,
+      to: "shipped",
+      message,
+    })
+  }
+
+  private async readable(input: FulfillmentInput) {
+    // Scope is enforced by the detail read; the row has the columns we need.
+    await orderService.getDetail(input)
+    const order = await orderRepository.find(input)
+    if (!order) {
+      throw notFoundException("Order does not exist.")
+    }
+    return order
+  }
+
+  private async tellCustomer(
+    order: {
+      contactId: string | null
+      inboxId: string | null
+      workspaceId: string
+      id: string
+    },
+    text: string,
+  ) {
+    if (!order.contactId) {
+      return
+    }
+    try {
+      const { conversation, contactInbox } =
+        await conversationService.resolveContactInboxForSend({
+          workspaceId: order.workspaceId,
+          contactId: order.contactId,
+          inboxId: order.inboxId ?? undefined,
+        })
+      await messageService.createOutgoing({
+        conversation,
+        contactInbox,
+        input: { text },
+        sendFrom: "api",
+      })
+    } catch (err) {
+      // The parcel is packed whether or not the channel took the message.
+      logger.warn(
+        { err, orderId: order.id, workspaceId: order.workspaceId },
+        "[order] could not tell the customer about their parcel",
+      )
+    }
+  }
+}
+
+export const orderFulfillmentService = new OrderFulfillmentService()

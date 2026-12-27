@@ -19476,5 +19476,23 @@
     "noOrder": "没有等待转账的订单",
     "added": "凭证已添加到订单",
     "failed": "出错了"
+  },
+  "fulfillment": {
+    "queue": "待打包",
+    "markPacked": "标记已打包",
+    "send": "发货",
+    "carrier": "承运商",
+    "trackingNumber": "运单号",
+    "saved": "已保存并通知客户",
+    "failed": "订单更新失败",
+    "stages": {
+      "awaitingPayment": "待付款",
+      "paid": "已付款",
+      "readyToPack": "待打包",
+      "packed": "已打包",
+      "shipped": "已发货",
+      "done": "已完成",
+      "cancelled": "已取消"
+    }
   }
 }

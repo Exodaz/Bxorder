@@ -6,6 +6,7 @@ import {
 import {
   createSearchParamsCache,
   parseAsArrayOf,
+  parseAsBoolean,
   parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
@@ -15,6 +16,7 @@ export const listOrdersSearchParams = createSearchParamsCache({
   page: parseAsInteger.withDefault(1),
   perPage: parseAsInteger.withDefault(10),
   keyword: parseAsString,
+  readyToPack: parseAsBoolean,
   paymentStatus: parseAsArrayOf(
     parseAsStringLiteral(paymentStatuses.options),
     ",",

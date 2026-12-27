@@ -19476,5 +19476,23 @@
     "noOrder": "No order waiting for a transfer",
     "added": "Slip added to the order",
     "failed": "Something went wrong"
+  },
+  "fulfillment": {
+    "queue": "Ready to pack",
+    "markPacked": "Mark packed",
+    "send": "Send parcel",
+    "carrier": "Carrier",
+    "trackingNumber": "Tracking number",
+    "saved": "Saved and the customer told",
+    "failed": "Couldn't update the order",
+    "stages": {
+      "awaitingPayment": "Awaiting payment",
+      "paid": "Paid",
+      "readyToPack": "Ready to pack",
+      "packed": "Packed",
+      "shipped": "Shipped",
+      "done": "Completed",
+      "cancelled": "Cancelled"
+    }
   }
 }

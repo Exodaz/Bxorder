@@ -24,6 +24,7 @@ import {
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { useState } from "react"
+import { OrderFulfillment } from "@/features/order-fulfillment/components/order-fulfillment"
 import { OrderSlips } from "@/features/order-slips/components/order-slips"
 import { canMarkOrderPaid } from "../../lib/can-mark-paid"
 import {
@@ -181,6 +182,13 @@ export function ContactOrderCard({
           </dl>
         </div>
 
+        {external ? null : (
+          <OrderFulfillment
+            onChanged={refresh}
+            order={order}
+            workspaceId={workspaceId}
+          />
+        )}
         {order.addressConfirmedAt ? (
           <p className="text-muted-foreground text-xs">
             {t("inboxPanel.addressConfirmed")}

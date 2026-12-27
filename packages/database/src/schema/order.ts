@@ -162,6 +162,7 @@ export const orderModel = pgTable(
     /** The secret in the customer's bill link; set when a bill is first sent. */
     billToken: text(),
     addressConfirmedAt: timestamp(timestampConfig),
+    packedAt: timestamp(timestampConfig),
     billSentAt: timestamp(timestampConfig),
     /** The bank account asked for, copied so a sent bill never changes. */
     paymentAccount: jsonb().$type<OrderPaymentAccount>(),

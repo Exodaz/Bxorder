@@ -27,9 +27,11 @@ const NON_DIGIT = /\D/g
 export const canChangeAddress = (order: {
   status: string
   shippingType: string | null
+  packedAt: Date | null
 }) =>
   (order.status === "pending" || order.status === "accepted") &&
-  order.shippingType !== "pickup"
+  order.shippingType !== "pickup" &&
+  !order.packedAt
 
 const billError = (message: string) =>
   new ChatbotXException(message, "orderBillUnavailable", 400)

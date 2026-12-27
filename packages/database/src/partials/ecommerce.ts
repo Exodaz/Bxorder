@@ -239,6 +239,53 @@ export const ABANDONED_CART_DELAY_MINUTES = [
   1080, 1200, 1440,
 ] as const
 
+/**
+ * Where an order stands on its way from bill to parcel. Read from the order
+ * itself, so it cannot disagree with its status and payment.
+ */
+export const orderStages = z.enum([
+  "awaitingPayment",
+  "paid",
+  "readyToPack",
+  "packed",
+  "shipped",
+  "done",
+  "cancelled",
+])
+export type OrderStage = z.infer<typeof orderStages>
+
+export const orderStageOf = (order: {
+  status: string
+  paymentMethod: string
+  paymentStatus: string
+  shippingType: string | null
+  addressConfirmedAt: Date | string | null
+  packedAt: Date | string | null
+}): OrderStage => {
+  if (order.status === "cancelled") {
+    return "cancelled"
+  }
+  if (order.status === "concluded") {
+    return "done"
+  }
+  if (order.status === "shipped") {
+    return "shipped"
+  }
+  if (order.packedAt) {
+    return "packed"
+  }
+  const accepted = order.status === "accepted"
+  if (order.paymentStatus !== "paid") {
+    // Cash is collected on delivery: once confirmed it is packed unpaid.
+    return order.paymentMethod === "cod" && accepted
+      ? "readyToPack"
+      : "awaitingPayment"
+  }
+  return accepted || order.addressConfirmedAt || order.shippingType === "pickup"
+    ? "readyToPack"
+    : "paid"
+}
+
 /** Who moved an order to a status — shown on the order's timeline. */
 export const orderActorTypes = z.enum(["user", "apiToken", "system", "contact"])
 export type OrderActorType = z.infer<typeof orderActorTypes>

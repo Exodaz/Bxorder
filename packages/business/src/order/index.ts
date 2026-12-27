@@ -16,6 +16,7 @@ export {
 export * from "./bill"
 export * from "./bill-strings"
 export * from "./errors"
+export * from "./fulfillment"
 export {
   getOrderMessageTemplates,
   updateOrderMessageTemplates,

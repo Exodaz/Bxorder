@@ -3629,6 +3629,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.markPacked",
+    "path": "/v1/orders/{id}/packed",
+  },
+  {
+    "method": "POST",
     "operationId": "orders.markPaid",
     "path": "/v1/orders/{id}/mark-paid",
   },
@@ -3641,6 +3646,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "POST",
     "operationId": "orders.sendBill",
     "path": "/v1/orders/{id}/send-bill",
+  },
+  {
+    "method": "POST",
+    "operationId": "orders.setTracking",
+    "path": "/v1/orders/{id}/tracking",
   },
   {
     "method": "POST",

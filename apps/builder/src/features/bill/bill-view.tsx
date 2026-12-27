@@ -1,5 +1,9 @@
 import { billStrings, type orderBillService } from "@chatbotx.io/business"
-import { isOnlinePaymentMethod } from "@chatbotx.io/database/partials"
+import {
+  isOnlinePaymentMethod,
+  type OrderStage,
+  orderStageOf,
+} from "@chatbotx.io/database/partials"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import type { ReactNode } from "react"
 import { PromptPayQr } from "./promptpay-qr"
@@ -46,6 +50,16 @@ export function BillView({
     { label: t.delivery, amount: order.shippingTotal },
     { label: t.tax, amount: order.taxTotal + order.serviceFeeTotal },
   ].filter((row) => row.amount !== 0)
+  const stage = orderStageOf(order)
+  const stageText: Record<OrderStage, string> = {
+    awaitingPayment: slipCount > 0 ? t.stageSlip : t.stageAwaitingPayment,
+    paid: t.stagePaid,
+    readyToPack: t.stageReadyToPack,
+    packed: t.stagePacked,
+    shipped: t.stageShipped,
+    done: t.stageDone,
+    cancelled: t.cancelled,
+  }
   const address = [
     order.shippingAddress?.line1,
     order.shippingAddress?.line2,
@@ -183,8 +197,26 @@ export function BillView({
         ) : null}
         <p>
           <span className="text-muted-foreground">{t.shipping}: </span>
-          {t.shippingPending}
+          {stageText[stage]}
         </p>
+        {order.trackingNumber ? (
+          <p>
+            <span className="text-muted-foreground">{t.tracking}: </span>
+            {order.trackingCompany}{" "}
+            {order.trackingUrl?.startsWith("https://") ? (
+              <a
+                className="underline"
+                href={order.trackingUrl}
+                rel="noreferrer noopener"
+                target="_blank"
+              >
+                {order.trackingNumber}
+              </a>
+            ) : (
+              order.trackingNumber
+            )}
+          </p>
+        ) : null}
       </section>
     </main>
   )

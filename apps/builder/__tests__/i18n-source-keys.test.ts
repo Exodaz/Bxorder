@@ -257,5 +257,7 @@ test("the scan actually reached the source tree", () => {
   // sources and error types by enum value.
   // 280: the Ads report keys its column labels, column help, missing-value
   // reasons and too-large reasons by enum value.
-  expect(dynamicKeys).toBeLessThan(280)
+  // 290: orders key their labels by payment method and fulfilment stage, and
+  // the bank account form by field.
+  expect(dynamicKeys).toBeLessThan(290)
 })

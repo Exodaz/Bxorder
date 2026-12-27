@@ -2,6 +2,7 @@
 
 import { DataTable } from "@chatbotx.io/ui/components/data-table/data-table"
 import { DataTableToolbar } from "@chatbotx.io/ui/components/data-table/data-table-toolbar"
+import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   Card,
   CardContent,
@@ -10,7 +11,9 @@ import {
   CardTitle,
 } from "@chatbotx.io/ui/components/ui/card"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
+import { PackageIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
+import { parseAsBoolean, useQueryState } from "nuqs"
 import { useMemo, useState } from "react"
 import { OrderExternalDetailsDialog } from "@/features/external-store/components/order-external-details-dialog"
 import { OrderSyncButton } from "@/features/external-store/components/order-sync-button"
@@ -38,6 +41,10 @@ export function OrdersTable({
   const t = useTranslations()
   const locale = useLocale()
   const [rowAction, setRowAction] = useState<OrderRowAction | null>(null)
+  const [readyToPack, setReadyToPack] = useQueryState(
+    "readyToPack",
+    parseAsBoolean.withOptions({ shallow: false }),
+  )
 
   const columns = useMemo(
     () =>
@@ -79,6 +86,16 @@ export function OrdersTable({
       <CardContent>
         <DataTable table={table}>
           <DataTableToolbar table={table}>
+            <Button
+              aria-pressed={readyToPack === true}
+              onClick={() => setReadyToPack(readyToPack ? null : true)}
+              size="sm"
+              type="button"
+              variant={readyToPack ? "default" : "outline"}
+            >
+              <PackageIcon />
+              {t("fulfillment.queue")}
+            </Button>
             <OrdersExportButton table={table} workspaceId={workspaceId} />
             {externalStore ? (
               <OrderSyncButton
