@@ -38,6 +38,7 @@ catalog:
   imapflow: "^2.12.2"
   ioredis: 5.10.1
   jose: "^6.2.3"
+  jsqr: ^1.4.0
   ky: "^2.0.2"
   libphonenumber-js: "^1.12.42"
   lucide-react: "^1.17.0"
@@ -54,6 +55,7 @@ catalog:
   # Unofficial TikTok Web chat client (personal accounts). Pinned: TikTok can
   # change its private protocol at any time, so upgrades are reviewed by hand.
   tca-js: 0.5.0
+  thai-address-database: ^0.0.33
   tldts: "^7.4.2"
   tsdown: 0.22.3
   tsx: "^4.23.0"

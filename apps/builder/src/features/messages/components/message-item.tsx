@@ -69,6 +69,7 @@ import {
   ReviewRootVerdict,
 } from "@/features/conversations/components/review-thread-parts"
 import type { ConversationParticipantResource } from "@/features/conversations/schema/resource"
+import { UseAsSlipButton } from "@/features/order-slips/components/use-as-slip-button"
 import {
   OutgoingTranslationStatus,
   useOutgoingTranslationStatus,
@@ -719,6 +720,17 @@ const RenderAttachments = (props: {
       {otherAttachments.map((attachment) => (
         <RenderAttachmentItem attachment={attachment} key={attachment.id} />
       ))}
+      {message.messageType === "incoming"
+        ? imageAttachments.map((attachment) => (
+            <UseAsSlipButton
+              attachmentId={attachment.id}
+              conversationId={message.conversationId}
+              key={attachment.id}
+              messageCreatedAt={message.createdAt}
+              messageId={message.id}
+            />
+          ))
+        : null}
     </div>
   )
 }

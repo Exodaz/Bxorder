@@ -3569,6 +3569,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.addSlip",
+    "path": "/v1/orders/{id}/slips",
+  },
+  {
+    "method": "POST",
     "operationId": "orders.cancel",
     "path": "/v1/orders/{id}/cancel",
   },
@@ -3588,6 +3593,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/orders/{id}",
   },
   {
+    "method": "DELETE",
+    "operationId": "orders.deleteSlip",
+    "path": "/v1/orders/{id}/slips/{slipId}",
+  },
+  {
     "method": "GET",
     "operationId": "orders.export",
     "path": "/v1/orders/export",
@@ -3604,8 +3614,18 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "GET",
+    "operationId": "orders.getSlipImage",
+    "path": "/v1/orders/{id}/slips/{slipId}",
+  },
+  {
+    "method": "GET",
     "operationId": "orders.list",
     "path": "/v1/orders",
+  },
+  {
+    "method": "GET",
+    "operationId": "orders.listSlips",
+    "path": "/v1/orders/{id}/slips",
   },
   {
     "method": "POST",
@@ -5196,6 +5216,16 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "method": "GET",
     "operationId": "templateStore.list",
     "path": "/v1/template-store",
+  },
+  {
+    "method": "POST",
+    "operationId": "thaiAddresses.parse",
+    "path": "/v1/thai-addresses/parse",
+  },
+  {
+    "method": "GET",
+    "operationId": "thaiAddresses.search",
+    "path": "/v1/thai-addresses",
   },
   {
     "method": "POST",

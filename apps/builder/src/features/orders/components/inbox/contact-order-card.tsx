@@ -24,6 +24,7 @@ import {
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { useState } from "react"
+import { OrderSlips } from "@/features/order-slips/components/order-slips"
 import { canMarkOrderPaid } from "../../lib/can-mark-paid"
 import {
   formatOrderMoney,
@@ -180,6 +181,14 @@ export function ContactOrderCard({
           </dl>
         </div>
 
+        {order.addressConfirmedAt ? (
+          <p className="text-muted-foreground text-xs">
+            {t("inboxPanel.addressConfirmed")}
+          </p>
+        ) : null}
+        {order.paymentMethod === "bankTransfer" ? (
+          <OrderSlips orderId={order.id} workspaceId={workspaceId} />
+        ) : null}
         {canConfirm ||
         canMarkPaid ||
         canSendBill ||

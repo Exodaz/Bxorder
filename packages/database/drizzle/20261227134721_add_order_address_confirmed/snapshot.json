@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b130dc4-6f04-47ab-b4e6-52d5145687d7",
+  "prevIds": [
+    "05808481-3a70-440d-95be-f43328d15581"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Order",
+        "addressConfirmedAt"
+      ],
+      "writes": [
+        "s|col|public.Order.addressConfirmedAt",
+        "n|col|public.Order.addressConfirmedAt",
+        "e|col|public.Order.addressConfirmedAt"
+      ],
+      "reads": [
+        "n|tbl|public.Order",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Order",
+        "name": "addressConfirmedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

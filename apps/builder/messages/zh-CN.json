@@ -7873,7 +7873,8 @@
       "sendBill": "发送账单",
       "resendBill": "重新发送账单",
       "billSent": "账单已发送给客户",
-      "billError": "账单发送失败"
+      "billError": "账单发送失败",
+      "addressConfirmed": "客户已确认地址"
     },
     "adSource": {
       "label": "广告来源",
@@ -19464,5 +19465,16 @@
     "notConnected": "未连接",
     "manage": "管理",
     "comingSoon": "即将推出"
+  },
+  "orderSlips": {
+    "title": "付款凭证",
+    "slip": "凭证 {number}",
+    "duplicate": "与订单 #{number} 的凭证相同",
+    "delete": "删除凭证",
+    "checkHint": "确认款项到账后再标记为已付款。",
+    "useAsSlip": "用作付款凭证",
+    "noOrder": "没有等待转账的订单",
+    "added": "凭证已添加到订单",
+    "failed": "出错了"
   }
 }

@@ -10557,7 +10557,8 @@
       "sendBill": "Gửi hóa đơn",
       "resendBill": "Gửi lại hóa đơn",
       "billSent": "Đã gửi hóa đơn cho khách",
-      "billError": "Không gửi được hóa đơn"
+      "billError": "Không gửi được hóa đơn",
+      "addressConfirmed": "Khách đã xác nhận địa chỉ"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",
@@ -19464,5 +19465,16 @@
     "notConnected": "Chưa kết nối",
     "manage": "Quản lý",
     "comingSoon": "Sắp ra mắt"
+  },
+  "orderSlips": {
+    "title": "Biên lai chuyển khoản",
+    "slip": "Biên lai {number}",
+    "duplicate": "Trùng biên lai với đơn #{number}",
+    "delete": "Xóa biên lai",
+    "checkHint": "Kiểm tra tiền đã về trước khi đánh dấu đã thanh toán.",
+    "useAsSlip": "Dùng làm biên lai",
+    "noOrder": "Không có đơn chờ chuyển khoản",
+    "added": "Đã thêm biên lai vào đơn",
+    "failed": "Đã xảy ra lỗi"
   }
 }

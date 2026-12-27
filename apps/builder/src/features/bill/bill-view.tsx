@@ -1,6 +1,7 @@
 import { billStrings, type orderBillService } from "@chatbotx.io/business"
 import { isOnlinePaymentMethod } from "@chatbotx.io/database/partials"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
+import type { ReactNode } from "react"
 import { PromptPayQr } from "./promptpay-qr"
 
 type Bill = NonNullable<
@@ -11,10 +12,20 @@ export function BillView({
   order,
   settings,
   pay,
+  sendSlip,
+  slipCount,
+  slipFailed,
+  addressForm,
+  addressFailed,
 }: {
   order: Bill["order"]
   settings: Bill["settings"]
   pay: () => Promise<void>
+  sendSlip: (form: FormData) => Promise<void>
+  slipCount: number
+  slipFailed: boolean
+  addressForm: ReactNode
+  addressFailed: boolean
 }) {
   const t = billStrings(order.currency)
   const money = (amount: number) =>
@@ -37,8 +48,10 @@ export function BillView({
   ].filter((row) => row.amount !== 0)
   const address = [
     order.shippingAddress?.line1,
+    order.shippingAddress?.line2,
     order.shippingAddress?.city,
     order.shippingAddress?.state,
+    order.shippingAddress?.zip,
   ]
     .filter(Boolean)
     .join(" ")
@@ -112,6 +125,29 @@ export function BillView({
         </section>
       ) : null}
 
+      {order.paymentMethod === "bankTransfer" && !(paid || cancelled) ? (
+        <form action={sendSlip} className="space-y-2 rounded-md border p-3">
+          <h2 className="font-semibold">{t.sendSlip}</h2>
+          {slipCount > 0 ? <p>{t.slipReceived}</p> : null}
+          {slipFailed ? (
+            <p className="text-destructive" role="alert">
+              {t.slipFailed}
+            </p>
+          ) : null}
+          <input
+            accept="image/jpeg,image/png,image/webp"
+            aria-label={t.sendSlip}
+            className="w-full"
+            name="slip"
+            required
+            type="file"
+          />
+          <Button className="w-full" type="submit">
+            {t.sendSlip}
+          </Button>
+        </form>
+      ) : null}
+
       {isOnlinePaymentMethod(order.paymentMethod) && !(paid || cancelled) ? (
         <form action={pay}>
           <Button className="w-full" type="submit">
@@ -119,6 +155,24 @@ export function BillView({
           </Button>
         </form>
       ) : null}
+
+      {addressFailed ? (
+        <p className="text-destructive" role="alert">
+          {t.addressFailed}
+        </p>
+      ) : null}
+      {order.addressConfirmedAt ? (
+        <p className="text-center font-medium">{t.addressConfirmed}</p>
+      ) : null}
+      {/* Open until confirmed, then folded away for a correction. */}
+      {addressForm && order.addressConfirmedAt ? (
+        <details>
+          <summary className="cursor-pointer">{t.addressTitle}</summary>
+          {addressForm}
+        </details>
+      ) : (
+        addressForm
+      )}
 
       <section className="space-y-1 rounded-md border p-3">
         {address ? (

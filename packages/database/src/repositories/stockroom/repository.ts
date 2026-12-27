@@ -8,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  notExists,
   or,
   sql,
 } from "@chatbotx.io/database/client"
@@ -15,6 +16,7 @@ import {
   integrationStockroomModel,
   orderItemModel,
   orderModel,
+  orderPaymentSlipModel,
   orderStatusHistoryModel,
   productModel,
   productVariantModel,
@@ -405,6 +407,13 @@ export const stockroomRepository = {
           eq(orderModel.paymentStatus, "unpaid"),
           gte(orderModel.createdAt, input.since),
           lt(orderModel.createdAt, input.before),
+          // A customer who sent a slip is waiting for us, not the reverse.
+          notExists(
+            tx
+              .select({ id: orderPaymentSlipModel.id })
+              .from(orderPaymentSlipModel)
+              .where(eq(orderPaymentSlipModel.orderId, orderModel.id)),
+          ),
         ),
       )
       .limit(input.limit)

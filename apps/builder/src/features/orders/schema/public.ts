@@ -87,6 +87,10 @@ export const publicOrderResource = z.object({
   trackingCompany: z.string().nullable(),
   trackingNumber: z.string().nullable(),
   trackingUrl: z.string().nullable(),
+  addressConfirmedAt: z
+    .date()
+    .nullable()
+    .describe("When the customer confirmed the address on the bill page."),
   billSentAt: z
     .date()
     .nullable()

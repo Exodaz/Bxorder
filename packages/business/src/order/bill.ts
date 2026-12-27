@@ -6,6 +6,7 @@ import { ChatbotXException, notFoundException } from "../errors"
 import { messageService } from "../message/service"
 import { orderPaymentService } from "../order-payment/service"
 import { resolveWorkspaceAppUrl } from "../platform/settings"
+import { type ThaiAddress, thaiAddressService } from "../thai-address/service"
 import { type BillStrings, billStrings } from "./bill-strings"
 
 const BILL_TOKEN_BYTES = 24
@@ -18,6 +19,17 @@ const newBillToken = () =>
   ).join("")
 
 export const billPath = (token: string) => `/bill/${token}`
+
+const THAI_PHONE = /^0\d{8,9}$/
+const NON_DIGIT = /\D/g
+
+/** Whether the customer may still change where the parcel goes. */
+export const canChangeAddress = (order: {
+  status: string
+  shippingType: string | null
+}) =>
+  (order.status === "pending" || order.status === "accepted") &&
+  order.shippingType !== "pickup"
 
 const billError = (message: string) =>
   new ChatbotXException(message, "orderBillUnavailable", 400)
@@ -123,6 +135,53 @@ class OrderBillService {
       orderId: bill.order.id,
     })
     return url
+  }
+
+  /**
+   * The customer's own confirmation of where to send the order, from the bill
+   * page. Closed once the parcel is packed or the order is over.
+   */
+  async confirmAddress(
+    token: string,
+    input: ThaiAddress & { name: string; phone: string; line1: string },
+  ): Promise<boolean> {
+    const bill = await this.findByToken(token)
+    const name = input.name.trim()
+    const line1 = input.line1.trim()
+    const phone = input.phone.replace(NON_DIGIT, "")
+    if (
+      !(
+        bill &&
+        canChangeAddress(bill.order) &&
+        name &&
+        line1 &&
+        name.length <= 200 &&
+        line1.length <= 500 &&
+        THAI_PHONE.test(phone) &&
+        thaiAddressService.isValid(input)
+      )
+    ) {
+      return false
+    }
+    const ref = { workspaceId: bill.order.workspaceId, orderId: bill.order.id }
+    await orderRepository.update({
+      ...ref,
+      values: {
+        customerName: name,
+        customerPhone: phone,
+        shippingType: "delivery",
+        shippingAddress: {
+          line1,
+          line2: input.subdistrict,
+          city: input.district,
+          state: input.province,
+          zip: input.zip,
+          country: "TH",
+        },
+        addressConfirmedAt: new Date(),
+      },
+    })
+    return true
   }
 
   /** What the bill page shows; the token is the only credential. */

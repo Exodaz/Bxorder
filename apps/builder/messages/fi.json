@@ -10202,7 +10202,8 @@
       "sendBill": "Send bill",
       "resendBill": "Send bill again",
       "billSent": "Bill sent to the customer",
-      "billError": "Couldn't send the bill"
+      "billError": "Couldn't send the bill",
+      "addressConfirmed": "Address confirmed by the customer"
     },
     "adSource": {
       "label": "Mainoslähde",
@@ -19464,5 +19465,16 @@
     "notConnected": "Not connected",
     "manage": "Manage",
     "comingSoon": "Coming soon"
+  },
+  "orderSlips": {
+    "title": "Payment slip",
+    "slip": "Slip {number}",
+    "duplicate": "Same slip as order #{number}",
+    "delete": "Delete slip",
+    "checkHint": "Check the money arrived before marking it paid.",
+    "useAsSlip": "Use as slip",
+    "noOrder": "No order waiting for a transfer",
+    "added": "Slip added to the order",
+    "failed": "Something went wrong"
   }
 }

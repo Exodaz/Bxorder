@@ -145,6 +145,7 @@ import {
   templateStorePublicRouter,
   templatesPublicRouter,
 } from "@/features/templates/api/public"
+import { thaiAddressesPublicRouter } from "@/features/thai-addresses/api/public"
 import { threadsCommentsPublicRouter } from "@/features/threads-comments/api/public"
 import { tiktokCommentsPublicRouter } from "@/features/tiktok-comments/api/public"
 import { tiktokEventsPublicRouter } from "@/features/tiktok-events/api/public"
@@ -309,6 +310,7 @@ export const publicRouter = {
     ...whatsappPaymentPublicRouter,
   },
   whatsappTemplates: whatsappTemplatesPublicRouter,
+  thaiAddresses: thaiAddressesPublicRouter,
   stockroom: stockroomPublicRouter,
   woocommerce: wooCommercePublicRouter,
   responseSla: responseSlaPublicRouter,

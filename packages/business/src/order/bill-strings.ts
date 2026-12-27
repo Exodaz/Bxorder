@@ -26,6 +26,23 @@ const th = {
   shippingPending: "รอพัฒนา",
   shipTo: "จัดส่งถึง",
   notFound: "ไม่พบบิลนี้ หรือลิงก์ไม่ถูกต้อง",
+  sendSlip: "แนบสลิปการโอนเงิน",
+  slipReceived: "ได้รับสลิปแล้ว รอเจ้าหน้าที่ตรวจสอบ",
+  slipFailed: "ส่งสลิปไม่สำเร็จ รองรับรูป JPG, PNG, WebP ไม่เกิน 5 MB",
+  addressTitle: "ที่อยู่จัดส่ง",
+  paste: "วางชื่อ เบอร์โทร และที่อยู่รวมกันได้เลย",
+  fill: "แยกช่องให้อัตโนมัติ",
+  name: "ชื่อผู้รับ",
+  phone: "เบอร์โทรศัพท์",
+  line1: "บ้านเลขที่ หมู่ ซอย ถนน",
+  subdistrict: "ตำบล / แขวง",
+  district: "อำเภอ / เขต",
+  province: "จังหวัด",
+  zip: "รหัสไปรษณีย์",
+  checkAddress: "กรุณาตรวจสอบความถูกต้องก่อนกดยืนยัน",
+  confirmAddress: "ยืนยันที่อยู่",
+  addressConfirmed: "ยืนยันที่อยู่แล้ว",
+  addressFailed: "บันทึกที่อยู่ไม่สำเร็จ กรุณาตรวจเบอร์โทร และเลือกตำบลจากรายการ",
 }
 
 const en: typeof th = {
@@ -51,6 +68,24 @@ const en: typeof th = {
   shippingPending: "Coming soon",
   shipTo: "Ship to",
   notFound: "This bill was not found, or the link is wrong",
+  sendSlip: "Send your transfer slip",
+  slipReceived: "Slip received, waiting for the store to check it",
+  slipFailed: "The slip was not accepted: a JPG, PNG or WebP image up to 5 MB",
+  addressTitle: "Delivery address",
+  paste: "Paste your name, phone and address together",
+  fill: "Fill the fields",
+  name: "Recipient",
+  phone: "Phone",
+  line1: "House no., village, street",
+  subdistrict: "Subdistrict (tambon)",
+  district: "District (amphoe)",
+  province: "Province",
+  zip: "Postcode",
+  checkAddress: "Please check every field before confirming",
+  confirmAddress: "Confirm address",
+  addressConfirmed: "Address confirmed",
+  addressFailed:
+    "The address was not saved: check the phone and pick the subdistrict from the list",
 }
 
 export type BillStrings = typeof th

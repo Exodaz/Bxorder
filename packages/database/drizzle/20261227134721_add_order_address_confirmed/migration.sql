@@ -1,0 +1,1 @@
+ALTER TABLE "Order" ADD COLUMN "addressConfirmedAt" timestamp(6) with time zone;
