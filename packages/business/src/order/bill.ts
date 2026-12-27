@@ -1,4 +1,5 @@
 import { orderRepository } from "@chatbotx.io/database/repositories"
+import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
 import { joinAppUrl } from "@chatbotx.io/utils/web-url"
 import { conversationService } from "../conversation/service"
 import { ecommerceSettingsService } from "../ecommerce-settings/service"
@@ -93,6 +94,12 @@ class OrderBillService {
         contactId: order.contactId,
         inboxId: order.inboxId ?? undefined,
       })
+    // The bill page shows a name, phone and address: never a public reply.
+    if (conversationKindOfSource(conversation.sourceId) !== "direct") {
+      throw billError(
+        "This customer has only commented. Message them directly before sending the bill.",
+      )
+    }
     const token = order.billToken ?? newBillToken()
     const url = joinAppUrl(
       await resolveWorkspaceAppUrl({ workspaceId: order.workspaceId }),
@@ -117,7 +124,8 @@ class OrderBillService {
           url,
         }),
       },
-      sendFrom: "api",
+      // As from the Inbox: a bill the channel refuses stays there with its error.
+      sendFrom: "inbox",
     })
     await orderRepository.update({
       ...input,

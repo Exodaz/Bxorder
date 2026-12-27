@@ -28,6 +28,7 @@ import {
   type OrderItemInsertValues,
   type OrderListInput,
   type OrderUpdateValues,
+  orderPaymentSlipRepository,
   orderRepository,
   productRepository,
 } from "@chatbotx.io/database/repositories"
@@ -42,6 +43,7 @@ import {
   type OrderEventMetadata,
   type OrderStatusEventType,
 } from "@chatbotx.io/events"
+import { uploader } from "@chatbotx.io/filesystem"
 import {
   computeLinePrice,
   percentOf,
@@ -1813,6 +1815,7 @@ class OrderService extends BaseService {
     assertAllOrdersScope(input.scope ?? ALL_ORDERS)
     const ref = { workspaceId: input.workspaceId, orderId: input.orderId }
     let cancelled: StockroomOrderEventDraft | undefined
+    let slipKeys: string[] = []
     await db.transaction(async (tx) => {
       // Locked, so a concurrent cancel cannot also give the stock back.
       const current = await orderRepository.findForUpdate(ref, tx)
@@ -1822,6 +1825,10 @@ class OrderService extends BaseService {
       if (isExternalStoreSource(current.source)) {
         throw externalStoreManagedException(current.source)
       }
+      // The rows go with the order; their images are removed after the commit.
+      slipKeys = (await orderPaymentSlipRepository.list(ref, tx)).map(
+        (slip) => slip.objectKey,
+      )
       // A paid online order is cancelled (and refunded), never deleted with
       // the money kept; an unpaid one's payment pages are closed first.
       await assertDeletableWithPayments(current, tx)
@@ -1841,6 +1848,14 @@ class OrderService extends BaseService {
       }
       await orderRepository.delete(ref, tx)
     })
+    for (const key of slipKeys) {
+      await uploader.deleteObject(key).catch((err) => {
+        logger.warn(
+          { err, workspaceId: input.workspaceId, orderId: input.orderId },
+          "[order] could not remove a payment slip image",
+        )
+      })
+    }
     await stockroomService.sendOrderEvent(cancelled)
     // The order is gone: the recount finds none and retracts its fact.
     await enqueueOrderRecount(ref)

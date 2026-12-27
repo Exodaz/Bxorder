@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   findByBillToken: vi.fn(),
   send: vi.fn(),
+  sourceId: { current: null as string | null },
 }))
 
 vi.mock("@chatbotx.io/database/repositories", () => ({
@@ -17,7 +18,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
 vi.mock("../src/conversation/service", () => ({
   conversationService: {
     resolveContactInboxForSend: async () => ({
-      conversation: {},
+      conversation: { sourceId: mocks.sourceId.current },
       contactInbox: {},
     }),
   },
@@ -58,6 +59,7 @@ const send = () => orderBillService.send({ workspaceId: "1", orderId: "9" })
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.find.mockResolvedValue(order)
+  mocks.sourceId.current = null
 })
 
 describe("orderBillService", () => {
@@ -82,6 +84,20 @@ describe("orderBillService", () => {
     mocks.find.mockResolvedValue({ ...order, contactId: null })
     await expect(send()).rejects.toThrow("no customer")
 
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+
+  test("keeps a refused bill visible in the Inbox", async () => {
+    await send()
+
+    expect(mocks.send.mock.calls[0]?.[0]?.sendFrom).toBe("inbox")
+  })
+
+  test("never posts a bill as a reply to a public comment", async () => {
+    mocks.sourceId.current = "123_456"
+
+    await expect(send()).rejects.toThrow("only commented")
+    expect(mocks.update).not.toHaveBeenCalled()
     expect(mocks.send).not.toHaveBeenCalled()
   })
 

@@ -1,5 +1,6 @@
 import { orderStageOf } from "@chatbotx.io/database/partials"
 import { orderRepository } from "@chatbotx.io/database/repositories"
+import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
 import { conversationService } from "../conversation/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { logger } from "../logger"
@@ -129,6 +130,10 @@ class OrderFulfillmentService {
           contactId: order.contactId,
           inboxId: order.inboxId ?? undefined,
         })
+      // A tracking number is not for a public comment thread.
+      if (conversationKindOfSource(conversation.sourceId) !== "direct") {
+        return
+      }
       await messageService.createOutgoing({
         conversation,
         contactInbox,
