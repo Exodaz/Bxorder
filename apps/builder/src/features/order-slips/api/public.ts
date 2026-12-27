@@ -1,4 +1,4 @@
-import { orderSlipService } from "@chatbotx.io/business"
+import { orderService, orderSlipService } from "@chatbotx.io/business"
 import { readSlipQr } from "@chatbotx.io/business/order-slip/decode"
 import { z } from "zod"
 import {
@@ -7,6 +7,7 @@ import {
   possibleErrorsOnFindingResource,
 } from "@/lib/orpc/orpc-error-helper"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
+import { orderScopeForCaller } from "../../orders/lib/order-access"
 import {
   addOrderSlipRequest,
   listOrderSlipsRequest,
@@ -16,6 +17,19 @@ import {
 } from "../schema/public"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
+
+/** The order's reference, refused when it is outside the caller's scope. */
+const visibleOrder = async (
+  context: Parameters<typeof orderScopeForCaller>[0],
+  orderId: string,
+) => {
+  const ref = { workspaceId: context.workspace.id, orderId }
+  await orderService.getDetail({
+    ...ref,
+    scope: await orderScopeForCaller(context),
+  })
+  return ref
+}
 
 export const orderSlipsPublicProcedures = {
   listSlips: workspaceTokenAuthAPI
@@ -31,10 +45,7 @@ export const orderSlipsPublicProcedures = {
     .output(listOrderSlipsResponse)
     .errors(possibleErrorsOnFindingResource)
     .handler(async ({ context, input }) => ({
-      data: await orderSlipService.list({
-        workspaceId: context.workspace.id,
-        orderId: input.id,
-      }),
+      data: await orderSlipService.list(await visibleOrder(context, input.id)),
     })),
 
   getSlipImage: workspaceTokenAuthAPI
@@ -52,8 +63,7 @@ export const orderSlipsPublicProcedures = {
     .handler(
       async ({ context, input }) =>
         await orderSlipService.image({
-          workspaceId: context.workspace.id,
-          orderId: input.id,
+          ...(await visibleOrder(context, input.id)),
           id: input.slipId,
         }),
     ),
@@ -74,8 +84,7 @@ export const orderSlipsPublicProcedures = {
       const { id, ...image } = input
       return await orderSlipService.addFromMessage({
         ...image,
-        workspaceId: context.workspace.id,
-        orderId: id,
+        ...(await visibleOrder(context, id)),
         readQr: readSlipQr,
       })
     }),
@@ -94,8 +103,7 @@ export const orderSlipsPublicProcedures = {
     .errors(possibleErrorsOnDeletingResource)
     .handler(async ({ context, input }) => {
       await orderSlipService.delete({
-        workspaceId: context.workspace.id,
-        orderId: input.id,
+        ...(await visibleOrder(context, input.id)),
         id: input.slipId,
       })
     }),

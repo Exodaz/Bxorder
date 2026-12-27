@@ -1,5 +1,6 @@
 "use client"
 
+import { Badge } from "@chatbotx.io/ui/components/ui/badge"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   Dialog,
@@ -23,9 +24,12 @@ import { orderSlipsQueryKey } from "../query-key"
 export function OrderSlips({
   workspaceId,
   orderId,
+  waiting,
 }: {
   workspaceId: string
   orderId: string
+  /** The order is still unpaid: the slip is there to be checked. */
+  waiting: boolean
 }) {
   const t = useTranslations("orderSlips")
   const queryClient = useQueryClient()
@@ -60,6 +64,7 @@ export function OrderSlips({
 
   return (
     <div className="grid gap-1 rounded-md border border-dashed p-2">
+      {waiting ? <Badge className="w-fit">{t("received")}</Badge> : null}
       {slips.data.map((slip, index) => (
         <div className="flex items-center gap-2" key={slip.id}>
           <Button

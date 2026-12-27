@@ -21,6 +21,7 @@ export function BillView({
   slipFailed,
   addressForm,
   addressFailed,
+  deadline,
 }: {
   order: Bill["order"]
   settings: Bill["settings"]
@@ -30,6 +31,8 @@ export function BillView({
   slipFailed: boolean
   addressForm: ReactNode
   addressFailed: boolean
+  /** When the unpaid order gets cancelled, if it will be. */
+  deadline: Date | null
 }) {
   const t = billStrings(order.currency)
   const money = (amount: number) =>
@@ -40,7 +43,8 @@ export function BillView({
   const cancelled = order.status === "cancelled"
   const paid = order.paymentStatus === "paid"
   const account = order.paymentAccount
-  const paidLabel = paid ? t.paid : t.unpaid
+  const unpaidLabel = order.paymentMethod === "cod" ? t.cod : t.unpaid
+  const paidLabel = paid ? t.paid : unpaidLabel
   const totals = [
     { label: t.subtotal, amount: order.subtotal },
     {
@@ -88,6 +92,19 @@ export function BillView({
         <span className="inline-block rounded-full bg-muted px-3 py-1 font-medium">
           {cancelled ? t.cancelled : paidLabel}
         </span>
+        {deadline && !(paid || cancelled) ? (
+          <p className="text-destructive">
+            {t.payBefore}{" "}
+            {deadline.toLocaleString(
+              order.currency === "THB" ? "th-TH" : "en-GB",
+              {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: "Asia/Bangkok",
+              },
+            )}
+          </p>
+        ) : null}
       </header>
 
       <section className="rounded-md border p-3">

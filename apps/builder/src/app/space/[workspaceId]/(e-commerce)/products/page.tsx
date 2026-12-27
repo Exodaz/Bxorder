@@ -53,6 +53,9 @@ export default async function ProductsPage({
   )
 
   const stockroom = await stockroomService.getStatus(workspaceId)
+  const {
+    payments: { currency, currencySymbol, currencyPosition },
+  } = await ecommerceSettingsService.get(workspaceId)
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -72,6 +75,7 @@ export default async function ProductsPage({
           }}
           promises={Promise.resolve([products])}
           stockStatus={stockroom.connected ? search.stockStatus : undefined}
+          store={{ currency, currencySymbol, currencyPosition }}
           workspaceId={workspaceId}
         />
       </div>

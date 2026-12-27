@@ -356,6 +356,27 @@ class StockroomService extends BaseService {
     return await stockroomRepository.listIntegrations()
   }
 
+  /** When an unpaid transfer order will be cancelled; null when it will not. */
+  async reservationDeadline(order: {
+    workspaceId: string
+    status: string
+    paymentMethod: string
+    paymentStatus: string
+    createdAt: Date
+  }): Promise<Date | null> {
+    if (
+      order.status !== "pending" ||
+      order.paymentMethod !== "bankTransfer" ||
+      order.paymentStatus !== "unpaid"
+    ) {
+      return null
+    }
+    const row = await stockroomRepository.findIntegration(order.workspaceId)
+    return row && row.reservationHours > 0 && order.createdAt >= row.createdAt
+      ? new Date(order.createdAt.getTime() + row.reservationHours * 3_600_000)
+      : null
+  }
+
   async listStaleReservations(workspaceId: string, limit = 50) {
     const row = await stockroomRepository.findIntegration(workspaceId)
     if (!row || row.reservationHours <= 0) {

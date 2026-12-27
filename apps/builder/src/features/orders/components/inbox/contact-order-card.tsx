@@ -195,7 +195,11 @@ export function ContactOrderCard({
           </p>
         ) : null}
         {order.paymentMethod === "bankTransfer" ? (
-          <OrderSlips orderId={order.id} workspaceId={workspaceId} />
+          <OrderSlips
+            orderId={order.id}
+            waiting={order.paymentStatus === "unpaid"}
+            workspaceId={workspaceId}
+          />
         ) : null}
         {canConfirm ||
         canMarkPaid ||

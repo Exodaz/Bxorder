@@ -194,13 +194,15 @@ export const ordersPublicRouter = {
     )
     .output(z.object({ url: z.string() }))
     .errors(possibleErrorsOnMutatingResource)
-    .handler(
-      async ({ context, input }) =>
-        await orderBillService.send({
-          workspaceId: context.workspace.id,
-          orderId: input.id,
-        }),
-    ),
+    .handler(async ({ context, input }) => {
+      const ref = { workspaceId: context.workspace.id, orderId: input.id }
+      // Refuses an order outside the caller's scope.
+      await orderService.getDetail({
+        ...ref,
+        scope: await orderScopeForCaller(context),
+      })
+      return await orderBillService.send(ref)
+    }),
 
   ...orderSlipsPublicProcedures,
   ...orderFulfillmentPublicProcedures,

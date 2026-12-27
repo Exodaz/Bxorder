@@ -141,7 +141,10 @@ export function useOrderDraft({
       return same
         ? current.map((item) =>
             item.key === same.key
-              ? { ...item, quantity: clampQuantity(item.quantity + 1) }
+              ? {
+                  ...item,
+                  quantity: clampQuantity(item.quantity + line.quantity),
+                }
               : item,
           )
         : [...current, line]
@@ -183,7 +186,7 @@ export function useOrderDraft({
       shippingTotal: terms.shippingTotal,
       discountAmount: terms.discountAmount,
       ...paymentOf(choice),
-      markPaid: alreadyPaid && !isOnlineChoice(choice),
+      markPaid: alreadyPaid,
       note: note.trim() || null,
     }
   }

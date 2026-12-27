@@ -19478,7 +19478,9 @@
     "useAsSlip": "Dùng làm biên lai",
     "noOrder": "Không có đơn chờ chuyển khoản",
     "added": "Đã thêm biên lai vào đơn",
-    "failed": "Đã xảy ra lỗi"
+    "failed": "Đã xảy ra lỗi",
+    "queue": "Biên lai chờ kiểm tra",
+    "received": "Đã nhận biên lai"
   },
   "fulfillment": {
     "queue": "Chờ đóng gói",

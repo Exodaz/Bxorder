@@ -22,6 +22,7 @@ export default async function OrdersPage({
       perPage: search.perPage,
       keyword: search.keyword,
       readyToPack: search.readyToPack,
+      slipToReview: search.slipToReview,
       paymentStatus: search.paymentStatus,
       fulfillmentStatus: search.fulfillmentStatus,
       adSource: search.adSource,

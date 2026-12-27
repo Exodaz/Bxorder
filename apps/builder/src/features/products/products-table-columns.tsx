@@ -33,6 +33,10 @@ import {
   type ExternalStoreLinks,
   externalProductAdminUrl,
 } from "@/features/external-store/lib/store-links"
+import {
+  formatOrderMoney,
+  type StoreCurrencyFormat,
+} from "@/features/orders/lib/order-money"
 import { LockBadge } from "@/features/templates/components/lock-badge"
 import { UndeletableGuard } from "@/features/templates/components/lock-context"
 import { WebshopLinkMenuItems } from "@/features/webshop/components/webshop-link-menu-items"
@@ -65,6 +69,7 @@ function ActiveToggleCell({ product }: { product: ProductResource }) {
 }
 
 type GetColumnsProps = {
+  store: StoreCurrencyFormat
   t: ReturnType<typeof useTranslations>
   setRowAction: Dispatch<
     SetStateAction<DataTableRowAction<ProductResource> | null>
@@ -79,6 +84,7 @@ export function getProductColumns({
   t,
   setRowAction,
   externalStore,
+  store,
 }: GetColumnsProps): ColumnDef<ProductResource>[] {
   const selectColumn: ColumnDef<ProductResource> = {
     id: "select",
@@ -245,7 +251,11 @@ export function getProductColumns({
           title={t("products.fields.price.label")}
         />
       ),
-      cell: ({ row }) => <span>${row.original.price.toFixed(2)}</span>,
+      cell: ({ row }) => (
+        <span>
+          {formatOrderMoney(row.original.price, store.currency, store)}
+        </span>
+      ),
       size: 120,
       enableSorting: true,
       enableHiding: false,

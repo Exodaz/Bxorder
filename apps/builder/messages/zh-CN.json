@@ -19478,7 +19478,9 @@
     "useAsSlip": "用作付款凭证",
     "noOrder": "没有等待转账的订单",
     "added": "凭证已添加到订单",
-    "failed": "出错了"
+    "failed": "出错了",
+    "queue": "待核对凭证",
+    "received": "已收到凭证"
   },
   "fulfillment": {
     "queue": "待打包",

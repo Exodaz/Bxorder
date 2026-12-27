@@ -214,6 +214,11 @@ export const listOrdersPublicRequest = z.object({
     .describe(
       "Only the packing queue: paid (or confirmed cash) and not packed.",
     ),
+  slipToReview: z
+    .stringbool()
+    .or(z.boolean())
+    .optional()
+    .describe("Only unpaid orders with a payment slip waiting to be checked."),
   adSource: z
     .array(orderAdSources)
     .optional()

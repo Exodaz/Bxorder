@@ -13,7 +13,9 @@ const fields = {
   promptPayId: z
     .string()
     .trim()
-    .regex(/^[0-9-]{10,20}$/)
+    .transform((value) => value.replaceAll("-", ""))
+    // A 10-digit phone or a 13-digit tax id; other lengths point the QR elsewhere.
+    .pipe(z.string().regex(/^(0\d{9}|\d{13})$/))
     .nullish()
     .describe(
       "Phone number or 13-digit tax id registered with PromptPay; bills in THB then show its QR.",

@@ -22,6 +22,7 @@ import type {
 import {
   orderItemModel,
   orderModel,
+  orderPaymentSlipModel,
   orderStatusHistoryModel,
 } from "@chatbotx.io/database/schema"
 import {
@@ -52,6 +53,8 @@ export type OrderListInput = {
   adSource?: OrderAdSource[] | null
   /** The packing queue: the orders `orderStageOf` calls `readyToPack`. */
   readyToPack?: boolean | null
+  /** Unpaid orders that have a payment slip nobody has acted on. */
+  slipToReview?: boolean | null
   page?: number
   perPage?: number
   sort?: { id: string; desc: boolean }[] | null
@@ -96,6 +99,13 @@ const READY_TO_PACK: OrderListWhere = {
   ],
 }
 
+const SLIP_TO_REVIEW: OrderListWhere = {
+  paymentStatus: "unpaid",
+  status: { in: ["pending", "accepted"] },
+  RAW: (order) =>
+    sql`EXISTS (SELECT 1 FROM ${orderPaymentSlipModel} WHERE ${orderPaymentSlipModel.orderId} = ${order.id})`,
+}
+
 const buildListWhere = (input: OrderListInput): OrderListWhere => {
   const keyword = input.keyword?.trim()
   const numberMatch = keyword ? ORDER_NUMBER_PATTERN.exec(keyword) : null
@@ -118,7 +128,14 @@ const buildListWhere = (input: OrderListInput): OrderListWhere => {
       : undefined,
     contactId: input.contactId ?? undefined,
     createdAt,
-    ...(input.readyToPack ? { AND: [READY_TO_PACK] } : {}),
+    ...(input.readyToPack || input.slipToReview
+      ? {
+          AND: [
+            ...(input.readyToPack ? [READY_TO_PACK] : []),
+            ...(input.slipToReview ? [SLIP_TO_REVIEW] : []),
+          ],
+        }
+      : {}),
     ...(input.adSource?.length
       ? {
           RAW: (order) => orderAdSourceWhere(order, input.adSource ?? []),

@@ -5,6 +5,7 @@ import {
   orderBillService,
   orderSlipService,
   SLIP_MAX_BYTES,
+  stockroomService,
 } from "@chatbotx.io/business"
 import { readSlipQr } from "@chatbotx.io/business/order-slip/decode"
 import type { Metadata } from "next"
@@ -51,6 +52,9 @@ export default async function BillPage({
       redirect(url)
     }
   }
+
+  const deadline =
+    slips.length > 0 ? null : await stockroomService.reservationDeadline(order)
 
   async function sendSlip(form: FormData) {
     "use server"
@@ -114,6 +118,7 @@ export default async function BillPage({
           />
         ) : null
       }
+      deadline={deadline ?? order.paymentExpiresAt}
       order={order}
       pay={pay}
       sendSlip={sendSlip}

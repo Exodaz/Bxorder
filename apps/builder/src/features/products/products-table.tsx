@@ -21,6 +21,7 @@ import { ProductExternalDetailsDialog } from "@/features/external-store/componen
 import { ProductExternalHeaderActions } from "@/features/external-store/components/product-external-header-actions"
 import type { ExternalStoreLinks } from "@/features/external-store/lib/store-links"
 import type { listImports } from "@/features/import/queries/list-imports.queries"
+import type { StoreCurrencyFormat } from "@/features/orders/lib/order-money"
 import { TemplateLockedList } from "@/features/templates/components/lock-context"
 import { ImportProductDialog } from "./components/import-product-dialog"
 import { MetaCatalogDialog } from "./components/meta-catalog-dialog"
@@ -38,6 +39,8 @@ type ProductsTableProps = {
   initialMetaCatalogState: Parameters<
     typeof MetaCatalogDialog
   >[0]["initialState"]
+  /** How the store writes money. */
+  store: StoreCurrencyFormat
   /** Set for a workspace with Stockroom: which products are listed. */
   stockStatus?: "available" | "soldOut"
   /** Set while the store source is an external store: the table is read-only. */
@@ -53,6 +56,7 @@ export function ProductsTable({
   initialMetaCatalogState,
   externalStore,
   stockStatus,
+  store,
 }: ProductsTableProps) {
   const t = useTranslations()
   const router = useRouter()
@@ -63,8 +67,8 @@ export function ProductsTable({
     useState<DataTableRowAction<ProductResource> | null>(null)
 
   const columns = useMemo(
-    () => getProductColumns({ t, setRowAction, externalStore }),
-    [t, externalStore],
+    () => getProductColumns({ t, setRowAction, externalStore, store }),
+    [t, externalStore, store],
   )
 
   const { table } = useDataTable({

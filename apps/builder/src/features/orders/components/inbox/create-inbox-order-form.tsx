@@ -74,7 +74,9 @@ export function CreateInboxOrderForm({
   const draft = useOrderDraft({ workspaceId, defaultName, defaultPhone })
   const { customer, setCustomer } = draft
   /** CF requests already in the form; they are done once the order exists. */
-  const [cfAdded, setCfAdded] = useState<string[]>([])
+  const [cfAdded, setCfAdded] = useState<
+    Array<{ id: string; productId: string }>
+  >([])
 
   const formContext = useQuery(
     orpc.ordersAPI.getOrderFormContextAPI.queryOptions({
@@ -86,6 +88,13 @@ export function CreateInboxOrderForm({
   const currency = store?.currency ?? "USD"
   const money = (amount: number) =>
     store ? formatOrderMoney(amount, store.currency, store) : String(amount)
+
+  // Taking the product out of the form takes its CF request back too.
+  const cfInForm = cfAdded
+    .filter((added) =>
+      draft.lines.some((line) => line.productId === added.productId),
+    )
+    .map((added) => added.id)
 
   const quote = draft.quote?.data
   const quoteError = draft.quote?.error
@@ -109,7 +118,9 @@ export function CreateInboxOrderForm({
       label: t(`paymentMethods.${method}`),
     })),
   ]
-  const alreadyPaid = draft.alreadyPaid && !isOnlineChoice(payment)
+  // Cash on delivery and online money cannot have arrived already.
+  const canBePaid = payment !== "cod" && !isOnlineChoice(payment)
+  const alreadyPaid = draft.alreadyPaid && canBePaid
   const due = alreadyPaid ? 0 : (totals?.total ?? 0)
   const totalQuantity = draft.lines.reduce(
     (sum, line) => sum + line.quantity,
@@ -129,7 +140,7 @@ export function CreateInboxOrderForm({
         })
         draft.reset()
         Promise.all(
-          cfAdded.map((id) => deleteCfDraftAction(workspaceId, { id })),
+          cfInForm.map((id) => deleteCfDraftAction(workspaceId, { id })),
         ).then(() => {
           setCfAdded([])
           queryClient.invalidateQueries({
@@ -146,7 +157,10 @@ export function CreateInboxOrderForm({
       toast.error(t("inboxPanel.noProducts"))
       return
     }
-    create.execute(draft.toCreateInput(payment))
+    create.execute({
+      ...draft.toCreateInput(payment),
+      markPaid: alreadyPaid,
+    })
   }
 
   return (
@@ -199,11 +213,14 @@ export function CreateInboxOrderForm({
           </QuoteAlert>
         ) : null}
         <CfRequests
-          added={cfAdded}
+          added={cfInForm}
           contactId={contactId}
           onAdd={(draftId, line) => {
             draft.addLine(line)
-            setCfAdded((current) => [...current, draftId])
+            setCfAdded((current) => [
+              ...current.filter((added) => added.id !== draftId),
+              { id: draftId, productId: line.productId },
+            ])
           }}
           workspaceId={workspaceId}
         />
@@ -226,7 +243,7 @@ export function CreateInboxOrderForm({
             />
             {t("inboxPanel.freeShipping")}
           </Label>
-          {isOnlineChoice(payment) ? null : (
+          {canBePaid ? (
             <Label className="font-normal">
               <Checkbox
                 checked={draft.alreadyPaid}
@@ -236,7 +253,7 @@ export function CreateInboxOrderForm({
               />
               {t("inboxPanel.alreadyPaid")}
             </Label>
-          )}
+          ) : null}
         </div>
         <Select
           items={paymentOptions}

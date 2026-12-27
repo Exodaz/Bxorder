@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@chatbotx.io/ui/components/ui/card"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
-import { PackageIcon } from "lucide-react"
+import { PackageIcon, ReceiptTextIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { parseAsBoolean, useQueryState } from "nuqs"
 import { useMemo, useState } from "react"
@@ -59,6 +59,11 @@ export function OrdersTable({
     [t, locale, store, workspaceId, externalStore],
   )
 
+  const [slipToReview, setSlipToReview] = useQueryState(
+    "slipToReview",
+    parseAsBoolean.withOptions({ shallow: false }),
+  )
+
   const { table } = useDataTable({
     data: orders.data,
     columns,
@@ -86,6 +91,16 @@ export function OrdersTable({
       <CardContent>
         <DataTable table={table}>
           <DataTableToolbar table={table}>
+            <Button
+              aria-pressed={slipToReview === true}
+              onClick={() => setSlipToReview(slipToReview ? null : true)}
+              size="sm"
+              type="button"
+              variant={slipToReview ? "default" : "outline"}
+            >
+              <ReceiptTextIcon />
+              {t("orderSlips.queue")}
+            </Button>
             <Button
               aria-pressed={readyToPack === true}
               onClick={() => setReadyToPack(readyToPack ? null : true)}

@@ -19478,7 +19478,9 @@
     "useAsSlip": "Use as slip",
     "noOrder": "No order waiting for a transfer",
     "added": "Slip added to the order",
-    "failed": "Something went wrong"
+    "failed": "Something went wrong",
+    "queue": "Slips to check",
+    "received": "Slip received"
   },
   "fulfillment": {
     "queue": "Ready to pack",

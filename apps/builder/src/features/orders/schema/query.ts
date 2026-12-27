@@ -17,6 +17,7 @@ export const listOrdersSearchParams = createSearchParamsCache({
   perPage: parseAsInteger.withDefault(10),
   keyword: parseAsString,
   readyToPack: parseAsBoolean,
+  slipToReview: parseAsBoolean,
   paymentStatus: parseAsArrayOf(
     parseAsStringLiteral(paymentStatuses.options),
     ",",

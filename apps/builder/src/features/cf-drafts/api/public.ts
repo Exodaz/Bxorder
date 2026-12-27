@@ -1,9 +1,11 @@
+import { orderService } from "@chatbotx.io/business"
 import { orderCfService } from "@chatbotx.io/business/order-cf"
 import {
   possibleErrorsOnDeletingResource,
   possibleErrorsOnListingResource,
 } from "@/lib/orpc/orpc-error-helper"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
+import { orderScopeForCaller } from "../../orders/lib/order-access"
 import {
   cfDraftIdRequest,
   listCfDraftsRequest,
@@ -11,6 +13,19 @@ import {
 } from "../schema/public"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
+
+/** Refuses a contact whose orders are outside the caller's scope. */
+const assertContactVisible = async (
+  context: Parameters<typeof orderScopeForCaller>[0],
+  contactId: string,
+) => {
+  await orderService.list({
+    workspaceId: context.workspace.id,
+    contactId,
+    perPage: 1,
+    scope: await orderScopeForCaller(context),
+  })
+}
 
 export const cfDraftsPublicRouter = {
   list: workspaceTokenAuthAPI
@@ -25,12 +40,15 @@ export const cfDraftsPublicRouter = {
     .input(listCfDraftsRequest)
     .output(listCfDraftsResponse)
     .errors(possibleErrorsOnListingResource)
-    .handler(async ({ context, input }) => ({
-      data: await orderCfService.list({
-        workspaceId: context.workspace.id,
-        contactId: input.contactId,
-      }),
-    })),
+    .handler(async ({ context, input }) => {
+      await assertContactVisible(context, input.contactId)
+      return {
+        data: await orderCfService.list({
+          workspaceId: context.workspace.id,
+          contactId: input.contactId,
+        }),
+      }
+    }),
 
   delete: workspaceTokenAuthAPI
     .route({
@@ -45,9 +63,9 @@ export const cfDraftsPublicRouter = {
     .input(cfDraftIdRequest)
     .errors(possibleErrorsOnDeletingResource)
     .handler(async ({ context, input }) => {
-      await orderCfService.delete({
-        workspaceId: context.workspace.id,
-        id: input.id,
-      })
+      const ref = { workspaceId: context.workspace.id, id: input.id }
+      const draft = await orderCfService.find(ref)
+      await assertContactVisible(context, draft.contactId)
+      await orderCfService.delete(ref)
     }),
 }
