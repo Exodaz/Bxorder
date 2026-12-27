@@ -61,6 +61,11 @@ export type StockroomOrderEventDraft = {
 }
 
 class StockroomService extends BaseService {
+  /** Whether the product mirrors a warehouse one. */
+  async isLinkedProduct(input: { workspaceId: string; productId: string }) {
+    return await stockroomRepository.isLinkedProduct(input)
+  }
+
   async getStatus(workspaceId: string) {
     const row = await stockroomRepository.findIntegration(workspaceId)
     return {
@@ -229,6 +234,12 @@ class StockroomService extends BaseService {
           { workspaceId, productIds: [productId] },
           tx,
         )
+        if (product.sku) {
+          await stockroomRepository.fillProductSku(
+            { productId, sku: product.sku },
+            tx,
+          )
+        }
         let variants = await stockroomRepository.listVariants(productId, tx)
         const known = new Set(variants.map((variant) => variant.sku))
         const added = product.variants.filter(

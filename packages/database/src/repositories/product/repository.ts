@@ -12,6 +12,7 @@ import {
   ne,
   or,
   relationsFilterToSQL,
+  type SQLWrapper,
   sql,
 } from "@chatbotx.io/database/client"
 import {
@@ -86,6 +87,31 @@ export type ProductUpdateValues = Partial<
  */
 const inCategory = (categoryId?: string | null) =>
   categoryId ? { OR: [{ categoryId }, { subcategoryId: categoryId }] } : {}
+
+type ProductListWhere = NonNullable<
+  NonNullable<
+    Parameters<DatabaseClient["query"]["productModel"]["findMany"]>[0]
+  >["where"]
+>
+
+type ProductSearchColumns = Record<"id" | "name" | "sku" | "cfCode", SQLWrapper>
+
+/** The search box finds by name, SKU or CF code, the variants' too. */
+export const searchByNameOrCode = (
+  table: ProductSearchColumns,
+  term: string,
+) => {
+  const like = likeContains(term)
+  return sql`(${table.name} ILIKE ${like}
+    OR ${table.sku} ILIKE ${like}
+    OR ${table.cfCode} ILIKE ${like}
+    OR EXISTS (
+      SELECT 1 FROM ${productVariantModel}
+      WHERE ${productVariantModel.productId} = ${table.id}
+        AND (${productVariantModel.sku} ILIKE ${like}
+          OR ${productVariantModel.cfCode} ILIKE ${like})
+    ))`
+}
 
 /**
  * What a `Product.id` can look like: digits only, short enough for a bigint
@@ -165,10 +191,15 @@ async function importedCatalogNames(
 
 export const productRepository = {
   async list(input: ProductListInput, tx: DatabaseClient = db) {
-    const where = {
+    const where: ProductListWhere = {
       workspaceId: input.workspaceId,
       source: input.source ?? "chatbotx",
-      name: input.name ? { ilike: likeContains(input.name) } : undefined,
+      // `RAW`, so the count below (which has no relations) can read it too.
+      ...(input.name
+        ? {
+            RAW: (table) => searchByNameOrCode(table, input.name as string),
+          }
+        : {}),
       id: input.ids?.length ? { in: input.ids } : undefined,
       ...inCategory(input.categoryId),
     }
@@ -187,7 +218,14 @@ export const productRepository = {
         orderBy,
         ...pagination,
       }),
-      tx.$count(productModel, relationsFilterToSQL(productModel, where)),
+      tx.$count(
+        productModel,
+        // The same filter, `RAW` included: it is handed the table either way.
+        relationsFilterToSQL(
+          productModel,
+          where as Parameters<typeof relationsFilterToSQL>[1],
+        ),
+      ),
     ])
     const catalogs = await importedCatalogNames(
       rows.map((row) => row.id),
@@ -834,6 +872,54 @@ export const productRepository = {
           ),
         ),
       )
+  },
+
+  /**
+   * Which of these CF codes (lower case) another product or variant of the
+   * workspace already has.
+   */
+  async findTakenCfCodes(
+    input: {
+      workspaceId: string
+      codes: string[]
+      excludeProductId?: string
+    },
+    tx: DatabaseClient = db,
+  ): Promise<string[]> {
+    if (input.codes.length === 0) {
+      return []
+    }
+    const inWorkspace = and(
+      eq(productModel.workspaceId, input.workspaceId),
+      input.excludeProductId
+        ? ne(productModel.id, input.excludeProductId)
+        : undefined,
+    )
+    const [products, variants] = await Promise.all([
+      tx
+        .select({ cfCode: productModel.cfCode })
+        .from(productModel)
+        .where(
+          and(
+            inWorkspace,
+            inArray(sql`lower(${productModel.cfCode})`, input.codes),
+          ),
+        ),
+      tx
+        .select({ cfCode: productVariantModel.cfCode })
+        .from(productVariantModel)
+        .innerJoin(
+          productModel,
+          eq(productModel.id, productVariantModel.productId),
+        )
+        .where(
+          and(
+            inWorkspace,
+            inArray(sql`lower(${productVariantModel.cfCode})`, input.codes),
+          ),
+        ),
+    ])
+    return [...products, ...variants].flatMap((row) => row.cfCode ?? [])
   },
 
   /** Adds `delta` (negative to take) to one variant's own stock. */

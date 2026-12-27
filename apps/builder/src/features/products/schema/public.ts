@@ -68,6 +68,7 @@ export const publicProductResource = createSelectSchema(productModel, {
     currency: true,
     productUrl: true,
     sku: true,
+    cfCode: true,
     inventoryPolicy: true,
     inventoryQuantity: true,
     allowOutOfStockPurchase: true,
@@ -101,6 +102,11 @@ const variant = z.object({
   price: z.number(),
   isEnabled: z.boolean(),
   sku: z.string().nullable().optional().describe("The variant's own SKU."),
+  cfCode: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("The variant's live-sale CF code."),
   inventoryQuantity: z
     .number()
     .nullable()

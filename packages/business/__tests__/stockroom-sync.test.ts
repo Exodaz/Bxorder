@@ -6,6 +6,7 @@ import {
   type StockroomRow,
 } from "../src/stockroom/client"
 import {
+  commonSkuPrefix,
   isSuspiciouslySmall,
   sellableQuantity,
   toStockroomProducts,
@@ -144,5 +145,64 @@ describe("carryOverVariantFields", () => {
     )
 
     expect(added).toEqual(form("Blue"))
+  })
+})
+
+describe("commonSkuPrefix", () => {
+  test("takes the parts every SKU shares, never a whole one", () => {
+    expect(commonSkuPrefix(["LGW-ALMA-RED", "LGW-ALMA-TAN"])).toBe("LGW-ALMA")
+    expect(commonSkuPrefix(["LGW-ALMA-RED"])).toBe("LGW-ALMA")
+    expect(commonSkuPrefix(["A-1", "B-1"])).toBeNull()
+    expect(commonSkuPrefix(["SOLO"])).toBeNull()
+    expect(commonSkuPrefix(["LGW-RED", "LGW-TAN"])).toBeNull()
+  })
+})
+
+describe("carryOverVariantFields — SKU and CF code", () => {
+  const kept = [
+    {
+      combination: { Color: "Red" },
+      sku: "R",
+      cfCode: "A01",
+      inventoryQuantity: null,
+    },
+  ]
+  const form = { combination: { Color: "Red" }, price: 1, isEnabled: true }
+
+  test("keeps what a save leaves out and clears an emptied field", () => {
+    expect(carryOverVariantFields([form], kept)[0]).toMatchObject({
+      sku: "R",
+      cfCode: "A01",
+    })
+    expect(
+      carryOverVariantFields([{ ...form, sku: "", cfCode: "" }], kept)[0],
+    ).toMatchObject({ sku: null, cfCode: "" })
+  })
+
+  test("never changes a warehouse SKU", () => {
+    const [variant] = carryOverVariantFields([{ ...form, sku: "X" }], kept, {
+      keepSku: true,
+    })
+
+    expect(variant?.sku).toBe("R")
+  })
+})
+
+describe("guessed product SKUs", () => {
+  const of = (id: string, sku: string) =>
+    row({ sku, product: { id, name: id, parentSku: null } })
+
+  test("are left empty when two products would share one", () => {
+    const products = toStockroomProducts([
+      of("1", "LGB-QUE-RED"),
+      of("2", "LGB-QUE-TAN"),
+      of("3", "LGB-ACE-RED"),
+    ])
+
+    expect(products.map((product) => product.sku)).toEqual([
+      null,
+      null,
+      "LGB-ACE",
+    ])
   })
 })

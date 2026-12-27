@@ -50,6 +50,8 @@ export const productModel = pgTable(
     /** Storefront link sent to Meta Catalog. Falls back to the catalog store URL. */
     productUrl: text(),
     sku: text(),
+    /** The code buyers comment in a live sale; typed by the shop. */
+    cfCode: text(),
     inventoryPolicy: inventoryPolicy().default("dont_track").notNull(),
     inventoryQuantity: integer().default(0).notNull(),
     allowOutOfStockPurchase: boolean().default(false).notNull(),

@@ -41,15 +41,6 @@ export const TOOL_TEMPLATE_COVERAGE = {
   templates: { excluded: "This is the templates feature itself." },
   appointment: { categories: ["calendars"] },
   questionnaires: { categories: ["questionnaires"] },
-  ecommerce: {
-    categories: [
-      "products",
-      "openHours",
-      "vendors",
-      "discountCodes",
-      "storeSettings",
-    ],
-  },
   coupons: { categories: ["couponTopics"] },
   minigames: { categories: ["minigames"] },
   leaderboards: { categories: ["leaderboards"] },

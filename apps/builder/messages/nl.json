@@ -10321,6 +10321,10 @@
           "draft": "Concept",
           "unlisted": "Niet vermeld"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

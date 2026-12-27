@@ -28,7 +28,9 @@ export const listProductsRequest = basePaginationRequest.extend({
   name: z
     .string()
     .nullish()
-    .describe("Case-insensitive substring match against the product's name."),
+    .describe(
+      "Case-insensitive substring match against the product's name, SKU or CF code, or a variant's SKU or CF code.",
+    ),
   categoryId: z
     .string()
     .regex(/^\d+$/)

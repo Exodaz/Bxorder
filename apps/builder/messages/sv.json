@@ -9325,6 +9325,10 @@
           "draft": "Utkast",
           "unlisted": "Olistad"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

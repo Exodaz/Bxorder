@@ -26,6 +26,8 @@ export const productVariantModel = pgTable(
     isEnabled: boolean().default(true).notNull(),
     /** The variant's own SKU; null falls back to the product's. */
     sku: text(),
+    /** The code buyers comment in a live sale; typed by the shop. */
+    cfCode: text(),
     /**
      * Stock of this variant alone. Null keeps stock on the product; set for
      * Shopify variants, which Shopify stocks one by one.

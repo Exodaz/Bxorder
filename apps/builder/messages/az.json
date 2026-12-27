@@ -11372,6 +11372,10 @@
           "draft": "Qaralama",
           "unlisted": "Siyahıda deyil"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

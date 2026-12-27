@@ -10321,6 +10321,10 @@
           "draft": "下書き",
           "unlisted": "非公開"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

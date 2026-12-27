@@ -21,6 +21,7 @@ type EditProductProps = {
   metaCatalogId: string | null
   /** The product's shop page for a flow button, short (`{{shop_code:…}}`). */
   publicUrl: string
+  lockVariantSku: boolean
   /** The same page in full, with `{{shop_token}}`. */
   fullPublicUrl: string
 }
@@ -38,6 +39,7 @@ export function EditProduct({
   metaCatalogId,
   publicUrl,
   fullPublicUrl,
+  lockVariantSku,
 }: EditProductProps) {
   const t = useTranslations()
   const errorMap = useValidationErrorMap()
@@ -76,6 +78,7 @@ export function EditProduct({
         fullPublicUrl={fullPublicUrl}
         handleSubmitWithAction={handleSubmitWithAction}
         isEdit
+        lockVariantSku={lockVariantSku}
         metaCatalogId={metaCatalogId}
         publicUrl={publicUrl}
         workspaceId={workspaceId}

@@ -104,6 +104,36 @@ export const stockroomRepository = {
       .where(eq(stockroomProductModel.workspaceId, workspaceId))
   },
 
+  async isLinkedProduct(
+    input: { workspaceId: string; productId: string },
+    tx: DatabaseClient = db,
+  ): Promise<boolean> {
+    const [link] = await tx
+      .select({ id: stockroomProductModel.id })
+      .from(stockroomProductModel)
+      .where(
+        and(
+          eq(stockroomProductModel.workspaceId, input.workspaceId),
+          eq(stockroomProductModel.productId, input.productId),
+        ),
+      )
+      .limit(1)
+    return Boolean(link)
+  },
+
+  /** Only fills an empty SKU: one typed in the shop stays. */
+  async fillProductSku(
+    input: { productId: string; sku: string },
+    tx: DatabaseClient,
+  ) {
+    await tx
+      .update(productModel)
+      .set({ sku: input.sku })
+      .where(
+        and(eq(productModel.id, input.productId), isNull(productModel.sku)),
+      )
+  },
+
   /** A new product starts as a draft: a person decides what goes on sale. */
   async createProduct(
     input: {

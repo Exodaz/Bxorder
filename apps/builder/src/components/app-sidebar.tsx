@@ -24,6 +24,7 @@ import {
   NewspaperIcon,
   PhoneCallIcon,
   RadioIcon,
+  ShoppingBagIcon,
   SlidersHorizontalIcon,
   SquareKanbanIcon,
   UsersIcon,
@@ -71,6 +72,17 @@ type SidebarNavItem = {
   // An item whose rule is not a plain permission flag has only `visible`.
   | { permission?: undefined; visible: boolean }
 )
+
+/** The routes of the `(e-commerce)` group. */
+const ECOMMERCE_SEGMENTS = [
+  "products",
+  "product-categories",
+  "product-vendors",
+  "orders",
+  "discount-codes",
+  "ecommerce-settings",
+  "ecommerce-analytics",
+]
 
 const SETTINGS_GENERAL_URL_SEGMENT = "/settings/general"
 
@@ -232,6 +244,16 @@ export function AppSidebar({
         url: `/space/${workspaceId}/posts`,
         icon: NewspaperIcon,
         permission: PERMISSION_NAV.posts,
+      },
+      {
+        title: t("ecommerce.title"),
+        url: `/space/${workspaceId}/products`,
+        icon: ShoppingBagIcon,
+        permission: PERMISSION_NAV.products,
+        // Every Ecommerce page keeps the entry lit, not only Products.
+        isActive: ECOMMERCE_SEGMENTS.some((segment) =>
+          pathname.startsWith(`/space/${workspaceId}/${segment}`),
+        ),
       },
       {
         title: t("tools.title"),

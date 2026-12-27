@@ -8,6 +8,7 @@ import {
   type ProductImportInsert,
   productCategoryRepository,
   productRepository,
+  stockroomRepository,
 } from "@chatbotx.io/database/repositories"
 import {
   productAddonModel,
@@ -23,7 +24,7 @@ import type {
 import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { resolveStoreSource } from "../ecommerce-settings/store-source"
-import { notFoundException } from "../errors"
+import { ChatbotXException, notFoundException } from "../errors"
 import { externalStoreManagedException } from "../external-store/errors"
 import {
   assertResourceEditable,
@@ -54,6 +55,7 @@ export type ProductWriteData = {
   taxes?: number
   discount?: number
   sku?: string | null
+  cfCode?: string | null
   inventoryPolicy?: "dont_track" | "track"
   inventoryQuantity?: number
   allowOutOfStockPurchase?: boolean
@@ -86,6 +88,9 @@ export type ProductVariantInput = {
   combination: Record<string, string>
   price: number
   isEnabled: boolean
+  /** Omitted keeps what the variant has. */
+  sku?: string | null
+  cfCode?: string | null
 }
 
 export type ProductAddonInput = {
@@ -291,6 +296,7 @@ class ProductService extends BaseService {
     const product = await productRepository.create(
       {
         ...productData,
+        cfCode: blankToNull(productData.cfCode),
         vendorId: resolvedVendorId ?? null,
         images: toImageRows(images),
       },
@@ -372,6 +378,9 @@ class ProductService extends BaseService {
         // Absent images mean "leave them alone", not "clear them".
         values: {
           ...productData,
+          ...(productData.cfCode === undefined
+            ? {}
+            : { cfCode: blankToNull(productData.cfCode) }),
           ...(resolvedVendorId === undefined
             ? {}
             : { vendorId: resolvedVendorId }),
@@ -396,6 +405,10 @@ class ProductService extends BaseService {
       subcategoryId: data.subcategoryId,
       tx,
     })
+    await assertCfCodesFree(
+      { workspaceId: data.workspaceId, codes: cfCodesOf(data) },
+      tx,
+    )
     return await this.insert(data, tx)
   }
 
@@ -438,6 +451,13 @@ class ProductService extends BaseService {
         addons,
         tx,
       })
+      await assertCfCodesFree(
+        {
+          workspaceId: data.workspaceId,
+          codes: cfCodesOf(productData, ...variants),
+        },
+        tx,
+      )
       const product = await this.insert(productData, tx)
       await Promise.all([
         productVariantOptionService.createBulk({
@@ -480,6 +500,15 @@ class ProductService extends BaseService {
         data: props.data,
         tx,
       })
+      // Only a changed code is checked; the variants keep theirs.
+      await assertCfCodesFree(
+        {
+          workspaceId,
+          codes: cfCodesOf(props.data),
+          excludeProductId: productId,
+        },
+        tx,
+      )
       const data = await this.withConsistentSubcategory({
         productId,
         workspaceId,
@@ -597,6 +626,20 @@ class ProductService extends BaseService {
         productId,
         tx,
       })
+      const rewritten = carryOverVariantFields(variants, kept, {
+        keepSku: await stockroomRepository.isLinkedProduct(
+          { workspaceId, productId },
+          tx,
+        ),
+      })
+      await assertCfCodesFree(
+        {
+          workspaceId,
+          codes: cfCodesOf(patch, ...rewritten),
+          excludeProductId: productId,
+        },
+        tx,
+      )
       await Promise.all([
         productVariantOptionService.deleteByProductId({ productId, tx }),
         productVariantService.deleteByProductId({ productId, tx }),
@@ -610,7 +653,7 @@ class ProductService extends BaseService {
         }),
         productVariantService.createBulk({
           productId,
-          variants: carryOverVariantFields(variants, kept),
+          variants: rewritten,
           tx,
         }),
         productAddonService.createBulk({ productId, addons, tx }),
@@ -773,6 +816,41 @@ class ProductVariantOptionService extends BaseService {
   }
 }
 
+const blankToNull = (value: string | null | undefined) => value?.trim() || null
+
+/** The CF codes of one product and its variants, as they are compared. */
+const cfCodesOf = (
+  ...rows: ({ cfCode?: string | null } | undefined)[]
+): string[] =>
+  rows.flatMap((row) => blankToNull(row?.cfCode)?.toLowerCase() ?? [])
+
+/** A CF code names one thing to buy, so it is used once per workspace. */
+const assertCfCodesFree = async (
+  input: {
+    workspaceId: string
+    codes: string[]
+    excludeProductId?: string
+  },
+  tx: DatabaseClient,
+) => {
+  if (input.codes.length === 0) {
+    return
+  }
+  const repeated = input.codes.find(
+    (code, index) => input.codes.indexOf(code) !== index,
+  )
+  const [taken] = repeated
+    ? [repeated]
+    : await productRepository.findTakenCfCodes(input, tx)
+  if (taken) {
+    throw new ChatbotXException(
+      `CF code "${taken}" is already used.`,
+      "productCfCodeTaken",
+      400,
+    )
+  }
+}
+
 /** Option values as one comparable key, whatever order they were typed in. */
 const combinationKey = (combination: Record<string, string>) =>
   JSON.stringify(
@@ -781,10 +859,12 @@ const combinationKey = (combination: Record<string, string>) =>
 
 export const carryOverVariantFields = (
   variants: ProductVariantInput[],
-  kept: Pick<
+  kept: (Pick<
     ProductVariantModel,
     "combination" | "sku" | "inventoryQuantity"
-  >[],
+  > & { cfCode?: string | null })[],
+  /** Warehouse SKUs match stock, so they are not edited here. */
+  options: { keepSku?: boolean } = {},
 ) => {
   const byKey = new Map(
     kept.map((row) => [combinationKey(row.combination), row]),
@@ -795,13 +875,21 @@ export const carryOverVariantFields = (
   const unmatched = perVariant ? { inventoryQuantity: 0 } : {}
   return variants.map((variant) => {
     const row = byKey.get(combinationKey(variant.combination))
-    return row
-      ? {
-          ...variant,
-          sku: row.sku,
-          inventoryQuantity: row.inventoryQuantity,
-        }
-      : { ...variant, ...unmatched }
+    if (!row) {
+      return { ...variant, ...unmatched }
+    }
+    const sku =
+      options.keepSku || variant.sku === undefined
+        ? row.sku
+        : blankToNull(variant.sku)
+    return {
+      ...variant,
+      sku,
+      ...(row.cfCode !== undefined && variant.cfCode === undefined
+        ? { cfCode: row.cfCode }
+        : {}),
+      inventoryQuantity: row.inventoryQuantity,
+    }
   })
 }
 
@@ -810,13 +898,17 @@ class ProductVariantService extends BaseService {
     productId: string
     tx?: DatabaseClient
   }): Promise<
-    Pick<ProductVariantModel, "combination" | "sku" | "inventoryQuantity">[]
+    Pick<
+      ProductVariantModel,
+      "combination" | "sku" | "cfCode" | "inventoryQuantity"
+    >[]
   > {
     const { productId, tx = db } = input
     return await tx
       .select({
         combination: productVariantModel.combination,
         sku: productVariantModel.sku,
+        cfCode: productVariantModel.cfCode,
         inventoryQuantity: productVariantModel.inventoryQuantity,
       })
       .from(productVariantModel)
@@ -835,7 +927,13 @@ class ProductVariantService extends BaseService {
     return await tx
       .insert(productVariantModel)
       .values(
-        variants.map((variant) => ({ id: createId(), productId, ...variant })),
+        variants.map((variant) => ({
+          id: createId(),
+          productId,
+          ...variant,
+          sku: blankToNull(variant.sku),
+          cfCode: blankToNull(variant.cfCode),
+        })),
       )
       .returning()
   }

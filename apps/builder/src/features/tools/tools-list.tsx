@@ -16,7 +16,6 @@ import {
 import {
   BotIcon,
   CalendarIcon,
-  CardSimIcon,
   CircleQuestionMarkIcon,
   CopyIcon,
   Gamepad2Icon,
@@ -152,13 +151,6 @@ export const TOOLS_CONFIG = [
     descriptionKey: "questionnaires.description",
     icon: CircleQuestionMarkIcon,
     getLink: (id: string) => `/space/${id}/questionnaires`,
-  },
-  {
-    id: "ecommerce",
-    labelKey: "ecommerce.title",
-    descriptionKey: "ecommerce.description",
-    icon: CardSimIcon,
-    getLink: (id: string) => `/space/${id}/products`,
   },
   {
     id: "coupons",

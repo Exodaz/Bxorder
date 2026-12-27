@@ -10676,6 +10676,10 @@
           "draft": "Bản nháp",
           "unlisted": "Không công khai"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

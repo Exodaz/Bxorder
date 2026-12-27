@@ -11372,6 +11372,10 @@
           "draft": "Draft",
           "unlisted": "Unlisted"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

@@ -12,6 +12,11 @@ nothing and records `syncError`.
 - One Stockroom product is one product with Color / Size variants, matched by
   SKU. New ones are **drafts**; a variant with price 0 is off. Name, price,
   images and status are never overwritten afterwards.
+- The product SKU is Stockroom's `parentSku`, else the leading parts its
+  variant SKUs share (two or more, and only if no other product gets the same).
+  It is left empty otherwise, and never overwritten once set.
+- Variants of a mirrored product are not rebuilt by the edit form, and their
+  SKUs are locked. CF codes are the shop's: sync never touches them.
 - A colour or size added later arrives **off**, with its stock.
 - A product deleted in ChatbotX is not imported again until Stockroom is
   disconnected and connected. Disconnecting keeps products, and reconnecting

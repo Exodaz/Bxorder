@@ -7702,6 +7702,10 @@
           "draft": "טיוטה",
           "unlisted": "לא רשום"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

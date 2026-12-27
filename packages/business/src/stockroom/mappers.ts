@@ -22,6 +22,28 @@ const attribute = (value: string | null | undefined) => {
   return text && text !== "-" ? text : null
 }
 
+/**
+ * The leading `-` parts every SKU shares, never a whole SKU: the product's SKU
+ * when Stockroom names none. `LGW-ALMA-RED`, `LGW-ALMA-TAN` → `LGW-ALMA`.
+ */
+export function commonSkuPrefix(skus: string[]): string | null {
+  const split = skus.map((sku) => sku.split("-"))
+  const [first, ...rest] = split
+  if (!first) {
+    return null
+  }
+  const longest = Math.min(...split.map((parts) => parts.length - 1))
+  let length = 0
+  while (
+    length < longest &&
+    rest.every((parts) => parts[length] === first[length])
+  ) {
+    length += 1
+  }
+  // One part (`LGW`) names a range, not a product.
+  return length > 1 ? first.slice(0, length).join("-") : null
+}
+
 export function toStockroomProducts(
   rows: StockroomRow[],
 ): StockroomProductData[] {
@@ -35,7 +57,7 @@ export function toStockroomProducts(
     }
   }
 
-  return [...byProduct.values()].map((group) => {
+  const products = [...byProduct.values()].map((group) => {
     const [first] = group as [StockroomRow, ...StockroomRow[]]
     const hasColor = group.some((row) => attribute(row.color))
     const hasSize = group.some((row) => attribute(row.size))
@@ -67,7 +89,8 @@ export function toStockroomProducts(
     return {
       stockroomProductId: first.product.id,
       name: first.product.name,
-      sku: first.product.parentSku ?? null,
+      sku: first.product.parentSku || commonSkuPrefix(group.map((r) => r.sku)),
+      derivedSku: !first.product.parentSku,
       price: prices.length > 0 ? Math.min(...prices) : 0,
       options: names.map((name, position) => ({
         name,
@@ -79,6 +102,21 @@ export function toStockroomProducts(
       variants,
     }
   })
+
+  // A guessed SKU that two products share identifies neither.
+  const uses = new Map<string, number>()
+  for (const { sku } of products) {
+    if (sku) {
+      uses.set(sku, (uses.get(sku) ?? 0) + 1)
+    }
+  }
+  return products.map(({ derivedSku, ...product }) => ({
+    ...product,
+    sku:
+      derivedSku && product.sku && (uses.get(product.sku) ?? 0) > 1
+        ? null
+        : product.sku,
+  }))
 }
 
 /** What can still be sold of each SKU: on hand minus what is spoken for. */

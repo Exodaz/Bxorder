@@ -10973,6 +10973,10 @@
           "draft": "Ciornă",
           "unlisted": "Nelistat"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

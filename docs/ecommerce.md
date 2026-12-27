@@ -25,6 +25,11 @@ WooCommerce store (`storeSource: woocommerce`): see
 | `OrderPayment` | One attempt to pay an order online — a Stripe Checkout Session or a PayPal order (`providerReference`, unique per provider). `status` `open` → `paid` / `expired` / `refunded`; `transactionId` (payment intent / capture id) is what a refund uses. Deleted with its order. |
 | `Cart` | One web shop cart per contact (`Cart_workspaceId_contactId_key`): `items` (`productId`, `variantId`, `quantity`) as the customer left them, never prices. `lastActivityAt` is for the abandoned-cart reminder (later phase). `items` has no database default; every write sets it. `discountCode` is the code the customer typed. |
 
+`cfCode` (on `Product` and `ProductVariant`) is the code buyers comment in a live
+sale. It is typed by the shop, unique per workspace (case-insensitive), and the
+product list searches it along with name and SKU. Nothing places orders from
+comments with it yet. The Ecommerce pages are a main sidebar entry.
+
 `Product.vendor` (free text) was replaced by `Product.vendorId`. The migration
 created a `Vendor` per distinct name (case-insensitive) and linked the products
 before dropping the column. The product API still accepts and returns `vendor`

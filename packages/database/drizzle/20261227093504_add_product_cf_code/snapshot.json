@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "43f8edf9-c4f2-4e0d-b18d-06a2813b86de",
+  "prevIds": [
+    "ea969d12-196a-4e59-9069-567f019923ab"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "Product",
+        "cfCode"
+      ],
+      "writes": [
+        "s|col|public.Product.cfCode",
+        "n|col|public.Product.cfCode",
+        "e|col|public.Product.cfCode"
+      ],
+      "reads": [
+        "n|tbl|public.Product",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ProductVariant",
+        "cfCode"
+      ],
+      "writes": [
+        "s|col|public.ProductVariant.cfCode",
+        "n|col|public.ProductVariant.cfCode",
+        "e|col|public.ProductVariant.cfCode"
+      ],
+      "reads": [
+        "n|tbl|public.ProductVariant",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "Product",
+        "name": "cfCode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ProductVariant",
+        "name": "cfCode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

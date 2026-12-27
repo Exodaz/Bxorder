@@ -66,6 +66,7 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
   discountCodeRepository: {
     removeProductIds: (...args: unknown[]) => mocks.removeProductIds(...args),
   },
+  stockroomRepository: { isLinkedProduct: async () => false },
   productCategoryRepository: {
     find: (...args: unknown[]) => mocks.categoryFind(...args),
   },

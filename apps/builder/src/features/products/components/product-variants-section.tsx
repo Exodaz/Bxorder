@@ -48,11 +48,23 @@ function computeCartesianProduct(
   )
 }
 
+/** The same whatever order the keys come in: `jsonb` does not keep it. */
+function combinationKey(combination: Record<string, unknown>): string {
+  return JSON.stringify(
+    Object.entries(combination).sort(([a], [b]) => a.localeCompare(b)),
+  )
+}
+
 function buildVariantLabel(combination: Record<string, unknown>): string {
   return Object.values(combination).join(" / ")
 }
 
-export function ProductVariantsSection() {
+export function ProductVariantsSection({
+  lockSku = false,
+}: {
+  /** Warehouse SKUs match stock, so they are shown but not edited. */
+  lockSku?: boolean
+}) {
   const t = useTranslations("products")
   const tActions = useTranslations("actions")
   const { control, setValue } = useFormContext<ProductFormRequest>()
@@ -75,23 +87,30 @@ export function ProductVariantsSection() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: ignore
   useEffect(() => {
+    // Warehouse variants are the warehouse's: the grid of every combination
+    // would invent some and drop others.
+    if (lockSku) {
+      return
+    }
     const combinations = computeCartesianProduct(variantOptions)
 
     const currentVariants = variants
     const updatedVariants = combinations.map((combination) => {
-      const label = buildVariantLabel(combination)
+      const key = combinationKey(combination)
       const existing = currentVariants.find(
-        (variant) => buildVariantLabel(variant.combination) === label,
+        (variant) => combinationKey(variant.combination) === key,
       )
       return {
         combination,
         price: existing?.price ?? 0,
         isEnabled: existing?.isEnabled ?? true,
+        sku: existing?.sku,
+        cfCode: existing?.cfCode,
       }
     })
 
     setValue("variants", updatedVariants, { shouldDirty: false })
-  }, [optionsKey, setValue])
+  }, [optionsKey, setValue, lockSku])
 
   function addOption() {
     appendOption({ name: "", values: [], position: optionFields.length })
@@ -104,15 +123,22 @@ export function ProductVariantsSection() {
         <CardDescription className="text-xs">
           {t("fields.variantsDescription")}
         </CardDescription>
-        <CardAction>
-          <Button onClick={addOption} size="sm" type="button" variant="outline">
-            <PlusIcon className="size-3" />
-            {tActions("add")}
-          </Button>
-        </CardAction>
+        {lockSku ? null : (
+          <CardAction>
+            <Button
+              onClick={addOption}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <PlusIcon className="size-3" />
+              {tActions("add")}
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
-        {optionFields.length > 0 && (
+        {!lockSku && optionFields.length > 0 && (
           <div className="space-y-2">
             <div className="grid grid-cols-[1fr_1fr_auto] gap-2 font-medium text-muted-foreground text-xs">
               <span className="font-semibold text-sm">
@@ -157,7 +183,7 @@ export function ProductVariantsSection() {
         )}
 
         {variants.length > 0 && (
-          <div className="mt-4 overflow-hidden rounded-md border">
+          <div className="mt-4 overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
@@ -168,13 +194,19 @@ export function ProductVariantsSection() {
                   <th className="p-2 text-start font-medium">
                     {t("fields.price.label")}
                   </th>
+                  <th className="p-2 text-start font-medium">
+                    {t("fields.sku.label")}
+                  </th>
+                  <th className="p-2 text-start font-medium">
+                    {t("fields.cfCode.label")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {variants.map((variant, index) => (
                   <tr
                     className="border-b last:border-0"
-                    key={buildVariantLabel(variant.combination)}
+                    key={combinationKey(variant.combination)}
                   >
                     <td className="p-2">
                       <Controller
@@ -197,6 +229,19 @@ export function ProductVariantsSection() {
                         min={0}
                         name={`variants.${index}.price`}
                         placeholder="0"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <InputField
+                        disabled={lockSku}
+                        name={`variants.${index}.sku`}
+                        placeholder={t("fields.sku.label")}
+                      />
+                    </td>
+                    <td className="p-2">
+                      <InputField
+                        name={`variants.${index}.cfCode`}
+                        placeholder={t("fields.cfCode.label")}
                       />
                     </td>
                   </tr>

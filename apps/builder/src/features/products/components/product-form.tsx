@@ -38,6 +38,8 @@ type ProductFormProps = {
   form: UseFormReturn<ProductFormRequest>
   handleSubmitWithAction: (event?: BaseSyntheticEvent) => void | Promise<void>
   isEdit?: boolean
+  /** The product mirrors a warehouse one, whose variant SKUs match stock. */
+  lockVariantSku?: boolean
   /** Only ever set on an existing product that has been synced with Meta. */
   metaCatalogId?: string | null
   /**
@@ -54,6 +56,7 @@ export function ProductForm({
   form,
   handleSubmitWithAction,
   isEdit = false,
+  lockVariantSku = false,
   metaCatalogId = null,
   publicUrl = null,
   fullPublicUrl = null,
@@ -189,6 +192,11 @@ export function ProductForm({
                   name="sku"
                   placeholder={t("products.fields.sku.placeholder")}
                 />
+                <InputField
+                  label={t("products.fields.cfCode.label")}
+                  name="cfCode"
+                  placeholder={t("products.fields.cfCode.placeholder")}
+                />
               </LockedContent>
               <div className="grid grid-cols-2 gap-4">
                 <SelectField
@@ -227,7 +235,7 @@ export function ProductForm({
           </Card>
           {/* Variants */}
           <LockedContent className="">
-            <ProductVariantsSection />
+            <ProductVariantsSection lockSku={lockVariantSku} />
           </LockedContent>
           {/* More Options toggle */}
           <button

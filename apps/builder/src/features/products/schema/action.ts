@@ -45,6 +45,14 @@ export const productFormRequest = z.object({
     .default("")
     .describe("External product page URL, if any."),
   sku: z.string().nullish().default("").describe("Stock keeping unit code."),
+  cfCode: z
+    .string()
+    .trim()
+    .max(64)
+    .nullish()
+    .describe(
+      "Code buyers comment in a live sale; unique in the workspace. Omit to keep, empty to clear.",
+    ),
   inventoryPolicy: z
     .enum(["dont_track", "track"])
     .default("dont_track")
@@ -118,6 +126,22 @@ export const productFormRequest = z.object({
           .boolean()
           .default(true)
           .describe("Whether this variant can be purchased."),
+        sku: z
+          .string()
+          .trim()
+          .max(128)
+          .nullish()
+          .describe(
+            "This variant's SKU. Omit to keep. Ignored for Stockroom products, whose SKUs match stock.",
+          ),
+        cfCode: z
+          .string()
+          .trim()
+          .max(64)
+          .nullish()
+          .describe(
+            "Code buyers comment in a live sale for this variant; unique in the workspace. Omit to keep, empty to clear.",
+          ),
       }),
     )
     .default([])

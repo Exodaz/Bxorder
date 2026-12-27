@@ -9925,6 +9925,10 @@
           "draft": "مسودة",
           "unlisted": "غير مدرج"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

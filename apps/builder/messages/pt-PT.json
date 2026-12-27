@@ -10321,6 +10321,10 @@
           "draft": "Rascunho",
           "unlisted": "Não listado"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

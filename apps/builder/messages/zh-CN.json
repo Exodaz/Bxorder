@@ -9325,6 +9325,10 @@
           "draft": "草稿",
           "unlisted": "未列出"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {

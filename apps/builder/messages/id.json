@@ -10321,6 +10321,10 @@
           "draft": "Draf",
           "unlisted": "Tidak terdaftar"
         }
+      },
+      "cfCode": {
+        "label": "CF code",
+        "placeholder": "e.g. A01"
       }
     },
     "inventoryPolicy": {
