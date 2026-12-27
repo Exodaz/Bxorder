@@ -104,6 +104,9 @@ export function OrderParcel({
   const cancellable = ["creating", "unknown", "created"].includes(
     current.status,
   )
+  // No booking answer came back: the second click also says iShip was checked.
+  const unsure = ["creating", "unknown"].includes(current.status)
+  const confirmKey = unsure ? "confirmForget" : "confirmCancel"
   return (
     <div className="grid gap-1.5 rounded-md border p-2 text-xs">
       <p className="font-medium">
@@ -145,14 +148,14 @@ export function OrderParcel({
             disabled={cancel.isPending}
             onClick={() =>
               confirming === "cancel"
-                ? cancel.execute({ id: orderId })
+                ? cancel.execute({ id: orderId, forget: unsure })
                 : setConfirming("cancel")
             }
             size="sm"
             type="button"
             variant={confirming === "cancel" ? "destructive" : "ghost"}
           >
-            {t(confirming === "cancel" ? "confirmCancel" : "cancel")}
+            {t(confirming === "cancel" ? confirmKey : "cancel")}
           </Button>
         ) : null}
       </div>

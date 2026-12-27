@@ -53,22 +53,31 @@ const OPEN_STATUSES: IshipShipmentStatus[] = [
   "unknown",
   "created",
   "shipping",
+  "problem",
 ]
+/** How long a booking may still be waiting for iShip's answer. */
+const BOOKING_GRACE_MS = 120_000
 const PACKABLE_STAGES = ["paid", "readyToPack", "packed"]
 const DAY_MS = 86_400_000
 const BANGKOK_OFFSET_MS = 7 * 3_600_000
 const REFRESH_BATCH = 100
 
-/** What a courier's scan means for us. Unlisted scans mean it is moving. */
+/**
+ * What a courier's scan means for us. A scan not listed here changes only the
+ * text shown: it never marks an order sent.
+ */
 const SCAN_STATUS: Record<string, IshipShipmentStatus> = {
   order_success: "created",
+  cannot_pickup: "created",
+  picked_up: "shipping",
+  in_transit: "shipping",
+  progress: "shipping",
+  with_branch: "shipping",
   delivered: "delivered",
-  payment_success: "delivered",
   issue: "problem",
-  cannot_pickup: "problem",
-  cancelled: "problem",
   return: "returned",
   return_success: "returned",
+  cancelled: "cancelled",
 }
 
 const ishipError = (message: string) =>
@@ -97,6 +106,10 @@ const bangkokDate = (date: Date, days: number) =>
 /** Our own id for a booking, to find it again after a lost answer. */
 const customOrderId = (shipment: { orderId: string; id: string }) =>
   `cbx-${shipment.orderId}-${shipment.id}`
+
+const isBeingBooked = (shipment: { status: string; createdAt: Date }) =>
+  shipment.status === "creating" &&
+  Date.now() - shipment.createdAt.getTime() < BOOKING_GRACE_MS
 
 class IshipService {
   async getStatus(workspaceId: string) {
@@ -289,10 +302,10 @@ class IshipService {
   }
 
   /**
-   * Cancels the parcel with iShip. One whose booking answer was lost has
-   * nothing to cancel with: it is only forgotten, after a member checked iShip.
+   * Cancels the parcel with iShip. One iShip does not know under our id is only
+   * forgotten when the member says they checked there (`forget`).
    */
-  async cancelParcel(input: OrderRef) {
+  async cancelParcel(input: OrderRef & { forget?: boolean }) {
     await orderService.getDetail(input)
     const shipment = await this.currentShipment(input)
     if (!shipment) {
@@ -301,15 +314,37 @@ class IshipService {
     if (!["unknown", "creating", "created"].includes(shipment.status)) {
       throw ishipError("The courier already has this parcel.")
     }
-    if (shipment.refCode) {
-      const { token } = await this.credentials(input.workspaceId)
+    if (isBeingBooked(shipment)) {
+      throw ishipError("The parcel is still being booked. Try again shortly.")
+    }
+    const { token } = await this.credentials(input.workspaceId)
+    const refCode =
+      shipment.refCode ??
+      (
+        await this.lookUp(token, shipment).catch((error: unknown) => {
+          throw asIshipError(error)
+        })
+      )?.refCode
+    if (refCode) {
       await cancelIshipOrder(token, {
         courierCode: shipment.courierCode,
-        refCode: shipment.refCode,
+        refCode,
       }).catch((error: unknown) => {
         throw asIshipError(error)
       })
+    } else if (!input.forget) {
+      throw ishipError(
+        "iShip has no reference for this parcel. Cancel it in iShip, then confirm that you checked.",
+      )
     }
+    await this.close(input, shipment)
+  }
+
+  /** Marks the parcel cancelled and takes its number off the order. */
+  private async close(
+    input: OrderRef,
+    shipment: { id: string; trackingNumber: string | null },
+  ) {
     await ishipRepository.updateShipment({
       workspaceId: input.workspaceId,
       id: shipment.id,
@@ -326,6 +361,18 @@ class IshipService {
         values: { trackingCompany: null, trackingNumber: null },
       })
     }
+  }
+
+  /** The booking iShip holds under our id. */
+  private async lookUp(
+    token: string,
+    shipment: { id: string; orderId: string; createdAt: Date },
+  ) {
+    return await findIshipOrder(token, {
+      customOrderId: customOrderId(shipment),
+      from: bangkokDate(shipment.createdAt, -1),
+      to: bangkokDate(shipment.createdAt, 1),
+    })
   }
 
   async label(input: OrderRef) {
@@ -347,37 +394,46 @@ class IshipService {
   async refreshParcel(input: OrderRef) {
     await orderService.getDetail(input)
     const shipment = await this.currentShipment(input)
-    if (!(shipment && OPEN_STATUSES.includes(shipment.status))) {
+    if (
+      !(shipment && OPEN_STATUSES.includes(shipment.status)) ||
+      isBeingBooked(shipment)
+    ) {
       return shipment
     }
-    const { token } = await this.credentials(input.workspaceId)
     const ref = { workspaceId: input.workspaceId, id: shipment.id }
     // Recorded first, so a parcel that keeps failing does not hog the queue.
     await ishipRepository.updateShipment({
       ...ref,
       values: { checkedAt: new Date() },
     })
+    const { token } = await this.credentials(input.workspaceId)
+    const failed = (error: unknown): never => {
+      throw asIshipError(error)
+    }
     if (!shipment.trackingNumber) {
-      const found = await findIshipOrder(token, {
-        customOrderId: customOrderId(shipment),
-        from: bangkokDate(shipment.createdAt, -1),
-        to: bangkokDate(shipment.createdAt, 1),
-      })
+      const found = await this.lookUp(token, shipment).catch(failed)
       if (found) {
         await this.booked({ ...input, shipment, ...found })
       }
       return await this.currentShipment(input)
     }
-    const scan = await traceIshipParcel(token, shipment.trackingNumber)
-    if (scan) {
-      const status = SCAN_STATUS[scan.status] ?? "shipping"
-      await ishipRepository.updateShipment({
-        ...ref,
-        values: { status, statusText: scan.status_text ?? scan.status },
-      })
-      if (status === "shipping" || status === "delivered") {
-        await this.markSent(input)
-      }
+    const scan = await traceIshipParcel(token, shipment.trackingNumber).catch(
+      failed,
+    )
+    if (!scan) {
+      return shipment
+    }
+    const status = SCAN_STATUS[scan.status]
+    const statusText = scan.status_text ?? scan.status
+    await ishipRepository.updateShipment({
+      ...ref,
+      values: status ? { status, statusText } : { statusText },
+    })
+    if (status === "cancelled") {
+      await this.close(input, shipment)
+    }
+    if (status === "shipping" || status === "delivered") {
+      await this.markSent(input)
     }
     return await this.currentShipment(input)
   }

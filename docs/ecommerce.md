@@ -794,7 +794,7 @@ add-ons in the web shop.
 
 - **Connect** in Ecommerce settings → iShip (`iship.connect`, super admin in the UI). The password is exchanged for a token once; only the token is stored, encrypted. Then save the sender, default courier and parcel size (`iship.saveSettings`).
 - **Book** from the Inbox order card (`orders.createParcel`) for a paid or confirmed cash on delivery THB order with a full Thai address. It costs money, so it takes two clicks and is never retried. The tracking number is saved on the order and messaged to the customer; the order stays in packing.
-- A booking whose answer was lost is `unknown`: `orders.refreshParcel` looks it up by our id (`cbx-{orderId}-{parcelId}`). Never book again before checking iShip.
+- A booking whose answer was lost is `unknown`: `orders.refreshParcel` looks it up by our id (`cbx-{orderId}-{parcelId}`). Never book again before checking iShip. Cancelling a parcel iShip gives no reference for needs `forget`. Only the collected scans (`picked_up`, `in_transit`, `progress`, `with_branch`, `delivered`) mark an order sent.
 - Every 15 minutes (`syncIship`) open parcels are traced; a collected one marks the order shipped. Delivered, problem and returned are shown only: an order is never concluded automatically.
 - An order with an uncollected parcel cannot be cancelled or deleted until the parcel is cancelled.
 - Not built: iShip's webhook (it must be registered with iShip and is unsigned), pickup requests, price checks.

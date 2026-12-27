@@ -3613,9 +3613,9 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/orders/{id}/cancel",
   },
   {
-    "method": "DELETE",
+    "method": "POST",
     "operationId": "orders.cancelParcel",
-    "path": "/v1/orders/{id}/parcel",
+    "path": "/v1/orders/{id}/parcel/cancel",
   },
   {
     "method": "POST",

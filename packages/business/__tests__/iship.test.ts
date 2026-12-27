@@ -151,6 +151,14 @@ describe("ishipService.createParcel", () => {
     )
   })
 
+  test("keeps a success answer that lacks a tracking number", async () => {
+    iship(() => answer({ status: true, code: "0000", data: {} }))
+
+    await create()
+
+    expect(mocks.deleteShipment).not.toHaveBeenCalled()
+  })
+
   test("books nothing for an unpaid, foreign or half-addressed order", async () => {
     iship(() => answer({}))
     for (const [change, reason] of [
@@ -176,7 +184,12 @@ describe("ishipService.createParcel", () => {
 describe("parcel status", () => {
   test("a collected parcel marks the order sent", async () => {
     mocks.list.mockResolvedValue([
-      { id: "5", status: "created", trackingNumber: "TH1" },
+      {
+        id: "5",
+        status: "created",
+        trackingNumber: "TH1",
+        createdAt: new Date("2026-01-01"),
+      },
     ])
     mocks.findOrder.mockResolvedValue({ status: "accepted" })
     vi.stubGlobal("fetch", async () =>
@@ -196,5 +209,79 @@ describe("parcel status", () => {
     await expect(
       assertNoBookedParcel({ workspaceId: "1", orderId: "9" }),
     ).rejects.toThrow("parcel first")
+  })
+})
+
+const ref = { workspaceId: "1", orderId: "9" }
+const parcel = (values: object) => ({
+  id: "5",
+  orderId: "9",
+  courierCode: "FlashLive",
+  status: "created",
+  trackingNumber: "TH1",
+  refCode: null,
+  createdAt: new Date("2026-01-01"),
+  ...values,
+})
+
+describe("cancelling a parcel", () => {
+  const calls: string[] = []
+  const answers = (rows: object[]) =>
+    vi.stubGlobal("fetch", (url: string) => {
+      calls.push(new URL(url).pathname)
+      return Promise.resolve(
+        url.includes("query_orders")
+          ? answer({ data: rows })
+          : answer({ status: 1 }),
+      )
+    })
+  beforeEach(() => {
+    calls.length = 0
+    mocks.list.mockResolvedValue([parcel({})])
+  })
+
+  test("finds the reference at iShip before cancelling", async () => {
+    answers([{ custom_order_id: "cbx-9-5", ref_code: "R1", track_no: "TH1" }])
+
+    await ishipService.cancelParcel(ref)
+
+    expect(calls).toContain("/api/cancel_order")
+  })
+
+  test("is not forgotten unless a member says they checked iShip", async () => {
+    answers([])
+    await expect(ishipService.cancelParcel(ref)).rejects.toThrow("checked")
+    expect(mocks.updateShipment).not.toHaveBeenCalled()
+
+    await ishipService.cancelParcel({ ...ref, forget: true })
+    expect(mocks.updateShipment).toHaveBeenCalled()
+  })
+})
+
+describe("scans that are not a collection", () => {
+  for (const status of ["no_courier", "payment_success", "cannot_pickup"]) {
+    test(`${status} does not mark the order sent`, async () => {
+      mocks.list.mockResolvedValue([parcel({})])
+      mocks.findOrder.mockResolvedValue({ status: "accepted" })
+      vi.stubGlobal("fetch", async () =>
+        answer({ data: { trace_routes: [{ status }] } }),
+      )
+
+      await ishipService.refreshParcel(ref)
+
+      expect(mocks.transition).not.toHaveBeenCalled()
+    })
+  }
+
+  test("a problem parcel is still checked and can recover", async () => {
+    mocks.list.mockResolvedValue([parcel({ status: "problem" })])
+    mocks.findOrder.mockResolvedValue({ status: "accepted" })
+    vi.stubGlobal("fetch", async () =>
+      answer({ data: { trace_routes: [{ status: "in_transit" }] } }),
+    )
+
+    await ishipService.refreshParcel(ref)
+
+    expect(mocks.transition).toHaveBeenCalled()
   })
 })

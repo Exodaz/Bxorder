@@ -16,6 +16,27 @@ const failure = (body: unknown) => {
   ).slice(0, 300)
 }
 
+const saysFailure = (body: unknown) => {
+  const parsed = z
+    .object({
+      status: z.union([z.boolean(), z.number(), z.string()]).nullish(),
+      code: z.union([z.number(), z.string()]).nullish(),
+    })
+    .safeParse(body)
+  if (!parsed.success) {
+    return false
+  }
+  const { status, code } = parsed.data
+  return (
+    status === false ||
+    status === 0 ||
+    status === "error" ||
+    (code !== null &&
+      code !== undefined &&
+      !["0000", "200"].includes(`${code}`))
+  )
+}
+
 type Call = {
   path: string
   token?: string
@@ -107,7 +128,11 @@ export async function createIshipOrder(
     })
     .safeParse(body)
   if (!parsed.success) {
-    throw new IshipRefusal(failure(body))
+    // Only a clear "no" means nothing was booked. Anything else is unsure.
+    if (saysFailure(body)) {
+      throw new IshipRefusal(failure(body))
+    }
+    throw new Error("iShip answered without a tracking number")
   }
   return {
     trackingNumber: parsed.data.data.tracking_number,
@@ -181,6 +206,12 @@ export async function traceIshipParcel(
     token,
     body: { track_no: trackingNumber },
     fetcher,
+  }).catch((error: unknown) => {
+    // A parcel the courier has not scanned yet is not an error.
+    if (error instanceof IshipRefusal) {
+      return null
+    }
+    throw error
   })
   const parsed = z
     .object({

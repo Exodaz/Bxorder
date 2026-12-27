@@ -8,6 +8,7 @@ import { workspaceTokenAuthAPIForScope } from "@/orpc"
 import { orderScopeForCaller } from "../../orders/lib/order-access"
 import { readLabel, readParcel } from "../lib/parcel"
 import {
+  cancelParcelRequest,
   connectIshipRequest,
   createParcelRequest,
   ishipCouriersResource,
@@ -168,18 +169,21 @@ export const orderParcelPublicProcedures = {
 
   cancelParcel: workspaceTokenAuthAPI
     .route({
-      method: "DELETE",
-      path: "/v1/orders/{id}/parcel",
+      method: "POST",
+      path: "/v1/orders/{id}/parcel/cancel",
       summary: "Cancel order parcel",
       description:
-        "Cancels a parcel the courier has not collected. For an `unknown` parcel without a reference, check iShip first: it is only forgotten here.",
+        "Cancels a parcel the courier has not collected, with iShip. Refused when iShip gives no reference for it, unless `forget` is true.",
       successStatus: 204,
       tags: ["Orders"],
     })
-    .input(parcelOrderRequest)
+    .input(cancelParcelRequest)
     .errors(possibleErrorsOnTransitioningOrder)
     .handler(async ({ context, input }) => {
-      await ishipService.cancelParcel(await scoped(context, input.id))
+      await ishipService.cancelParcel({
+        ...(await scoped(context, input.id)),
+        forget: input.forget,
+      })
     }),
 
   getParcelLabel: workspaceTokenAuthAPI

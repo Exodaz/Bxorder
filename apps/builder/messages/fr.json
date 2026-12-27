@@ -19543,6 +19543,7 @@
       "widthCm": "Width (cm)",
       "lengthCm": "Length (cm)",
       "heightCm": "Height (cm)"
-    }
+    },
+    "confirmForget": "I checked iShip: cancel it"
   }
 }

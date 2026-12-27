@@ -89,6 +89,16 @@ export const createParcelRequest = parcelOrderRequest.extend({
     .describe("Courier, from `iship.listCouriers`; the default when omitted."),
 })
 
+export const cancelParcelRequest = parcelOrderRequest.extend({
+  forget: z
+    .stringbool()
+    .or(z.boolean())
+    .optional()
+    .describe(
+      "Drop a parcel iShip gives no reference for, after checking in iShip that it is not booked.",
+    ),
+})
+
 export const parcelResource = z.object({
   data: z
     .object({

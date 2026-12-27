@@ -1,11 +1,11 @@
 import {
   and,
-  asc,
   type DatabaseClient,
   db,
   desc,
   eq,
   inArray,
+  sql,
 } from "../../client"
 import {
   type IshipShipmentStatus,
@@ -132,7 +132,7 @@ export const ishipRepository = {
       })
       .from(ishipShipmentModel)
       .where(inArray(ishipShipmentModel.status, input.statuses))
-      .orderBy(asc(ishipShipmentModel.checkedAt))
+      .orderBy(sql`${ishipShipmentModel.checkedAt} ASC NULLS FIRST`)
       .limit(input.limit)
   },
 }

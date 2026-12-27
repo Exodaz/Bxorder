@@ -10,6 +10,7 @@ import { assertWorkspaceSuperAdmin } from "@/lib/auth/assert-workspace-super-adm
 import { workspaceActionClient } from "@/lib/safe-action"
 import { readLabel, readParcel } from "../lib/parcel"
 import {
+  cancelParcelRequest,
   connectIshipRequest,
   createParcelRequest,
   ishipSettingsRequest,
@@ -76,11 +77,12 @@ export const refreshParcelAction = workspaceActionClient
 
 export const cancelParcelAction = workspaceActionClient
   .bindArgsSchemas(workspaceIdrequestParams)
-  .inputSchema(parcelOrderRequest)
+  .inputSchema(cancelParcelRequest)
   .action(async ({ ctx, bindArgsParsedInputs: [workspaceId], parsedInput }) => {
     await ishipService.cancelParcel({
       workspaceId,
       orderId: parsedInput.id,
+      forget: Boolean(parsedInput.forget),
       scope: await orderScopeForCaller(orderCallerOfAction(ctx)),
     })
   })
