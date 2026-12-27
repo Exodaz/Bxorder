@@ -92,12 +92,12 @@ export function ContactOrderCard({
 
   return (
     <Collapsible
-      className="grid gap-2 rounded-md border bg-card p-2.5 text-sm"
+      className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-md border bg-card p-2.5 text-sm"
       defaultOpen={defaultOpen}
       render={<article />}
     >
       <header className="flex items-center gap-1">
-        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
           <span className="shrink-0 font-semibold">
             {t("orderNumber", { number: order.number })}
@@ -245,14 +245,13 @@ export function ContactOrderCard({
                 {t("inboxPanel.markPaid")}
               </Button>
             ) : null}
-            <span className="flex-1" />
             {menuMoves.length > 0 || canCancel ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <Button
                       aria-label={t("inboxPanel.moreActions")}
-                      className="size-8"
+                      className="ms-auto size-8"
                       disabled={isPending}
                       size="icon"
                       type="button"
