@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  isOnlinePaymentMethod,
   orderStageOf,
   PAYMENT_EXPIRED_CANCEL_REASON,
 } from "@chatbotx.io/database/partials"
@@ -20,10 +21,12 @@ import { listOrderSlipsAction } from "@/features/order-slips/actions/order-slip.
 import { orderSlipsQueryKey } from "@/features/order-slips/query-key"
 import { EcommerceFooterActions } from "@/features/products/components/ecommerce-footer"
 import { toastActionError } from "@/lib/errors/safe-action-error-handler"
+import { canMarkOrderPaid } from "../../lib/can-mark-paid"
 import type { StoreCurrencyFormat } from "../../lib/order-money"
 import type { OrderDetailResource } from "../../schema/public"
 import { MarkOrderPaidButton } from "../mark-order-paid-button"
 import { OrderPrintCopy } from "../order-detail"
+import { OrderStatusActions } from "../order-status-actions"
 import { OrderTrackingDialog } from "../order-tracking-dialog"
 import { OrderHeader } from "./order-header"
 import { OrderItemsColumn } from "./order-items-column"
@@ -216,6 +219,34 @@ export function OrderBoard({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <MarkOrderPaidButton order={order} workspaceId={workspaceId} />
+            {/* A new order nobody pays first: confirming it is the next step. */}
+            {order.status === "pending" &&
+            !editing &&
+            !canMarkOrderPaid(order) &&
+            !isOnlinePaymentMethod(order.paymentMethod) ? (
+              <OrderStatusActions
+                awaitingPayment={false}
+                only="accepted"
+                orderId={order.id}
+                refundAmount={null}
+                status={order.status}
+                workspaceId={workspaceId}
+              />
+            ) : null}
+            {/* A new order nobody pays first: confirming it is the next step. */}
+            {order.status === "pending" &&
+            !editing &&
+            !canMarkOrderPaid(order) &&
+            !isOnlinePaymentMethod(order.paymentMethod) ? (
+              <OrderStatusActions
+                awaitingPayment={false}
+                only="accepted"
+                orderId={order.id}
+                refundAmount={null}
+                status={order.status}
+                workspaceId={workspaceId}
+              />
+            ) : null}
             {stage === "readyToPack" ? (
               <Button
                 disabled={pack.isPending || form.dirty || editing}

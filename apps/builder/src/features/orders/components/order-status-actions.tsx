@@ -56,6 +56,16 @@ type OrderStatusActionsProps = {
   /** Set to offer the moves in one menu under this label, not as buttons. */
   menuLabel?: string
   menuClassName?: string
+  /** Set to offer this one move alone, as a page's main button. */
+  only?: TargetStatus
+}
+
+/** The one move a page asks for is its main button; cancelling warns. */
+const variantOf = (next: TargetStatus, only: TargetStatus | undefined) => {
+  if (only) {
+    return "default"
+  }
+  return next === "cancelled" ? "destructive" : "outline"
 }
 
 /**
@@ -70,6 +80,7 @@ export function OrderStatusActions({
   refundAmount,
   menuLabel,
   menuClassName,
+  only,
 }: OrderStatusActionsProps) {
   const t = useTranslations("orders")
   const router = useRouter()
@@ -78,7 +89,9 @@ export function OrderStatusActions({
   const allowed = ORDER_STATUS_TRANSITIONS[status] as readonly OrderStatus[]
   const targets = ACTION_ORDER.filter(
     (next) =>
-      allowed.includes(next) && !(awaitingPayment && next === "accepted"),
+      allowed.includes(next) &&
+      !(awaitingPayment && next === "accepted") &&
+      (!only || next === only),
   )
 
   const callbacks = {
@@ -154,7 +167,7 @@ export function OrderStatusActions({
               disabled={isPending}
               key={next}
               onClick={() => setTarget(next)}
-              variant={next === "cancelled" ? "destructive" : "outline"}
+              variant={variantOf(next, only)}
             >
               {t(`transitions.${next}`)}
             </Button>

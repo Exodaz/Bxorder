@@ -56,21 +56,73 @@ const all = (): ThaiAddress[] => {
 const districtForms = (district: string) =>
   district.startsWith("เมือง") ? [district, "เมือง"] : [district]
 
+/** A street is often named after a subdistrict it does not run in. */
+const ROAD_PREFIX = "(?:ถนน|ถ\\.|ซอย|ซ\\.)"
+
+/** Takes one of `names` out of the text: the prefixed one, else the last. */
+const remove = (text: string, names: string[], prefix: string) => {
+  const prefixed = new RegExp(`${prefix}\\s*(?:${names.join("|")})`)
+  if (prefixed.test(text)) {
+    return text.replace(prefixed, " ")
+  }
+  for (const name of names) {
+    const at = text.lastIndexOf(name)
+    if (at >= 0) {
+      return `${text.slice(0, at)} ${text.slice(at + name.length)}`
+    }
+  }
+  return text
+}
+
+const withoutDistrict = (text: string, address: ThaiAddress) =>
+  remove(
+    remove(text, [address.province], PROVINCE_PREFIX),
+    districtForms(address.district),
+    DISTRICT_PREFIX,
+  )
+
+/** Takes the matched names out of the street line. */
+const without = (text: string, address: ThaiAddress) =>
+  remove(
+    withoutDistrict(text, address),
+    [address.subdistrict],
+    SUBDISTRICT_PREFIX,
+  )
+
 /** How strongly the text names this entry; a prefixed name counts double. */
 const scoreOf = (text: string, address: ThaiAddress) => {
-  const found = (names: string[], prefix: string) => {
-    if (names.some((name) => new RegExp(`${prefix}\\s*${name}`).test(text))) {
+  const found = (names: string[], prefix: string, within = text) => {
+    if (names.some((name) => new RegExp(`${prefix}\\s*${name}`).test(within))) {
       return 3
     }
     // Longer names are less likely to be there by chance.
-    const name = names.find((candidate) => text.includes(candidate))
+    const name = names.find((candidate) => within.includes(candidate))
     return name ? 1 + name.length / 100 : 0
   }
-  const subdistrict = found([address.subdistrict], SUBDISTRICT_PREFIX)
   const district = found(districtForms(address.district), DISTRICT_PREFIX)
   const province = found([address.province], PROVINCE_PREFIX)
+  // One word cannot name two places: the subdistrict is looked for in what
+  // the district and province leave, and a road of that name does not count.
+  const prefixed = new RegExp(
+    `${SUBDISTRICT_PREFIX}\\s*${address.subdistrict}`,
+  ).test(text)
+  const subdistrict = prefixed
+    ? 3
+    : found(
+        [address.subdistrict],
+        SUBDISTRICT_PREFIX,
+        withoutDistrict(text, address).replace(
+          new RegExp(`${ROAD_PREFIX}\\s*${address.subdistrict}`, "g"),
+          " ",
+        ),
+      )
   const named = [subdistrict, district, province].filter(Boolean).length
-  return { named, score: subdistrict + district + province }
+  // Written once, `บางรัก` is still the likeliest subdistrict of บางรัก.
+  const sameName =
+    !subdistrict && district && address.subdistrict === address.district
+      ? 0.01
+      : 0
+  return { named, score: subdistrict + district + province + sameName }
 }
 
 const bestMatch = (text: string, zip: string | undefined) => {
@@ -86,29 +138,6 @@ const bestMatch = (text: string, zip: string | undefined) => {
     }
   }
   return best
-}
-
-/** Takes the matched names (last occurrence first) out of the street line. */
-const without = (text: string, address: ThaiAddress) => {
-  let rest = text
-  const remove = (names: string[], prefix: string) => {
-    const prefixed = new RegExp(`${prefix}\\s*(?:${names.join("|")})`)
-    if (prefixed.test(rest)) {
-      rest = rest.replace(prefixed, " ")
-      return
-    }
-    for (const name of names) {
-      const at = rest.lastIndexOf(name)
-      if (at >= 0) {
-        rest = `${rest.slice(0, at)} ${rest.slice(at + name.length)}`
-        return
-      }
-    }
-  }
-  remove([address.province], PROVINCE_PREFIX)
-  remove(districtForms(address.district), DISTRICT_PREFIX)
-  remove([address.subdistrict], SUBDISTRICT_PREFIX)
-  return rest
 }
 
 const tidy = (text: string) =>

@@ -53,3 +53,18 @@ describe("thaiAddressService", () => {
     )
   })
 })
+
+describe("thaiAddressService.parse, names that repeat", () => {
+  test.each([
+    ["1 ถนนสีลม สีลม บางรัก กรุงเทพ 10500", "สีลม"],
+    ["1 ถนนสีลม สุริยวงศ์ บางรัก กรุงเทพ 10500", "สุริยวงศ์"],
+    ["1 ถนนสีลม บางรัก กรุงเทพ 10500", "บางรัก"],
+    ["1 แขวงบางรัก เขตบางรัก กรุงเทพ 10500", "บางรัก"],
+  ])("%s is in %s", (text, subdistrict) => {
+    expect(thaiAddressService.parse(text)).toMatchObject({
+      subdistrict,
+      district: "บางรัก",
+      zip: "10500",
+    })
+  })
+})
