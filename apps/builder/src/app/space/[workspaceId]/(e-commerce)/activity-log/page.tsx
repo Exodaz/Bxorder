@@ -32,8 +32,9 @@ export default async function ActivityLogPage(props: {
   const { page, perPage, ...filter } = parsed.success
     ? parsed.data
     : listActivityLogsRequest.parse({})
+  const where = await activityLogFilterOf(workspaceId, filter)
   const { data, total, pageCount } = await activityLogService.list({
-    ...(await activityLogFilterOf(workspaceId, filter)),
+    ...where,
     page,
     perPage,
   })
@@ -44,6 +45,7 @@ export default async function ActivityLogPage(props: {
       filter={filter}
       page={page}
       pageCount={pageCount}
+      timeZone={where.timeZone}
       total={total}
       workspaceId={workspaceId}
     />

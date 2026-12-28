@@ -228,6 +228,26 @@ class OrderBillService {
         addressConfirmedAt: new Date(),
       },
     })
+    await activityLogService.record({
+      workspaceId: ref.workspaceId,
+      category: "order",
+      action: "orderDetailsChanged",
+      actor: { type: "customer" },
+      order: bill.order,
+      changes: {
+        customerName: { after: name },
+        customerPhone: { after: phone },
+        shippingAddress: {
+          after: [
+            line1,
+            input.subdistrict,
+            input.district,
+            input.province,
+            input.zip,
+          ].join(" "),
+        },
+      },
+    })
     return true
   }
 

@@ -74,3 +74,14 @@ describe("activityChanges", () => {
     expect(activityChanges({ name: "a" }, { name: "a" })).toBeNull()
   })
 })
+
+describe("activityLogService.recordMessage", () => {
+  test("keeps no link, which may open a bill", async () => {
+    await activityLogService.recordMessage(
+      { id: "9", number: 10_001, workspaceId: "1" },
+      { text: "Your bill: https://shop.test/b/secret thanks" },
+    )
+
+    expect(written()).toMatchObject({ message: "Your bill: [link] thanks" })
+  })
+})

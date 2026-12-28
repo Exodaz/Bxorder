@@ -7,6 +7,7 @@ import {
   eq,
   gte,
   lt,
+  or,
   type SQL,
   sql,
 } from "../../client"
@@ -31,12 +32,21 @@ export type ActivityLogFilter = {
   to?: Date
 }
 
+/** The errors tab holds whatever failed, in any category. */
+const categoryCondition = (category: ActivityCategory | undefined) => {
+  if (!category) {
+    return
+  }
+  const own = eq(activityLogModel.category, category)
+  return category === "error"
+    ? or(own, eq(activityLogModel.success, false))
+    : own
+}
+
 const conditionsOf = (filter: ActivityLogFilter): SQL | undefined =>
   and(
     eq(activityLogModel.workspaceId, filter.workspaceId),
-    filter.category
-      ? eq(activityLogModel.category, filter.category)
-      : undefined,
+    categoryCondition(filter.category),
     filter.actorType
       ? eq(activityLogModel.actorType, filter.actorType)
       : undefined,

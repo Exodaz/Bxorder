@@ -1,5 +1,8 @@
 import { activityLogService } from "@chatbotx.io/business"
+import { hasWorkspacePermission } from "@chatbotx.io/business/workspace-member/permissions"
+import { permissionRequiredException } from "@/lib/auth/permission-required-exception"
 import { possibleErrorsOnListingResource } from "@/lib/orpc/orpc-error-helper"
+import type { MemberScopeContext } from "@/lib/public-api/member-scope"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
 import { activityLogFilterOf } from "../lib/filter"
 import {
@@ -10,6 +13,19 @@ import {
 } from "../schema/public"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
+
+/**
+ * The log holds every customer's details: a workspace token (its owner's) or a
+ * super admin only. A member's own token has `member`.
+ */
+const assertMayRead = async (context: MemberScopeContext) => {
+  if (
+    context.member &&
+    !hasWorkspacePermission(context.member.permissions, "superAdmin")
+  ) {
+    throw await permissionRequiredException()
+  }
+}
 
 export const activityLogPublicRouter = {
   list: workspaceTokenAuthAPI
@@ -25,6 +41,7 @@ export const activityLogPublicRouter = {
     .output(listActivityLogsResponse)
     .errors(possibleErrorsOnListingResource)
     .handler(async ({ context, input }) => {
+      await assertMayRead(context)
       const { page, perPage, ...filter } = input
       return await activityLogService.list({
         ...(await activityLogFilterOf(context.workspace.id, filter)),
@@ -45,10 +62,10 @@ export const activityLogPublicRouter = {
     .input(activityLogFilterRequest)
     .output(exportActivityLogsResponse)
     .errors(possibleErrorsOnListingResource)
-    .handler(
-      async ({ context, input }) =>
-        await activityLogService.exportCsv(
-          await activityLogFilterOf(context.workspace.id, input),
-        ),
-    ),
+    .handler(async ({ context, input }) => {
+      await assertMayRead(context)
+      return await activityLogService.exportCsv(
+        await activityLogFilterOf(context.workspace.id, input),
+      )
+    }),
 }

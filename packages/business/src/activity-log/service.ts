@@ -31,6 +31,7 @@ export type ActivityEntry = {
 const MAX_MESSAGE_LENGTH = 500
 const MAX_EXPORT_ROWS = 10_000
 
+const LINK = /https?:\/\/\S+/g
 const TOKEN_SOURCE = /^(api-token|account-token)/
 
 const currentActor = (): NonNullable<ActivityEntry["actor"]> => {
@@ -105,7 +106,8 @@ class ActivityLogService {
       action: "messageSent",
       order,
       success: !message.failed,
-      message: message.text,
+      // A link may carry a bill's secret token.
+      message: message.text.replace(LINK, "[link]"),
     })
   }
 

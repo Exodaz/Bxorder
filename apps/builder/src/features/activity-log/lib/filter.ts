@@ -12,5 +12,6 @@ export const activityLogFilterOf = async (
     ...filter,
     ...dayRange(from ?? null, to ?? null, workspace.timezone),
     workspaceId,
+    timeZone: workspace.timezone,
   }
 }

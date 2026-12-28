@@ -90,7 +90,9 @@ export function OrderBoard({
   store,
   contact,
   extraDiscount,
+  canViewActivityLog,
 }: {
+  canViewActivityLog: boolean
   workspaceId: string
   order: OrderDetailResource
   store: StoreCurrencyFormat
@@ -136,6 +138,7 @@ export function OrderBoard({
   return (
     <div className="space-y-3">
       <OrderHeader
+        canViewActivityLog={canViewActivityLog}
         contact={contact}
         order={order}
         store={store}

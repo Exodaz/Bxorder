@@ -57,6 +57,7 @@ export async function ActivityLogView({
   total,
   page,
   pageCount,
+  timeZone,
 }: {
   workspaceId: string
   filter: ActivityLogFilterRequest
@@ -64,6 +65,7 @@ export async function ActivityLogView({
   total: number
   page: number
   pageCount: number
+  timeZone: string
 }) {
   const t = await getTranslations("activityLog")
   const format = await getFormatter()
@@ -176,6 +178,7 @@ export async function ActivityLogView({
                 {format.dateTime(entry.createdAt, {
                   dateStyle: "short",
                   timeStyle: "medium",
+                  timeZone,
                 })}
               </TableCell>
               <TableCell className="align-top">

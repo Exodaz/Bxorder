@@ -9,7 +9,11 @@ import { sumMoney } from "@chatbotx.io/utils/money"
 import { notFound } from "next/navigation"
 import { OrderDetail } from "@/features/orders/components/order-detail"
 import { OrderBoard } from "@/features/orders/components/page/order-board"
-import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
+import { hasWorkspacePermission } from "@/lib/auth/permission-routes"
+import {
+  assertCurrentUserCanAccessChatbot,
+  getCurrentUserAndTargetWorkspace,
+} from "@/lib/auth/utils"
 
 const ORDER_ID_PATTERN = /^\d+$/
 
@@ -55,6 +59,11 @@ export default async function OrderDetailPage({
 
   return (
     <OrderBoard
+      canViewActivityLog={hasWorkspacePermission(
+        (await getCurrentUserAndTargetWorkspace(workspaceId))
+          ?.targetWorkspaceMember.permissions ?? {},
+        "superAdmin",
+      )}
       contact={order.contact ?? null}
       extraDiscount={Math.max(
         sumMoney([order.couponDiscount, -codeAmount], order.currency),

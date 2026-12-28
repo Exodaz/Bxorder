@@ -8,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   notExists,
   or,
   sql,
@@ -304,6 +305,8 @@ export const stockroomRepository = {
       .where(
         and(
           eq(orderModel.workspaceId, input.workspaceId),
+          // Sent and then cancelled: the units are back.
+          ne(orderModel.status, "cancelled"),
           inArray(orderStatusHistoryModel.toStatus, ["shipped", "concluded"]),
           input.since
             ? gte(orderStatusHistoryModel.createdAt, input.since)

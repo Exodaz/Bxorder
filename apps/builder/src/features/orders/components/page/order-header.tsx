@@ -65,7 +65,9 @@ export function OrderHeader({
   order,
   store,
   contact,
+  canViewActivityLog,
 }: {
+  canViewActivityLog: boolean
   workspaceId: string
   order: OrderDetailResource
   store: StoreCurrencyFormat
@@ -294,12 +296,14 @@ export function OrderHeader({
               </li>
             ))}
           </ul>
-          <Link
-            className="text-sm underline"
-            href={`/space/${workspaceId}/activity-log?orderNumber=${order.number}`}
-          >
-            {t("activityLog.title")}
-          </Link>
+          {canViewActivityLog ? (
+            <Link
+              className="text-sm underline"
+              href={`/space/${workspaceId}/activity-log?orderNumber=${order.number}`}
+            >
+              {t("activityLog.title")}
+            </Link>
+          ) : null}
         </DialogContent>
       </Dialog>
       {dialog === "delete" ? (

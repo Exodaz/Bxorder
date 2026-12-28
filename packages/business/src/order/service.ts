@@ -62,6 +62,7 @@ import { activityChanges, activityLogService } from "../activity-log/service"
 import { factRetentionCutoff } from "../ads-attribution/constants"
 import { enqueueOrderRecount } from "../ads-attribution/recount-enqueue"
 import { adsConversionService } from "../ads-conversion/service"
+import { readAuditActor } from "../audit/actor"
 import { BaseService } from "../base.service"
 import { conversationService } from "../conversation/service"
 import { toCsvCell } from "../csv"
@@ -149,8 +150,14 @@ export type OrderActor = {
 }
 
 /** An order's actor as the activity log names it; a member via the API is told apart by the request. */
-const activityActorOf = (actor: OrderActor) =>
-  actor.type === "contact" ? { type: "customer" as const } : undefined
+const activityActorOf = (actor: OrderActor) => {
+  if (actor.type === "contact") {
+    return { type: "customer" as const }
+  }
+  return actor.userId && !readAuditActor()?.userId
+    ? { type: "user" as const, userId: actor.userId }
+    : undefined
+}
 
 const activityLineOf = (line: {
   name?: string | null

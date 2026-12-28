@@ -131,14 +131,18 @@ const recordProduct = (
   action: "productCreated" | "productDeleted",
   workspaceId: string,
   product: { id: string; name?: string | null },
+  tx?: DatabaseClient,
 ) =>
-  activityLogService.record({
-    workspaceId,
-    category: "stock",
-    action,
-    productId: product.id,
-    subject: product.name ?? null,
-  })
+  activityLogService.record(
+    {
+      workspaceId,
+      category: "stock",
+      action,
+      productId: product.id,
+      subject: product.name ?? null,
+    },
+    tx,
+  )
 
 const recordStockAdjusted = (input: {
   workspaceId: string
@@ -447,7 +451,7 @@ class ProductService extends BaseService {
       tx,
     )
     const product = await this.insert(data, tx)
-    await recordProduct("productCreated", data.workspaceId, product)
+    await recordProduct("productCreated", data.workspaceId, product, props.tx)
     return product
   }
 
@@ -590,7 +594,7 @@ class ProductService extends BaseService {
     }
     if (props.tx) {
       await run(props.tx)
-      await activityLogService.record(logged)
+      await activityLogService.record(logged, props.tx)
       return
     }
     // The product and the categories/addons the patch points at are locked
