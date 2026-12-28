@@ -259,5 +259,7 @@ test("the scan actually reached the source tree", () => {
   // reasons and too-large reasons by enum value.
   // 290: orders key their labels by payment method and fulfilment stage, and
   // the bank account form by field.
-  expect(dynamicKeys).toBeLessThan(290)
+  // 300: the order page keys its labels by stage, history status, payment
+  // method and address field.
+  expect(dynamicKeys).toBeLessThan(300)
 })

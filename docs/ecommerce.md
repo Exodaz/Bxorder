@@ -805,3 +805,10 @@ add-ons in the web shop.
 - `orders.list` and `orders.export` filter by day range (`from`/`to`), `channel`, `paymentMethod`, `courierCode`, `labelPrinted` and `ids`. The page turns calendar days into instants in the workspace's time zone (`features/orders/lib/day-range.ts`).
 - `orderBulkService` (`orders.bulkStatus`, `orders.bulkNotify`) runs the single-order service calls one order at a time; up to 100 orders, each with its own result.
 - `orders.bulkLabels` merges the parcels' A6 labels into one PDF. Printing sets `IshipShipment.labelPrintedAt`.
+
+## Order page
+
+- The page of a ChatbotX order is three columns: items, payment and shipping (`features/orders/components/page/`). A mirrored store's order keeps the read-only view.
+- **Editing items** (`orderService.updateItems`, `orders.updateItems`): only while pending or accepted, unpaid and with no booked parcel. In one transaction the discount code is given back and redeemed again, the stock returned and retaken, and open payment pages closed last (`expireOpenPayments`, which refuses rather than refunds). The customer is not messaged and nothing is posted to Stockroom.
+- **Address:** `confirmAddress` on `orders.updateDetails` marks a complete Thai address as confirmed (`line2` subdistrict, `city` district, `state` province). The page sends only the fields that changed.
+- **Bill link:** `orders.billLink` returns the public bill page without messaging the customer; `orders.sendBill` messages them.

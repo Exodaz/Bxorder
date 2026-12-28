@@ -545,6 +545,24 @@ export const updateOrderDetailsPublicRequest = orderIdRequest.extend({
     .max(2000)
     .nullish()
     .describe("Note shown on the order; `null` clears it."),
+  confirmAddress: z
+    .boolean()
+    .optional()
+    .describe(
+      "Vouch for the address: with a name, phone, street and a valid Thai subdistrict (`line2`), district (`city`), province (`state`) and zip it counts as confirmed, so a paid order is ready to pack; an incomplete one stops counting.",
+    ),
+})
+
+export const updateOrderItemsPublicRequest = orderIdRequest.extend({
+  items: createOrderPublicRequest.shape.items,
+  shippingTotal: createOrderPublicRequest.shape.shippingTotal,
+  discountAmount: createOrderPublicRequest.shape.discountAmount,
+  discountCode: z
+    .string()
+    .trim()
+    .max(64)
+    .nullish()
+    .describe("Left out, the order's code stays; `null` removes it."),
 })
 
 /** `orders.quote`: the terms `orders.create` prices an order with, and nothing else. */

@@ -79,6 +79,7 @@ import { messageService } from "../message/service"
 import { maxEventAgeMs } from "../meta-conversions/timing"
 import {
   assertDeletableWithPayments,
+  expireOpenPayments,
   settlePaymentsForCancel,
 } from "../order-payment/settle"
 import { paymentMethodUnavailableException } from "../payment-provider/errors"
@@ -87,6 +88,7 @@ import {
   stockroomService,
 } from "../stockroom/service"
 import { storePaymentAccountService } from "../store-payment-account/service"
+import { thaiAddressService } from "../thai-address/service"
 import { workspaceService } from "../workspace/service"
 import {
   ALL_ORDERS,
@@ -118,6 +120,7 @@ import {
   orderDiscountTooLargeException,
   orderEmptyException,
   orderInvalidStatusTransitionException,
+  orderItemsLockedException,
   orderingUnavailableException,
   orderManualFieldsNotAllowedException,
   orderNotConfirmedException,
@@ -694,6 +697,26 @@ const hasTypedInTerms = (input: PlaceOrderInput) =>
   Boolean(input.markPaid) ||
   input.paymentAccountId != null ||
   input.paymentMethod === "bankTransfer"
+
+/** A name, a phone and a Thai address whose four place fields agree. */
+const isCompleteThaiDelivery = (input: {
+  name: string | null | undefined
+  phone: string | null | undefined
+  address: OrderShippingAddress | null | undefined
+}) => {
+  const { name, phone, address } = input
+  return Boolean(
+    name?.trim() &&
+      phone?.trim() &&
+      address?.line1?.trim() &&
+      thaiAddressService.isValid({
+        subdistrict: address.line2 ?? "",
+        district: address.city ?? "",
+        province: address.state ?? "",
+        zip: address.zip ?? "",
+      }),
+  )
+}
 
 class OrderService extends BaseService {
   /**
@@ -1781,9 +1804,20 @@ class OrderService extends BaseService {
     customerPhone?: string | null
     shippingAddress?: OrderShippingAddress | null
     note?: string | null
+    /**
+     * The member vouches for the address: a complete one is kept as
+     * confirmed and the order is for delivery; an incomplete one is not.
+     */
+    confirmAddress?: boolean
     scope?: OrderAccessScope
   }) {
-    const { workspaceId, orderId, scope = ALL_ORDERS, ...details } = input
+    const {
+      workspaceId,
+      orderId,
+      scope = ALL_ORDERS,
+      confirmAddress,
+      ...details
+    } = input
     const current = await findOrderInScope({ workspaceId, orderId, scope })
     if (isExternalStoreSource(current.source)) {
       throw externalStoreManagedException(current.source)
@@ -1794,7 +1828,17 @@ class OrderService extends BaseService {
     const values: OrderUpdateValues = Object.fromEntries(
       Object.entries(details).filter(([, value]) => value !== undefined),
     )
-    if (
+    if (confirmAddress && current.shippingType !== "pickup") {
+      // A field sent as `null` is cleared, not left as it was.
+      const merged = { ...current, ...values }
+      const complete = isCompleteThaiDelivery({
+        name: merged.customerName,
+        phone: merged.customerPhone,
+        address: merged.shippingAddress,
+      })
+      values.addressConfirmedAt = complete ? new Date() : null
+      values.shippingType = "delivery"
+    } else if (
       values.shippingAddress !== undefined &&
       current.shippingType !== "delivery"
     ) {
@@ -1804,6 +1848,169 @@ class OrderService extends BaseService {
       await orderRepository.update({ workspaceId, orderId, values })
       await this.invalidateCacheTags(`orders:${workspaceId}`)
     }
+    return await this.getDetail({ workspaceId, orderId, scope })
+  }
+
+  /**
+   * Replaces the lines and agreed terms of an order nobody has paid yet: the
+   * old stock goes back and the new is taken, the discount code is priced and
+   * redeemed again, and open payment pages are closed, all or nothing.
+   * Nothing is announced to the customer or posted to the warehouse.
+   */
+  async updateItems(input: {
+    workspaceId: string
+    orderId: string
+    items: PlaceOrderItem[]
+    /** The delivery cost; left out, the order's own stays. */
+    shippingTotal?: number | null
+    /** Typed in off the goods, on top of the discount code. */
+    discountAmount?: number | null
+    /** Left out, the order's code stays; `null` removes it. */
+    discountCode?: string | null
+    actor: OrderActor
+    scope?: OrderAccessScope
+  }) {
+    const { workspaceId, orderId, scope = ALL_ORDERS } = input
+    await findOrderInScope({ workspaceId, orderId, scope })
+    const items = mergeItems(input.items)
+    if (items.length === 0) {
+      throw orderEmptyException()
+    }
+    await db.transaction(async (tx) => {
+      const current = await orderRepository.findForUpdate(
+        { workspaceId, orderId },
+        tx,
+      )
+      if (!current) {
+        throw notFoundException("Order does not exist.")
+      }
+      if (isExternalStoreSource(current.source)) {
+        throw externalStoreManagedException(current.source)
+      }
+      if (
+        current.paymentStatus !== "unpaid" ||
+        !(current.status === "pending" || current.status === "accepted")
+      ) {
+        throw orderItemsLockedException()
+      }
+      await assertNoBookedParcel({ workspaceId, orderId }, tx)
+
+      const before = await orderRepository.listItems(
+        { workspaceId, orderId },
+        tx,
+      )
+      // The code before the products, as when placing an order: given back
+      // first, so the pricing below can redeem it again.
+      const redemption = await discountCodeService.release(
+        { workspaceId, orderId },
+        tx,
+      )
+      // What a member typed in on top of the code.
+      const typedBefore = Math.max(
+        sumMoney(
+          [current.couponDiscount, -(redemption?.amount ?? 0)],
+          current.currency,
+        ),
+        0,
+      )
+      const { products, lines, totals, discount } = await this.priceDraft({
+        workspaceId,
+        items,
+        shippingType: current.shippingType,
+        contactId: current.contactId,
+        discountCode:
+          input.discountCode === undefined
+            ? current.discountCode
+            : input.discountCode,
+        autoApplyDiscount: false,
+        shippingTotal: input.shippingTotal ?? current.shippingTotal,
+        discountAmount:
+          input.discountAmount === undefined
+            ? typedBefore
+            : input.discountAmount,
+        tx,
+      })
+      // Old and new products locked together, in the one order every stock
+      // move locks them.
+      await productRepository.lockForStock(
+        {
+          workspaceId,
+          productIds: [
+            ...new Set([
+              ...before.flatMap((item) => item.productId ?? []),
+              ...items.map((item) => item.productId),
+            ]),
+          ],
+        },
+        tx,
+      )
+      await this.returnStock({ workspaceId, orderId, tx })
+      await orderRepository.deleteItems({ workspaceId, orderId }, tx)
+      const taken = allocateStockTaken(
+        lines,
+        await this.takeStock({ workspaceId, lines, products, tx }),
+      )
+      await orderRepository.update(
+        {
+          workspaceId,
+          orderId,
+          values: {
+            ...totals,
+            discountCodeId: discount?.discountCode.id ?? null,
+            discountCode: discount?.discountCode.code ?? null,
+            // What was packed is not what is ordered any more.
+            packedAt: null,
+          },
+        },
+        tx,
+      )
+      if (discount) {
+        await discountCodeService.redeem(
+          {
+            workspaceId,
+            orderId,
+            contactId: current.contactId,
+            applied: discount,
+          },
+          tx,
+        )
+      }
+      await orderRepository.insertItems(
+        {
+          workspaceId,
+          orderId,
+          items: lines.map(
+            (
+              {
+                gross: _gross,
+                stockProductId: _stock,
+                stockVariantId: _variantStock,
+                ...line
+              },
+              index,
+            ) => ({ ...line, stockTaken: taken[index] ?? 0 }),
+          ),
+        },
+        tx,
+      )
+      await orderRepository.insertHistory(
+        {
+          orderId,
+          workspaceId,
+          fromStatus: current.status,
+          toStatus: current.status,
+          actorType: input.actor.type,
+          actorUserId: input.actor.userId ?? null,
+          note: `Items changed: total ${current.total} → ${totals.total} ${current.currency}`,
+        },
+        tx,
+      )
+      // Last, so nothing above can fail after a page was closed: it was
+      // opened for the old total and must not take money any more.
+      await expireOpenPayments(current, tx)
+    })
+    await enqueueOrderRecount({ workspaceId, orderId })
+    await this.invalidateCacheTags(`orders:${workspaceId}`)
     return await this.getDetail({ workspaceId, orderId, scope })
   }
 

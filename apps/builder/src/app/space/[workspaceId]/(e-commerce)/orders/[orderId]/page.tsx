@@ -1,7 +1,14 @@
-import { ecommerceSettingsService, orderService } from "@chatbotx.io/business"
+import {
+  discountCodeService,
+  ecommerceSettingsService,
+  orderService,
+} from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
+import { isExternalStoreSource } from "@chatbotx.io/database/partials"
+import { sumMoney } from "@chatbotx.io/utils/money"
 import { notFound } from "next/navigation"
 import { OrderDetail } from "@/features/orders/components/order-detail"
+import { OrderBoard } from "@/features/orders/components/page/order-board"
 import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
 
 const ORDER_ID_PATTERN = /^\d+$/
@@ -30,14 +37,31 @@ export default async function OrderDetailPage({
     notFound()
   }
 
+  const store = {
+    currency: settings.payments.currency,
+    currencySymbol: settings.payments.currencySymbol,
+    currencyPosition: settings.payments.currencyPosition,
+  }
+
+  // A mirrored order is read here and changed on its own store.
+  if (isExternalStoreSource(order.source)) {
+    return <OrderDetail order={order} store={store} workspaceId={workspaceId} />
+  }
+
+  const codeAmount = await discountCodeService.redeemedAmount({
+    workspaceId,
+    orderId: order.id,
+  })
+
   return (
-    <OrderDetail
+    <OrderBoard
+      contact={order.contact ?? null}
+      extraDiscount={Math.max(
+        sumMoney([order.couponDiscount, -codeAmount], order.currency),
+        0,
+      )}
       order={order}
-      store={{
-        currency: settings.payments.currency,
-        currencySymbol: settings.payments.currencySymbol,
-        currencyPosition: settings.payments.currencyPosition,
-      }}
+      store={store}
       workspaceId={workspaceId}
     />
   )

@@ -147,6 +147,27 @@ class OrderBillService {
     return { url }
   }
 
+  /**
+   * The bill's address, for a member to open. The first call makes the link;
+   * nothing is sent to the customer and `billSentAt` stays as it was.
+   */
+  async getLink(input: { workspaceId: string; orderId: string }) {
+    const order = await orderRepository.find(input)
+    if (!order) {
+      throw notFoundException("Order does not exist.")
+    }
+    const token = order.billToken ?? newBillToken()
+    if (!order.billToken) {
+      await orderRepository.update({ ...input, values: { billToken: token } })
+    }
+    return {
+      url: joinAppUrl(
+        await resolveWorkspaceAppUrl({ workspaceId: order.workspaceId }),
+        billPath(token),
+      ),
+    }
+  }
+
   /** The Stripe or PayPal page of the bill behind `token`; null when unknown. */
   async checkoutUrl(token: string) {
     const bill = await this.findByToken(token)

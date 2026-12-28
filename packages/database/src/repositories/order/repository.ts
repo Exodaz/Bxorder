@@ -269,6 +269,7 @@ export const orderRepository = {
           with: { actorUser: { columns: { id: true, name: true } } },
         },
         payments: { orderBy: { createdAt: "desc", id: "desc" } },
+        contact: { columns: { fullName: true, avatar: true } },
       },
     })
   },

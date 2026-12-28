@@ -23,12 +23,15 @@ export function DeleteOrderDialog({
   orderNumber,
   open,
   onOpenChange: setOpen,
+  onDeleted,
 }: {
   workspaceId: string
   orderId: string
   orderNumber: number
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Where to go when the page shown is the order's own. */
+  onDeleted?: () => void
 }) {
   const t = useTranslations("orders")
   const router = useRouter()
@@ -38,7 +41,11 @@ export function DeleteOrderDialog({
       onSuccess: () => {
         toast.success(t("deleted"))
         setOpen(false)
-        router.refresh()
+        if (onDeleted) {
+          onDeleted()
+        } else {
+          router.refresh()
+        }
       },
       onError: toastActionError(t("deleteError")),
     },

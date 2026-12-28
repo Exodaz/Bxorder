@@ -46,9 +46,6 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 /** The order page as the spec draws it: customer, order, lines, actions. */
 export function OrderDetail({ workspaceId, order, store }: OrderDetailProps) {
   const t = useTranslations("orders")
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  useBlankPrintTitle()
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -79,20 +76,31 @@ export function OrderDetail({ workspaceId, order, store }: OrderDetailProps) {
       />
       <MarkOrderPaidButton order={order} workspaceId={workspaceId} />
 
-      {/* Printed on its own, outside the app shell: only the order details. */}
-      {mounted
-        ? createPortal(
-            <div
-              className="hidden space-y-4 p-6 text-4xl print:block"
-              data-print-root=""
-            >
-              <OrderSummary order={order} printing store={store} />
-            </div>,
-            document.body,
-          )
-        : null}
+      <OrderPrintCopy order={order} store={store} />
     </div>
   )
+}
+
+/** Printed on its own, outside the app shell: only the order details. */
+export function OrderPrintCopy({
+  order,
+  store,
+}: Pick<OrderDetailProps, "order" | "store">) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  useBlankPrintTitle()
+
+  return mounted
+    ? createPortal(
+        <div
+          className="hidden space-y-4 p-6 text-4xl print:block"
+          data-print-root=""
+        >
+          <OrderSummary order={order} printing store={store} />
+        </div>,
+        document.body,
+      )
+    : null
 }
 
 /**
@@ -335,7 +343,7 @@ const paymentDashboardUrl = (
 }
 
 /** Each attempt to pay the order online, with its transaction. */
-function OrderPayments({
+export function OrderPayments({
   payments,
 }: {
   payments: OrderDetailResource["payments"]

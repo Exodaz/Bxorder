@@ -385,6 +385,23 @@ export const discountCodeRepository = {
   },
 
   /** Removes an order's use of a code; returns it so the count goes back. */
+  async findRedemptionByOrder(
+    input: { workspaceId: string; orderId: string },
+    tx: DatabaseClient = db,
+  ) {
+    const [row] = await tx
+      .select()
+      .from(discountCodeRedemptionModel)
+      .where(
+        and(
+          eq(discountCodeRedemptionModel.orderId, input.orderId),
+          eq(discountCodeRedemptionModel.workspaceId, input.workspaceId),
+        ),
+      )
+      .limit(1)
+    return row
+  },
+
   async deleteRedemptionByOrder(
     input: { workspaceId: string; orderId: string },
     tx: DatabaseClient,

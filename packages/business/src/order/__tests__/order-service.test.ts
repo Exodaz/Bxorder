@@ -39,6 +39,10 @@ const mocks = vi.hoisted(() => ({
   settleForCancel: vi.fn(),
   assertDeletable: vi.fn(),
   enqueueRecount: vi.fn(),
+  expireOpen: vi.fn(),
+  deleteItems: vi.fn(),
+  updateOrder: vi.fn(),
+  listShipments: vi.fn(),
 }))
 
 vi.mock("../../ads-attribution/recount-enqueue", () => ({
@@ -46,6 +50,7 @@ vi.mock("../../ads-attribution/recount-enqueue", () => ({
 }))
 
 vi.mock("../../order-payment/settle", () => ({
+  expireOpenPayments: (...args: unknown[]) => mocks.expireOpen(...args),
   settlePaymentsForCancel: (...args: unknown[]) =>
     mocks.settleForCancel(...args),
   assertDeletableWithPayments: (...args: unknown[]) =>
@@ -82,7 +87,9 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     find: (...args: unknown[]) => mocks.findSettings(...args),
   },
   orderPaymentSlipRepository: { list: async () => [] },
-  ishipRepository: { listShipments: async () => [] },
+  ishipRepository: {
+    listShipments: (...args: unknown[]) => mocks.listShipments(...args),
+  },
   orderRepository: {
     insert: (...args: unknown[]) => mocks.insertOrder(...args),
     insertItems: (...args: unknown[]) => mocks.insertItems(...args),
@@ -94,6 +101,8 @@ vi.mock("@chatbotx.io/database/repositories", () => ({
     markPaid: (...args: unknown[]) => mocks.markPaid(...args),
     listItems: (...args: unknown[]) => mocks.listItems(...args),
     delete: (...args: unknown[]) => mocks.deleteOrder(...args),
+    deleteItems: (...args: unknown[]) => mocks.deleteItems(...args),
+    update: (...args: unknown[]) => mocks.updateOrder(...args),
   },
   productRepository: {
     findForOrder: (...args: unknown[]) => mocks.findForOrder(...args),
@@ -252,6 +261,8 @@ const placeInput = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.settleForCancel.mockResolvedValue({ refunded: false })
+  mocks.expireOpen.mockResolvedValue(undefined)
+  mocks.listShipments.mockResolvedValue([])
   mocks.assertDeletable.mockResolvedValue(undefined)
   mocks.transaction.mockImplementation(
     async (callback: (client: typeof tx) => unknown) => await callback(tx),
@@ -2091,5 +2102,193 @@ describe("orderService — ad attribution recount", () => {
     ).rejects.toBeDefined()
 
     expect(mocks.enqueueRecount).not.toHaveBeenCalled()
+  })
+})
+
+describe("orderService.updateItems", () => {
+  const unpaid = {
+    id: "o1",
+    workspaceId: "ws1",
+    number: 7,
+    source: "api",
+    status: "pending",
+    paymentStatus: "unpaid",
+    paymentMethod: "bankTransfer",
+    currency: "USD",
+    shippingType: "delivery",
+    shippingTotal: 5,
+    couponDiscount: 7,
+    discountCode: "SAVE",
+    contactId: "c1",
+    total: 28,
+  }
+  const edit = (overrides: Record<string, unknown> = {}) =>
+    orderService.updateItems({
+      workspaceId: "ws1",
+      orderId: "o1",
+      items: [{ productId: "p1", quantity: 2 }],
+      actor: { type: "apiToken" },
+      ...overrides,
+    })
+
+  beforeEach(() => {
+    mocks.findOrder.mockResolvedValue(unpaid)
+    mocks.listItems.mockResolvedValue([
+      { productId: "p1", variantId: null, sku: "SKU-1", stockTaken: 3 },
+    ])
+    mocks.lockForStock.mockResolvedValue([
+      {
+        id: "p1",
+        inventoryPolicy: "track",
+        inventoryQuantity: 10,
+        allowOutOfStockPurchase: false,
+      },
+    ])
+    mocks.takeInventory.mockImplementation(
+      async ({ quantity }: { quantity: number }) => quantity,
+    )
+    mocks.releaseDiscount.mockResolvedValue({ amount: 4 })
+    mocks.resolveDiscount.mockResolvedValue({
+      discountCode: { id: "d1", code: "SAVE", discountType: "fixedAmount" },
+      amount: 4,
+    })
+  })
+
+  test("swaps the stock and keeps the code, the typed discount and delivery", async () => {
+    await edit()
+
+    expect(mocks.restoreInventory).toHaveBeenCalledWith(
+      expect.objectContaining({ productId: "p1", quantity: 3 }),
+      tx,
+    )
+    expect(mocks.takeInventory).toHaveBeenCalledWith(
+      expect.objectContaining({ productId: "p1", quantity: 2 }),
+      tx,
+    )
+    // 20 of goods, 4 by the code and 3 typed in before, plus 5 delivery.
+    expect(mocks.updateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        values: expect.objectContaining({
+          discountCode: "SAVE",
+          couponDiscount: 7,
+          shippingTotal: 5,
+          total: 18,
+          packedAt: null,
+        }),
+      }),
+      tx,
+    )
+    expect(mocks.releaseDiscount.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.lockForStock.mock.invocationCallOrder[0] as number,
+    )
+    expect(mocks.redeemDiscount).toHaveBeenCalled()
+    expect(mocks.expireOpen).toHaveBeenCalledWith(unpaid, tx)
+  })
+
+  test("`null` removes the code and the typed discount", async () => {
+    mocks.resolveDiscount.mockResolvedValue(null)
+
+    await edit({ discountCode: null, discountAmount: null })
+
+    expect(mocks.updateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        values: expect.objectContaining({
+          discountCode: null,
+          couponDiscount: 0,
+          total: 25,
+        }),
+      }),
+      tx,
+    )
+  })
+
+  test("leaves payment pages open when the stock is not there", async () => {
+    mocks.lockForStock.mockResolvedValue([
+      {
+        id: "p1",
+        inventoryPolicy: "track",
+        inventoryQuantity: 1,
+        allowOutOfStockPurchase: false,
+      },
+    ])
+
+    await expect(edit()).rejects.toMatchObject({ code: "orderOutOfStock" })
+
+    expect(mocks.expireOpen).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ["paid", { paymentStatus: "paid" }, "orderNotEditable"],
+    ["shipped", { status: "shipped" }, "orderNotEditable"],
+    ["mirrored", { source: "shopify" }, "externalStoreManaged"],
+  ])("refuses a %s order", async (_name, overrides, code) => {
+    mocks.findOrder.mockResolvedValue({ ...unpaid, ...overrides })
+
+    await expect(edit()).rejects.toMatchObject({ code })
+
+    expect(mocks.deleteItems).not.toHaveBeenCalled()
+  })
+
+  test("refuses while a parcel is booked", async () => {
+    mocks.listShipments.mockResolvedValue([{ status: "created" }])
+
+    await expect(edit()).rejects.toMatchObject({
+      code: "orderFulfillmentRefused",
+    })
+  })
+})
+
+describe("orderService.updateCustomerDetails, confirming the address", () => {
+  const address = {
+    line1: "1 Main Road",
+    line2: "สีลม",
+    city: "บางรัก",
+    state: "กรุงเทพมหานคร",
+    zip: "10500",
+    country: "TH",
+  }
+  const order = {
+    id: "o1",
+    source: "api",
+    status: "pending",
+    shippingType: null,
+    customerName: "An",
+    customerPhone: "0812345678",
+    shippingAddress: address,
+  }
+  const save = (details: Record<string, unknown>) =>
+    orderService.updateCustomerDetails({
+      workspaceId: "ws1",
+      orderId: "o1",
+      confirmAddress: true,
+      ...details,
+    })
+  const saved = () => mocks.updateOrder.mock.calls[0]?.[0].values
+
+  test("a complete address is confirmed and the order is for delivery", async () => {
+    mocks.findOrder.mockResolvedValue(order)
+
+    await save({})
+
+    expect(saved()).toEqual({
+      addressConfirmedAt: expect.any(Date),
+      shippingType: "delivery",
+    })
+  })
+
+  test("a cleared name stops it counting as confirmed", async () => {
+    mocks.findOrder.mockResolvedValue(order)
+
+    await save({ customerName: null })
+
+    expect(saved().addressConfirmedAt).toBeNull()
+  })
+
+  test("a pickup order gets no address", async () => {
+    mocks.findOrder.mockResolvedValue({ ...order, shippingType: "pickup" })
+
+    await save({ shippingAddress: address })
+
+    expect(saved()).toEqual({ shippingAddress: null })
   })
 })

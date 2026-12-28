@@ -247,3 +247,43 @@ export const assertDeletableWithPayments = async (
     }
   }
 }
+
+/**
+ * Inside the transaction that changes `order`'s total (its row locked): every
+ * open payment page is closed. Money already arrived or arriving refuses the
+ * change; nothing is ever refunded here.
+ */
+export const expireOpenPayments = async (
+  order: OrderModel,
+  tx: DatabaseClient,
+): Promise<void> => {
+  if (!isOnlinePaymentMethod(order.paymentMethod)) {
+    return
+  }
+  const attempts = await orderPaymentRepository.listByOrder(
+    { workspaceId: order.workspaceId, orderId: order.id },
+    tx,
+  )
+  if (attempts.some((attempt) => attempt.status === "paid")) {
+    throw orderPaidOnlineException()
+  }
+  const open = attempts.filter((attempt) => attempt.status === "open")
+  if (open.length === 0) {
+    return
+  }
+  const gateway = await loadGatewayUnlessDisconnected(order, tx)
+  for (const attempt of open) {
+    if (gateway) {
+      const status = await callPaymentProvider(attempt.provider, () =>
+        gateway.expireCheckout(attempt.providerReference),
+      )
+      if (status.state === "paid") {
+        throw orderPaidOnlineException()
+      }
+      if (status.state === "processing") {
+        throw orderPaymentProcessingException()
+      }
+    }
+    await markExpired(attempt, tx)
+  }
+}

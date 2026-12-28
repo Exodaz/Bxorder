@@ -13,8 +13,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@chatbotx.io/ui/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@chatbotx.io/ui/components/ui/dropdown-menu"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
 import { Textarea } from "@chatbotx.io/ui/components/ui/textarea"
+import { cn } from "@chatbotx.io/ui/lib/utils"
+import { ChevronDownIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
@@ -45,6 +53,9 @@ type OrderStatusActionsProps = {
   awaitingPayment: boolean
   /** What cancelling refunds (formatted), when the order was paid online. */
   refundAmount: string | null
+  /** Set to offer the moves in one menu under this label, not as buttons. */
+  menuLabel?: string
+  menuClassName?: string
 }
 
 /**
@@ -57,6 +68,8 @@ export function OrderStatusActions({
   status,
   awaitingPayment,
   refundAmount,
+  menuLabel,
+  menuClassName,
 }: OrderStatusActionsProps) {
   const t = useTranslations("orders")
   const router = useRouter()
@@ -97,26 +110,57 @@ export function OrderStatusActions({
   }
 
   if (targets.length === 0) {
-    return null
+    return menuLabel ? (
+      <span className={cn("rounded-md px-3 py-1.5 text-sm", menuClassName)}>
+        {menuLabel}
+      </span>
+    ) : null
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 print:hidden">
-      {awaitingPayment ? (
-        <p className="w-full text-center text-muted-foreground text-sm">
-          {t("awaitingPaymentHint")}
-        </p>
-      ) : null}
-      {targets.map((next) => (
-        <Button
-          disabled={isPending}
-          key={next}
-          onClick={() => setTarget(next)}
-          variant={next === "cancelled" ? "destructive" : "outline"}
-        >
-          {t(`transitions.${next}`)}
-        </Button>
-      ))}
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-3 print:hidden",
+        !menuLabel && "justify-center",
+      )}
+    >
+      {menuLabel ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button className={menuClassName} disabled={isPending} size="sm">
+                {menuLabel}
+                <ChevronDownIcon />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="start" className="min-w-48">
+            {targets.map((next) => (
+              <DropdownMenuItem key={next} onClick={() => setTarget(next)}>
+                {t(`transitions.${next}`)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <>
+          {awaitingPayment ? (
+            <p className="w-full text-center text-muted-foreground text-sm">
+              {t("awaitingPaymentHint")}
+            </p>
+          ) : null}
+          {targets.map((next) => (
+            <Button
+              disabled={isPending}
+              key={next}
+              onClick={() => setTarget(next)}
+              variant={next === "cancelled" ? "destructive" : "outline"}
+            >
+              {t(`transitions.${next}`)}
+            </Button>
+          ))}
+        </>
+      )}
 
       <Dialog
         onOpenChange={(open) => {

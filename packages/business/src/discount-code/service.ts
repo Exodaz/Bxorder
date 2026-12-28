@@ -626,6 +626,13 @@ class DiscountCodeService extends BaseService {
     if (redemption) {
       await discountCodeRepository.decrementUsed(redemption.discountCodeId, tx)
     }
+    return redemption
+  }
+
+  /** What the order's discount code took off; 0 without one. */
+  async redeemedAmount(input: { workspaceId: string; orderId: string }) {
+    const redemption = await discountCodeRepository.findRedemptionByOrder(input)
+    return redemption?.amount ?? 0
   }
 
   /** What `code` takes off the order, or why it cannot be used. */

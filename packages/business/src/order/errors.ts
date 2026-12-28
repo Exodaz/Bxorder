@@ -165,3 +165,10 @@ export const orderNotEditableException = () =>
     "orderNotEditable",
     409,
   )
+
+export const orderItemsLockedException = () =>
+  new ChatbotXException(
+    "Items can only change while the order is unpaid and not yet sent.",
+    "orderNotEditable",
+    409,
+  )

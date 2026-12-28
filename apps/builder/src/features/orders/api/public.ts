@@ -40,6 +40,7 @@ import {
   updateOrderDetailsPublicRequest,
 } from "../schema/public"
 import { orderBulkPublicProcedures } from "./bulk"
+import { orderEditPublicProcedures } from "./edit"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
 
@@ -50,6 +51,7 @@ const STATUS_FLOW_DESCRIPTION =
 
 export const ordersPublicRouter = {
   ...orderBulkPublicProcedures,
+  ...orderEditPublicProcedures,
   list: workspaceTokenAuthAPI
     .route({
       method: "GET",
