@@ -9,6 +9,7 @@ import { logger } from "../logger"
 import { messageService } from "../message/service"
 import type { OrderAccessScope } from "./access"
 import { billStrings } from "./bill-strings"
+import { lineOrderCards } from "./card"
 import { type OrderActor, orderService } from "./service"
 
 type FulfillmentInput = {
@@ -34,6 +35,14 @@ const trackingMessage = (currency: string, tracking: OrderTracking) =>
   ]
     .filter(Boolean)
     .join("\n")
+
+const cardInput = async (
+  order: Parameters<typeof lineOrderCards>[0],
+  text: string,
+) => {
+  const contentAttributes = await lineOrderCards(order, ["status"])
+  return contentAttributes ? { text, contentAttributes } : { text }
+}
 
 /** Packing and sending a parcel, on top of the order's status flow. */
 class OrderFulfillmentService {
@@ -239,6 +248,7 @@ class OrderFulfillmentService {
       workspaceId: string
       id: string
       number: number
+      channel?: string | null
     },
     text: string,
   ): Promise<boolean> {
@@ -259,7 +269,7 @@ class OrderFulfillmentService {
       await messageService.createOutgoing({
         conversation,
         contactInbox,
-        input: { text },
+        input: await cardInput(order, text),
         sendFrom: "api",
       })
       await activityLogService.recordMessage(order, { text })

@@ -14,6 +14,7 @@ export {
   updateOrderAdSignals,
 } from "./ad-signals"
 export * from "./bill"
+export { billPath } from "./bill-link"
 export * from "./bill-strings"
 export * from "./bulk"
 export * from "./errors"

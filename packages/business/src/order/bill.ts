@@ -1,39 +1,15 @@
 import { orderRepository } from "@chatbotx.io/database/repositories"
 import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
-import { joinAppUrl } from "@chatbotx.io/utils/web-url"
 import { activityLogService } from "../activity-log/service"
 import { conversationService } from "../conversation/service"
 import { ecommerceSettingsService } from "../ecommerce-settings/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { messageService } from "../message/service"
 import { orderPaymentService } from "../order-payment/service"
-import { resolveWorkspaceAppUrl } from "../platform/settings"
 import { type ThaiAddress, thaiAddressService } from "../thai-address/service"
+import { BILL_TOKEN_PATTERN, billUrlOf, newBillToken } from "./bill-link"
 import { type BillStrings, billStrings } from "./bill-strings"
-
-// Short enough to read in a chat, about 71 bits so it cannot be guessed. Links
-// sent before this were 48 hex characters and keep working.
-const BILL_TOKEN_LENGTH = 12
-const BILL_TOKEN_ALPHABET =
-  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-/** Bytes from here up would favour the first characters, so they are redrawn. */
-const BILL_TOKEN_BYTE_LIMIT = 256 - (256 % BILL_TOKEN_ALPHABET.length)
-const BILL_TOKEN_PATTERN = /^(?:[0-9A-Za-z]{12}|[0-9a-f]{48})$/
-
-export const billPath = (token: string) => `/bill/${token}`
-
-/** Web Crypto, not `node:crypto`: the builder's router reaches this file. */
-const newBillToken = () => {
-  let token = ""
-  while (token.length < BILL_TOKEN_LENGTH) {
-    for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
-      if (byte < BILL_TOKEN_BYTE_LIMIT && token.length < BILL_TOKEN_LENGTH) {
-        token += BILL_TOKEN_ALPHABET[byte % BILL_TOKEN_ALPHABET.length]
-      }
-    }
-  }
-  return token
-}
+import { lineOrderCards } from "./card"
 
 const THAI_PHONE = /^0\d{8,9}$/
 const NON_DIGIT = /\D/g
@@ -86,6 +62,18 @@ export const buildBillText = (input: {
   ].join("\n")
 }
 
+const billCards = async (
+  order: Parameters<typeof lineOrderCards>[0],
+  url: string,
+) => {
+  const contentAttributes = await lineOrderCards(
+    order,
+    ["order", "transfer"],
+    url,
+  )
+  return contentAttributes ? { contentAttributes } : {}
+}
+
 class OrderBillService {
   /**
    * Sends the customer their bill in the conversation the order belongs to,
@@ -115,10 +103,7 @@ class OrderBillService {
       )
     }
     const token = order.billToken ?? newBillToken()
-    const url = joinAppUrl(
-      await resolveWorkspaceAppUrl({ workspaceId: order.workspaceId }),
-      billPath(token),
-    )
+    const url = await billUrlOf(order.workspaceId, token)
     // The link must work the moment the customer gets it.
     await orderRepository.update({
       ...input,
@@ -137,6 +122,7 @@ class OrderBillService {
           account: order.paymentAccount,
           url,
         }),
+        ...(await billCards(order, url)),
       },
       // As from the Inbox: a bill the channel refuses stays there with its error.
       sendFrom: "inbox",
@@ -163,12 +149,7 @@ class OrderBillService {
     if (!order.billToken) {
       await orderRepository.update({ ...input, values: { billToken: token } })
     }
-    return {
-      url: joinAppUrl(
-        await resolveWorkspaceAppUrl({ workspaceId: order.workspaceId }),
-        billPath(token),
-      ),
-    }
+    return { url: await billUrlOf(input.workspaceId, token) }
   }
 
   /** The Stripe or PayPal page of the bill behind `token`; null when unknown. */

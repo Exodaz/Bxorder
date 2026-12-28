@@ -8,6 +8,7 @@ import { toChannelErrorUnlessAuth } from "../../../lib/error-mapper"
 import { logger } from "../../../lib/logger"
 import type { LineAuthValue } from "../../../schema"
 import { dispatchLineMessages, type LineMessage } from "./dispatch"
+import { orderCardMessage } from "./order-card"
 import {
   attachmentMessages,
   convertFlowStepGif,
@@ -64,6 +65,10 @@ export function convertFlowStep(
   }
 }
 
+/** LINE read the request and refused its content, so nothing was delivered. */
+const isRejectedPayload = (error: unknown) =>
+  (error as { httpStatusCode?: number } | null)?.httpStatusCode === 400
+
 /**
  * No send checkpoint: the worker's `sendFlowStep` records a failed step and
  * completes its job instead of retrying it, so nothing would ever resume one.
@@ -92,13 +97,31 @@ export const sendMessage: MessageHandlers<LineAuthValue>["sendMessage"] =
       messages.push(...(message.attachments ?? []).flatMap(attachmentMessages))
     }
 
-    try {
-      return await dispatchLineMessages(
+    const send = (body: LineMessage[]) =>
+      dispatchLineMessages(
         ctx,
         contact.sourceId,
-        withQuickReplies(messages, toQuickReplyActions(quickReplies ?? [])),
+        withQuickReplies(body, toQuickReplyActions(quickReplies ?? [])),
         message.id,
       )
+    // An order message goes as cards; its text stays on the message.
+    const card = orderCardMessage(message.contentAttributes, message.text ?? "")
+
+    try {
+      if (card) {
+        try {
+          return await send([card, ...messages.slice(1)])
+        } catch (error) {
+          if (!isRejectedPayload(error)) {
+            throw error
+          }
+          logger.warn(
+            { err: error },
+            "LINE refused an order card; sending text",
+          )
+        }
+      }
+      return await send(messages)
     } catch (error) {
       logger.error({ err: error }, "LINE message send failed")
       throw toChannelErrorUnlessAuth(error)

@@ -110,6 +110,7 @@ import {
   maskOrderForScope,
   type OrderAccessScope,
 } from "./access"
+import { lineOrderCards } from "./card"
 import {
   conversionEventsOf,
   mirroredPlacementEvents,
@@ -2522,6 +2523,7 @@ class OrderService extends BaseService {
             },
             { language },
           ),
+          await lineOrderCards(order, ["status"]),
         )
       }
     } catch (err) {
@@ -2704,7 +2706,7 @@ class OrderService extends BaseService {
     const receipt =
       order.source === "manual" && order.channel === "messenger"
         ? { orderReceipt: buildOrderReceipt(detail, { language }) }
-        : null
+        : await lineOrderCards(order, ["order", "transfer"])
     await this.messageCustomer(
       order,
       buildOrderConfirmationText(detail, context),

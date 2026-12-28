@@ -52,6 +52,12 @@ const th = {
   confirmAddress: "ยืนยันที่อยู่",
   addressConfirmed: "ยืนยันที่อยู่แล้ว",
   addressFailed: "บันทึกที่อยู่ไม่สำเร็จ กรุณาตรวจเบอร์โทร และเลือกตำบลจากรายการ",
+  viewBill: "ดูบิล",
+  copyAccount: "คัดลอกเลขบัญชี",
+  copyAmount: "คัดลอกยอดเงิน",
+  copyTracking: "คัดลอกเลขพัสดุ",
+  track: "ติดตามพัสดุ",
+  stepOrdered: "รับคำสั่งซื้อ",
 }
 
 const en: typeof th = {
@@ -104,6 +110,12 @@ const en: typeof th = {
   addressConfirmed: "Address confirmed",
   addressFailed:
     "The address was not saved: check the phone and pick the subdistrict from the list",
+  viewBill: "View bill",
+  copyAccount: "Copy account number",
+  copyAmount: "Copy amount",
+  copyTracking: "Copy tracking number",
+  track: "Track parcel",
+  stepOrdered: "Order received",
 }
 
 export type BillStrings = typeof th

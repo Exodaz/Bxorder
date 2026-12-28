@@ -97,6 +97,7 @@
     "./transport-error": "./src/transport-error.ts",
     "./money": "./src/money.ts",
     "./no-avatar-sentinel": "./src/no-avatar-sentinel.ts",
+    "./order-card": "./src/order-card.ts",
     "./normalize-for-match": "./src/normalize-for-match.ts",
     "./placeholder-email": "./src/placeholder-email.ts",
     "./postgres-timestamp": "./src/postgres-timestamp.ts",

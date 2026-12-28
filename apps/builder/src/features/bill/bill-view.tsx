@@ -78,24 +78,22 @@ export function BillView({
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 text-sm">
-      <header className="space-y-1 text-center">
-        <p className="text-muted-foreground">
-          {settings.shipping.storeAddress}
-        </p>
+      <header className="space-y-1 rounded-xl bg-[#14284B] p-4 text-center text-white">
+        <p className="text-[#B9C6DD]">{settings.shipping.storeAddress}</p>
         <h1 className="font-bold text-xl">
           {t.bill} #{order.number}
         </h1>
-        <p className="text-muted-foreground">
+        <p className="text-[#B9C6DD]">
           {order.createdAt.toLocaleDateString(
             order.currency === "THB" ? "th-TH" : "en-GB",
             { dateStyle: "long", timeZone: "Asia/Bangkok" },
           )}
         </p>
-        <span className="inline-block rounded-full bg-muted px-3 py-1 font-medium">
+        <span className="inline-block rounded-full bg-white px-3 py-1 font-medium text-[#14284B]">
           {cancelled ? t.cancelled : paidLabel}
         </span>
         {deadline && !(paid || cancelled) ? (
-          <p className="text-destructive">
+          <p className="text-amber-300">
             {t.payBefore}{" "}
             {deadline.toLocaleString(
               order.currency === "THB" ? "th-TH" : "en-GB",
