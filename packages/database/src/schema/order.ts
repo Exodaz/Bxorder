@@ -85,7 +85,7 @@ export const orderModel = pgTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
-    /** 1, 2, 3… per workspace, from `EcommerceOrderCounter`. */
+    /** The bill number: 10001, 10002… per workspace, from `EcommerceOrderCounter`. */
     number: bigint({ mode: "number" }).notNull(),
     contactId: bigintAsString().references(() => contactModel.id, {
       onDelete: "set null",

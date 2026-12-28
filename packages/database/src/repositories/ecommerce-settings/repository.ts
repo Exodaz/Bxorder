@@ -27,6 +27,9 @@ export type EcommerceSettingsValues = Omit<
   "id" | "workspaceId" | "createdAt" | "updatedAt"
 >
 
+/** An order's number is also its bill number; a workspace's first is this. */
+const FIRST_ORDER_NUMBER = 10_001
+
 export const ecommerceSettingsRepository = {
   async find(workspaceId: string, tx: DatabaseClient = db) {
     return await tx.query.ecommerceSettingsModel.findFirst({
@@ -227,11 +230,12 @@ export const ecommerceSettingsRepository = {
   async nextOrderNumber(workspaceId: string, tx: DatabaseClient) {
     const [row] = await tx
       .insert(ecommerceOrderCounterModel)
-      .values({ workspaceId, lastNumber: 1 })
+      .values({ workspaceId, lastNumber: FIRST_ORDER_NUMBER })
       .onConflictDoUpdate({
         target: ecommerceOrderCounterModel.workspaceId,
         set: {
-          lastNumber: sql`${ecommerceOrderCounterModel.lastNumber} + 1`,
+          // A counter that started lower jumps to the first bill number.
+          lastNumber: sql`greatest(${ecommerceOrderCounterModel.lastNumber} + 1, ${FIRST_ORDER_NUMBER})`,
         },
       })
       .returning({ lastNumber: ecommerceOrderCounterModel.lastNumber })

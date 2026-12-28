@@ -120,7 +120,7 @@ failure rolls back everything, including the number.
   orders sharing products cannot deadlock. A tracked product without enough
   stock refuses the order (`orderOutOfStock`) unless it allows out-of-stock
   purchase. Stock never goes below zero.
-- **Order number.** `INSERT … ON CONFLICT DO UPDATE SET lastNumber = lastNumber + 1 RETURNING`
+- **Order number** (also the bill number, from 10001 per workspace). `INSERT … ON CONFLICT DO UPDATE SET lastNumber = greatest(lastNumber + 1, 10001) RETURNING`
   on `EcommerceOrderCounter`, inside the order transaction. The row lock
   serializes numbering per workspace only; `Order_workspaceId_number_key` is
   the backstop.
@@ -786,7 +786,7 @@ add-ons in the web shop.
 - A bank transfer can be marked paid while the order is still `pending`; cash on delivery still needs the order confirmed first.
 - Payment slips (`OrderPaymentSlip`, `orderSlipService`, `orders.*Slip*`) come from the bill page or from **Use as slip** on a picture in the chat. Files sit under the bucket's `private/` prefix and are only served to members. The slip's QR text is stored to flag the same slip sent for another order; nothing is verified with a bank, and a member still marks the order paid. An order with a slip is not auto-cancelled by the stockroom reservation window.
 - The bill page takes the delivery address: the customer pastes name, phone and address, `thaiAddressService.parse` (also `thaiAddresses.parse` / `.search`) splits it, and they check and confirm it (`orderBillService.confirmAddress`, `Order.addressConfirmedAt`). Stored as `line1`, `line2` = ตำบล, `city` = อำเภอ, `state` = จังหวัด. Data: `thai-address-database` (ISC).
-- Fulfillment: `orderStageOf` derives where an order stands (no extra status). Paid with a confirmed address (or a confirmed cash order) is **Ready to pack** (`orders.list?readyToPack=true`). `orderFulfillmentService.markPacked` (`orders.markPacked`) sets `Order.packedAt`; `.ship` (`orders.setTracking`) stores the tracking number, marks it shipped and messages the customer once. Both accept a still pending order first. Tracking is typed in; iShip is not connected.
+- Fulfillment: `orderStageOf` derives where an order stands (no extra status). Paid with a confirmed address (or a confirmed cash order) is **Ready to pack** (`orders.list?readyToPack=true`). `orderFulfillmentService.markPacked` (`orders.markPacked`) sets `Order.packedAt`; `.ship` (`orders.setTracking`) stores the tracking number, marks it shipped and messages the customer once. Both accept a still pending order first. Tracking is typed in, or comes from a booked iShip parcel.
 - CF: a customer's chat message or comment starting `CF <code>` (`CF A1 x2`) is noted as a `CfDraft` (`orderCfService`, `cfDrafts.*`). Nothing is ordered, reserved or replied to; a member adds it to the Inbox order form and creates the order.
 - Not built yet: slip verification, Moneyspace, carrier (iShip) tracking.
 
