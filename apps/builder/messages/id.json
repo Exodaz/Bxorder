@@ -10065,7 +10065,8 @@
       "ratingComment": "Komentar pelanggan",
       "coupon": "Kupon ({code})",
       "paymentStatus": "Status pembayaran",
-      "payments": "Pembayaran online"
+      "payments": "Pembayaran online",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Belum diproses",

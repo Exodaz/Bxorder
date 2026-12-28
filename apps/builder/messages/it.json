@@ -10065,7 +10065,8 @@
       "ratingComment": "Commento del cliente",
       "coupon": "Coupon ({code})",
       "paymentStatus": "Stato del pagamento",
-      "payments": "Pagamenti online"
+      "payments": "Pagamenti online",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Non elaborato",

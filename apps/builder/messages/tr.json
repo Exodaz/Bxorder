@@ -10065,7 +10065,8 @@
       "ratingComment": "Müşteri yorumu",
       "coupon": "Kupon ({code})",
       "paymentStatus": "Ödeme durumu",
-      "payments": "Online ödemeler"
+      "payments": "Online ödemeler",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "İşlenmedi",

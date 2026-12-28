@@ -10420,7 +10420,8 @@
       "ratingComment": "Nhận xét của khách",
       "coupon": "Mã giảm giá ({code})",
       "paymentStatus": "Trạng thái thanh toán",
-      "payments": "Thanh toán online"
+      "payments": "Thanh toán online",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Chưa xử lý",

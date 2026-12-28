@@ -261,5 +261,7 @@ test("the scan actually reached the source tree", () => {
   // the bank account form by field.
   // 300: the order page keys its labels by stage, history status, payment
   // method and address field.
-  expect(dynamicKeys).toBeLessThan(300)
+  // 310: CF Live keys its labels by sale status, comment state, tab and
+  // merge decision.
+  expect(dynamicKeys).toBeLessThan(310)
 })

@@ -124,7 +124,7 @@ export const ContactInboxPanel = ({
   // A link from an order page asks for the order form of that conversation.
   const searchParams = useSearchParams()
   const orderForRef = useRef(
-    searchParams.get("panel") === "order"
+    searchParams?.get("panel") === "order"
       ? searchParams.get("conversationId")
       : null,
   )

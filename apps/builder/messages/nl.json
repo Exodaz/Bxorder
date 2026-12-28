@@ -10065,7 +10065,8 @@
       "ratingComment": "Opmerking van de klant",
       "coupon": "Kortingscode ({code})",
       "paymentStatus": "Betalingsstatus",
-      "payments": "Online betalingen"
+      "payments": "Online betalingen",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Niet verwerkt",

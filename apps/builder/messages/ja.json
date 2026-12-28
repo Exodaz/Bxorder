@@ -10065,7 +10065,8 @@
       "ratingComment": "お客様のコメント",
       "coupon": "クーポン（{code}）",
       "paymentStatus": "支払いステータス",
-      "payments": "オンライン決済"
+      "payments": "オンライン決済",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "未処理",

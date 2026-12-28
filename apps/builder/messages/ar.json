@@ -9669,7 +9669,8 @@
       "ratingComment": "تعليق العميل",
       "coupon": "القسيمة ({code})",
       "paymentStatus": "حالة الدفع",
-      "payments": "المدفوعات عبر الإنترنت"
+      "payments": "المدفوعات عبر الإنترنت",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "لم تتم المعالجة",

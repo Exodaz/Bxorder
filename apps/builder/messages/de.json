@@ -10065,7 +10065,8 @@
       "ratingComment": "Kundenkommentar",
       "coupon": "Gutschein ({code})",
       "paymentStatus": "Zahlungsstatus",
-      "payments": "Online-Zahlungen"
+      "payments": "Online-Zahlungen",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Nicht bearbeitet",

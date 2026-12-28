@@ -50,6 +50,8 @@ const ALLOWLIST: Record<string, string> = {
     "Product.vendorId is written by the product forms and the catalog imports; a vendor delete only nulls it, and an uninstall probes the product holder before it deletes a vendor",
   Order:
     "high-volume checkout insert; the FK insert takes KEY SHARE on the discount code row, which waits on the commit transaction's parent-row FOR UPDATE, and every holder is probed again under that lock",
+  LiveSaleItem:
+    "a member adds sale items by hand; same FK KEY SHARE vs parent-row FOR UPDATE protection as OrderItem, and the commit probe sees the holder",
   MetaCatalogItem:
     "catalog sync insert; same FK KEY SHARE vs parent-row FOR UPDATE protection as OrderItem, and the commit probe sees the holder",
 }

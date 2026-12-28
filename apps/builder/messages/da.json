@@ -10065,7 +10065,8 @@
       "ratingComment": "Kundens kommentar",
       "coupon": "Rabatkode ({code})",
       "paymentStatus": "Betalingsstatus",
-      "payments": "Onlinebetalinger"
+      "payments": "Onlinebetalinger",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Ikke behandlet",

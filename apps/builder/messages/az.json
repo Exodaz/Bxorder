@@ -11116,7 +11116,8 @@
       "ratingComment": "Müştəri rəyi",
       "coupon": "Kupon ({code})",
       "paymentStatus": "Ödəniş statusu",
-      "payments": "Onlayn ödənişlər"
+      "payments": "Onlayn ödənişlər",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Emal olunmayıb",

@@ -7736,7 +7736,8 @@
       "ratingComment": "顾客评论",
       "coupon": "优惠券（{code}）",
       "paymentStatus": "付款状态",
-      "payments": "在线付款"
+      "payments": "在线付款",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "未处理",

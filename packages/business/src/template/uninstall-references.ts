@@ -354,6 +354,14 @@ export const COLUMN_SLOTS: readonly ColumnSlot[] = [
     column: "productId",
     workspaceColumn: WS,
   },
+  // A product the installer put on sale in a live keeps its sale history.
+  {
+    parent: "product",
+    inboundKind: null,
+    table: "LiveSaleItem",
+    column: "productId",
+    workspaceColumn: WS,
+  },
   {
     parent: "product",
     inboundKind: null,

@@ -9487,7 +9487,8 @@
       "ratingComment": "Comentariul clientului",
       "coupon": "Cupon ({code})",
       "paymentStatus": "Starea plății",
-      "payments": "Plăți online"
+      "payments": "Plăți online",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Neprocesată",

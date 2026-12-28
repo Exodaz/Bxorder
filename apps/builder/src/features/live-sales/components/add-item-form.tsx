@@ -55,7 +55,7 @@ export function AddItemForm({
           currency={currency}
           onPick={(picked) => {
             setLine(picked)
-            setPrice(String(picked.price))
+            setPrice(picked.price ? String(picked.price) : "")
           }}
           storeMoney={money}
           workspaceId={workspaceId}

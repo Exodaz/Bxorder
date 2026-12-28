@@ -7444,7 +7444,8 @@
       "ratingComment": "תגובת הלקוח",
       "coupon": "קופון ({code})",
       "paymentStatus": "סטטוס תשלום",
-      "payments": "תשלומים מקוונים"
+      "payments": "תשלומים מקוונים",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "לא טופלה",

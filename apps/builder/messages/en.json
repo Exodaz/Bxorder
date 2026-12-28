@@ -11116,7 +11116,8 @@
       "ratingComment": "Customer comment",
       "coupon": "Coupon ({code})",
       "paymentStatus": "Payment status",
-      "payments": "Online payments"
+      "payments": "Online payments",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Not processed",

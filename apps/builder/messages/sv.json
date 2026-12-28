@@ -7736,7 +7736,8 @@
       "ratingComment": "Kundens kommentar",
       "coupon": "Rabattkod ({code})",
       "paymentStatus": "Betalningsstatus",
-      "payments": "Onlinebetalningar"
+      "payments": "Onlinebetalningar",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Ej behandlad",

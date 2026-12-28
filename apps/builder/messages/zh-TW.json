@@ -10111,7 +10111,8 @@
       "ratingComment": "顧客評論",
       "coupon": "優惠券（{code}）",
       "paymentStatus": "付款狀態",
-      "payments": "線上付款"
+      "payments": "線上付款",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "未處理",

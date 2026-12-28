@@ -10065,7 +10065,8 @@
       "ratingComment": "Asiakkaan kommentti",
       "coupon": "Kuponki ({code})",
       "paymentStatus": "Maksun tila",
-      "payments": "Verkkomaksut"
+      "payments": "Verkkomaksut",
+      "subdistrict": "Subdistrict"
     },
     "statuses": {
       "pending": "Käsittelemättä",
