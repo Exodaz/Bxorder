@@ -226,7 +226,8 @@ export function OrderBoard({
                 {t("fulfillment.markPacked")}
               </Button>
             ) : null}
-            {sendable && order.shippingType !== "pickup" ? (
+            {(sendable || stage === "shipped") &&
+            order.shippingType !== "pickup" ? (
               <Button
                 disabled={form.dirty || editing}
                 onClick={() => setEntering(true)}
