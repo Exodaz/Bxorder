@@ -1,5 +1,6 @@
 "use client"
 
+import { orderAdSources } from "@chatbotx.io/database/partials"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   DropdownMenu,
@@ -36,6 +37,7 @@ export const orderFilterParsers = {
   paymentMethod: parseAsArrayOf(parseAsString, ","),
   courierCode: parseAsArrayOf(parseAsString, ","),
   labelPrinted: parseAsBoolean,
+  adSource: parseAsArrayOf(parseAsString, ","),
 }
 
 const CHANNELS = [
@@ -214,6 +216,15 @@ export function OrdersFilters({
           label: t(INBOX_ICON_CONFIG[channel].defaultLabelKey),
         }))}
         selected={filters.channel ?? []}
+      />
+      <CheckFilter
+        label={t("orders.adSource.label")}
+        onChange={(adSource) => set({ adSource })}
+        options={orderAdSources.options.map((source) => ({
+          value: source,
+          label: t(`orders.adSource.options.${source}`),
+        }))}
+        selected={filters.adSource ?? []}
       />
     </>
   )

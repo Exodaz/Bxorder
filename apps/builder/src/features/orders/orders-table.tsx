@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@chatbotx.io/ui/components/ui/card"
+import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
 import { formatDate } from "@chatbotx.io/ui/lib/format"
 import { formatInTimeZone } from "date-fns-tz"
@@ -122,6 +123,43 @@ export function OrdersTable({
   const viewing =
     rowAction?.variant === "view" ? rowAction.row.original : undefined
 
+  const queues = (
+    <>
+      <Button
+        aria-pressed={slipToReview === true}
+        onClick={() => setSlipToReview(slipToReview ? null : true)}
+        size="sm"
+        type="button"
+        variant={slipToReview ? "default" : "outline"}
+      >
+        <ReceiptTextIcon />
+        {t("orderSlips.queue")}
+      </Button>
+      <Button
+        aria-pressed={readyToPack === true}
+        onClick={() => setReadyToPack(readyToPack ? null : true)}
+        size="sm"
+        type="button"
+        variant={readyToPack ? "default" : "outline"}
+      >
+        <PackageIcon />
+        {t("fulfillment.queue")}
+      </Button>
+    </>
+  )
+  const exportFilters: ExportOrdersRequest = {
+    keyword,
+    adSource: adSource as ExportOrdersRequest["adSource"],
+    readyToPack: readyToPack ?? undefined,
+    slipToReview: slipToReview ?? undefined,
+    ...dayRange(filters.from, filters.to, timeZone),
+    channel: filters.channel ?? undefined,
+    paymentMethod:
+      filters.paymentMethod as ExportOrdersRequest["paymentMethod"],
+    courierCode: filters.courierCode ?? undefined,
+    labelPrinted: filters.labelPrinted ?? undefined,
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -130,57 +168,38 @@ export function OrdersTable({
       </CardHeader>
       <CardContent>
         <DataTable table={table}>
-          <DataTableToolbar table={table}>
-            <Button
-              aria-pressed={slipToReview === true}
-              onClick={() => setSlipToReview(slipToReview ? null : true)}
-              size="sm"
-              type="button"
-              variant={slipToReview ? "default" : "outline"}
-            >
-              <ReceiptTextIcon />
-              {t("orderSlips.queue")}
-            </Button>
-            <Button
-              aria-pressed={readyToPack === true}
-              onClick={() => setReadyToPack(readyToPack ? null : true)}
-              size="sm"
-              type="button"
-              variant={readyToPack ? "default" : "outline"}
-            >
-              <PackageIcon />
-              {t("fulfillment.queue")}
-            </Button>
-            {externalStore ? (
+          {externalStore ? (
+            <DataTableToolbar table={table}>
+              {queues}
               <OrdersExportButton table={table} workspaceId={workspaceId} />
-            ) : (
-              <>
-                <OrdersFilters couriers={couriers} timeZone={timeZone} />
-                <OrdersBulkActions
-                  filters={{
-                    keyword,
-                    adSource: adSource as ExportOrdersRequest["adSource"],
-                    readyToPack: readyToPack ?? undefined,
-                    slipToReview: slipToReview ?? undefined,
-                    ...dayRange(filters.from, filters.to, timeZone),
-                    channel: filters.channel ?? undefined,
-                    paymentMethod:
-                      filters.paymentMethod as ExportOrdersRequest["paymentMethod"],
-                    courierCode: filters.courierCode ?? undefined,
-                    labelPrinted: filters.labelPrinted ?? undefined,
-                  }}
-                  table={table}
-                  workspaceId={workspaceId}
-                />
-              </>
-            )}
-            {externalStore ? (
               <OrderSyncButton
                 source={externalStore.source}
                 workspaceId={workspaceId}
               />
-            ) : null}
-          </DataTableToolbar>
+            </DataTableToolbar>
+          ) : (
+            // One row, as a board: what narrows the list, then what acts on it.
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Input
+                aria-label={t("orders.board.searchPlaceholder")}
+                className="h-8 w-64"
+                onChange={(event) =>
+                  table.getColumn("keyword")?.setFilterValue(event.target.value)
+                }
+                placeholder={t("orders.board.searchPlaceholder")}
+                value={
+                  (table.getColumn("keyword")?.getFilterValue() as string) ?? ""
+                }
+              />
+              <OrdersFilters couriers={couriers} timeZone={timeZone} />
+              {queues}
+              <OrdersBulkActions
+                filters={exportFilters}
+                table={table}
+                workspaceId={workspaceId}
+              />
+            </div>
+          )}
         </DataTable>
 
         {viewing && externalStore ? (

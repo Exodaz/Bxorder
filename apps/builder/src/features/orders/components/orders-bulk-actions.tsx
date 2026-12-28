@@ -127,7 +127,7 @@ export function OrdersBulkActions({
   }
 
   return (
-    <div className="ms-auto flex flex-wrap items-center gap-2">
+    <div className="ms-auto flex flex-wrap items-center gap-1.5">
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
