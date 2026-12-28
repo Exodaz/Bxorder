@@ -3,6 +3,11 @@ import {
   db,
   isUniqueViolationError,
 } from "@chatbotx.io/database/client"
+import type {
+  ActivityAction,
+  ActivityCategory,
+  ActivityChanges,
+} from "@chatbotx.io/database/partials"
 import {
   type EcommerceSettings,
   type ExternalStoreSource,
@@ -15,6 +20,7 @@ import {
   type OrderShippingAddress,
   type OrderSource,
   type OrderStatus,
+  orderPaymentCorrectionNotes,
   orderSources,
   PAYMENT_EXPIRED_CANCEL_REASON,
   PAYMENT_EXPIRY_MINUTES,
@@ -90,7 +96,10 @@ import {
   type StockroomOrderEventDraft,
   stockroomService,
 } from "../stockroom/service"
-import { storePaymentAccountService } from "../store-payment-account/service"
+import {
+  accountLabel,
+  storePaymentAccountService,
+} from "../store-payment-account/service"
 import { thaiAddressService } from "../thai-address/service"
 import { workspaceService } from "../workspace/service"
 import {
@@ -120,6 +129,7 @@ import {
   orderAwaitingPaymentException,
   orderBelowMinimumException,
   orderBelowVendorMinimumException,
+  orderCorrectionException,
   orderDiscountTooLargeException,
   orderEmptyException,
   orderInvalidStatusTransitionException,
@@ -147,6 +157,22 @@ import { buildZnsOrderAttributes } from "./zns-order-message"
 export type OrderActor = {
   type: OrderActorType
   userId?: string | null
+}
+
+type CorrectionInput = {
+  workspaceId: string
+  orderId: string
+  actor: OrderActor
+  scope?: OrderAccessScope
+}
+
+/** What a correction changed, for the order's history and the store's log. */
+type Correction = {
+  note: string | null
+  toStatus?: OrderStatus
+  category: ActivityCategory
+  action: ActivityAction
+  changes: ActivityChanges
 }
 
 /** An order's actor as the activity log names it; a member via the API is told apart by the request. */
@@ -1864,13 +1890,195 @@ class OrderService extends BaseService {
     await enqueueOrderRecount({ workspaceId, orderId })
     await this.invalidateCacheTags(`orders:${workspaceId}`)
     if (result.order.contactId) {
-      await this.announceOrderEvents(result.order, "orderPaid")
+      const { history } = await this.getDetail({ workspaceId, orderId, scope })
+      // Paid again after an undo: the order's triggers already heard of it.
+      if (
+        !history.some(
+          (entry) => entry.note === orderPaymentCorrectionNotes.undone,
+        )
+      ) {
+        await this.announceOrderEvents(result.order, "orderPaid")
+      }
     }
     const signals = await sendOrderSignals(result.order)
     return {
       order: await this.getDetail({ workspaceId, orderId, scope }),
       ...signals,
     }
+  }
+
+  /**
+   * Takes back a payment confirmed by mistake: the order is unpaid again, so
+   * it can be corrected. Only money a member recorded (cash, bank transfer);
+   * a completed or cancelled order is closed. Nobody is told.
+   */
+  async undoPayment(input: CorrectionInput) {
+    return await this.correct(input, async (current, tx) => {
+      if (!isManuallySettledPaymentMethod(current.paymentMethod)) {
+        throw orderPaymentNotManualException()
+      }
+      if (current.paymentStatus !== "paid") {
+        throw orderCorrectionException("This order has not been paid.")
+      }
+      await orderRepository.update(
+        {
+          workspaceId: input.workspaceId,
+          orderId: input.orderId,
+          values: { paymentStatus: "unpaid", paidAt: null },
+        },
+        tx,
+      )
+      return {
+        note: orderPaymentCorrectionNotes.undone,
+        category: "payment" as const,
+        action: "orderPaymentUndone" as const,
+        changes: { paymentStatus: { before: "paid", after: "unpaid" } },
+      }
+    })
+  }
+
+  /**
+   * Takes a shipped order back to accepted, for one marked sent by mistake.
+   * Stock stays taken and the tracking number stays on it; nobody is told.
+   * Refused while a booked iShip parcel is waiting for its courier.
+   */
+  async reopen(input: CorrectionInput) {
+    return await this.correct(input, async (current, tx) => {
+      if (current.status !== "shipped") {
+        throw orderInvalidStatusTransitionException(current.status, "accepted")
+      }
+      const ref = {
+        workspaceId: input.workspaceId,
+        orderId: input.orderId,
+      }
+      await assertNoBookedParcel(ref, tx)
+      await orderRepository.update(
+        { ...ref, values: { status: "accepted", shippedAt: null } },
+        tx,
+      )
+      return {
+        note: "Back to accepted",
+        toStatus: "accepted" as const,
+        category: "order" as const,
+        action: "orderStatusChanged" as const,
+        changes: { status: { before: "shipped", after: "accepted" } },
+      }
+    })
+  }
+
+  /**
+   * Switches an unpaid order between cash on delivery and bank transfer, or
+   * to another receiving account.
+   */
+  async setPaymentMethod(
+    input: CorrectionInput & {
+      paymentMethod: "cod" | "bankTransfer"
+      paymentAccountId?: string | null
+    },
+  ) {
+    return await this.correct(input, async (current, tx) => {
+      if (!isManuallySettledPaymentMethod(current.paymentMethod)) {
+        throw orderPaymentNotManualException()
+      }
+      if (current.paymentStatus !== "unpaid") {
+        throw orderCorrectionException("Undo the payment first.")
+      }
+      // The courier collects, or does not, as the parcel was booked.
+      await assertNoBookedParcel(
+        { workspaceId: input.workspaceId, orderId: input.orderId },
+        tx,
+      )
+      const paymentAccount =
+        input.paymentMethod === "bankTransfer"
+          ? await storePaymentAccountService.forOrder({
+              workspaceId: input.workspaceId,
+              id: input.paymentAccountId,
+              required: true,
+            })
+          : null
+      await orderRepository.update(
+        {
+          workspaceId: input.workspaceId,
+          orderId: input.orderId,
+          values: { paymentMethod: input.paymentMethod, paymentAccount },
+        },
+        tx,
+      )
+      return {
+        note: orderPaymentCorrectionNotes.methodChanged,
+        category: "payment" as const,
+        action: "paymentMethodChanged" as const,
+        changes: {
+          paymentMethod: {
+            before: current.paymentMethod,
+            after: input.paymentMethod,
+          },
+          bank: {
+            before: current.paymentAccount
+              ? accountLabel(current.paymentAccount)
+              : null,
+            after: paymentAccount ? accountLabel(paymentAccount) : null,
+          },
+        },
+      }
+    })
+  }
+
+  /**
+   * One correction of an open order, in a transaction on the locked row, with
+   * its history line and log entry.
+   */
+  private async correct(
+    input: CorrectionInput,
+    apply: (current: OrderModel, tx: DatabaseClient) => Promise<Correction>,
+  ) {
+    const { workspaceId, orderId, scope = ALL_ORDERS } = input
+    await findOrderInScope({ workspaceId, orderId, scope })
+    await db.transaction(async (tx) => {
+      const current = await orderRepository.findForUpdate(
+        { workspaceId, orderId },
+        tx,
+      )
+      if (!current) {
+        throw notFoundException("Order does not exist.")
+      }
+      if (isExternalStoreSource(current.source)) {
+        throw externalStoreManagedException(current.source)
+      }
+      if (current.status === "concluded" || current.status === "cancelled") {
+        throw orderNotEditableException()
+      }
+      const { note, toStatus, category, action, changes } = await apply(
+        current,
+        tx,
+      )
+      await orderRepository.insertHistory(
+        {
+          orderId,
+          workspaceId,
+          fromStatus: current.status,
+          toStatus: toStatus ?? current.status,
+          actorType: input.actor.type,
+          actorUserId: input.actor.userId ?? null,
+          note,
+        },
+        tx,
+      )
+      await activityLogService.record(
+        {
+          workspaceId,
+          category,
+          action,
+          actor: activityActorOf(input.actor),
+          order: current,
+          changes,
+        },
+        tx,
+      )
+    })
+    await enqueueOrderRecount({ workspaceId, orderId })
+    await this.invalidateCacheTags(`orders:${workspaceId}`)
+    return await this.getDetail({ workspaceId, orderId, scope })
   }
 
   /**
@@ -1886,6 +2094,8 @@ class OrderService extends BaseService {
     customerPhone?: string | null
     shippingAddress?: OrderShippingAddress | null
     note?: string | null
+    /** Switches between delivery and pickup in the store. */
+    shippingType?: "delivery" | "pickup"
     /**
      * The member vouches for the address: a complete one is kept as
      * confirmed and the order is for delivery; an incomplete one is not.
@@ -1910,7 +2120,11 @@ class OrderService extends BaseService {
     const values: OrderUpdateValues = Object.fromEntries(
       Object.entries(details).filter(([, value]) => value !== undefined),
     )
-    if (confirmAddress && current.shippingType !== "pickup") {
+    const shippingType = input.shippingType ?? current.shippingType
+    if (input.shippingType && input.shippingType !== current.shippingType) {
+      await assertNoBookedParcel({ workspaceId, orderId })
+    }
+    if (confirmAddress && shippingType !== "pickup") {
       // A field sent as `null` is cleared, not left as it was.
       const merged = { ...current, ...values }
       const complete = isCompleteThaiDelivery({
@@ -1931,13 +2145,13 @@ class OrderService extends BaseService {
         values.shippingType = "delivery"
       } else if (
         values.shippingAddress !== undefined &&
-        current.shippingType !== "delivery"
+        shippingType !== "delivery"
       ) {
         values.shippingAddress = null
       }
     } else if (
       values.shippingAddress !== undefined &&
-      current.shippingType !== "delivery"
+      shippingType !== "delivery"
     ) {
       values.shippingAddress = null
     }

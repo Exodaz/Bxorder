@@ -1762,7 +1762,7 @@ chatbotx orders export                                  # The same filters as li
 chatbotx orders get <id>                                # Lines, totals and status history
 chatbotx orders quote --items <json>                    # What create would charge now [--shippingType --shippingTotal --discountAmount --discountCode]; writes nothing
 chatbotx orders create --items <json>                   # From product ids [--paymentMethod cod|stripe|paypal|bankTransfer --markPaid --conversationId --shippingTotal --discountAmount --contact --customerName --customerPhone --shippingAddress --note]; a line may carry `unitPrice`
-chatbotx orders update <id>                             # Customer details only [--customerName --customerPhone --customerEmail --shippingAddress --note --confirmAddress true]
+chatbotx orders update <id>                             # Customer details only [--customerName --customerPhone --customerEmail --shippingAddress --note --shippingType delivery|pickup --confirmAddress true]
 chatbotx orders items update <id> --items <json>         # New whole list for an unpaid, unsent order [--shippingTotal --discountAmount --discountCode]; moves stock, messages nobody
 chatbotx orders bill-link list <id>                      # The public bill page's `url`; messages nobody
 chatbotx orders mark-paid <id>                          # Cash on delivery / bank transfer → paid; answers whether a Purchase went to Meta
@@ -1772,6 +1772,12 @@ chatbotx orders ship <id>                               # accepted → shipped [
 chatbotx orders conclude <id>                           # → completed; COD becomes paid [--message]
 chatbotx orders cancel <id>                             # [--message as the reason] puts stock back; refunds an online payment first
 chatbotx orders delete <id>                             # Puts stock back unless completed/cancelled; an open order paid online must be cancelled instead
+chatbotx orders undo-payment add <id>                   # Paid by mistake: unpaid again (cod/bankTransfer), nobody told
+chatbotx orders reopen add <id>                         # shipped → accepted; stock and tracking number stay, nobody told
+chatbotx orders payment-method update <id> --paymentMethod cod|bankTransfer  # Unpaid orders [--paymentAccountId]
+chatbotx orders tracking add <id> --trackingNumber <n>  # [--trackingCompany --trackingUrl --notify false]
+chatbotx orders tracking delete <id>                    # Takes a wrong number off
+chatbotx orders slip-upload add <id> --image <base64>   # A slip the store already has
 ```
 
 An order paid online (`--paymentMethod stripe|paypal`, needs `--contact`) waits

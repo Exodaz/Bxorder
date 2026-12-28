@@ -750,3 +750,13 @@ export type OrderAdSignals = z.infer<typeof orderAdSignalsSchema>
 
 /** Existing stores keep reporting to Meta, as before the switch existed. */
 export const ORDER_AD_SIGNALS_DEFAULTS: OrderAdSignals = { meta: true }
+
+/**
+ * History notes of a member correcting an order's payment. An order with one
+ * is in the store's hands: its payment is not announced twice, and the unpaid
+ * reservation sweep leaves it alone.
+ */
+export const orderPaymentCorrectionNotes = {
+  undone: "Payment undone",
+  methodChanged: "Payment method changed",
+} as const

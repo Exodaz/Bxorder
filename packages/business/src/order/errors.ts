@@ -147,6 +147,9 @@ export const orderPaymentNotManualException = () =>
     409,
   )
 
+export const orderCorrectionException = (detail: string) =>
+  new ChatbotXException(detail, "orderCorrectionRefused", 409)
+
 /** Money is taken for an order the store has confirmed: a pending order is confirmed first. */
 export const orderNotConfirmedException = () =>
   new ChatbotXException(

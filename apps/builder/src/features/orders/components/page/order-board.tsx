@@ -21,6 +21,7 @@ import { listOrderSlipsAction } from "@/features/order-slips/actions/order-slip.
 import { orderSlipsQueryKey } from "@/features/order-slips/query-key"
 import { EcommerceFooterActions } from "@/features/products/components/ecommerce-footer"
 import { toastActionError } from "@/lib/errors/safe-action-error-handler"
+import { reopenOrderAction } from "../../actions/correct-order.action"
 import { canMarkOrderPaid } from "../../lib/can-mark-paid"
 import type { StoreCurrencyFormat } from "../../lib/order-money"
 import type { OrderDetailResource } from "../../schema/public"
@@ -28,8 +29,10 @@ import { MarkOrderPaidButton } from "../mark-order-paid-button"
 import { OrderPrintCopy } from "../order-detail"
 import { OrderStatusActions } from "../order-status-actions"
 import { OrderTrackingDialog } from "../order-tracking-dialog"
+import { ConfirmButton } from "./confirm-button"
 import { OrderHeader } from "./order-header"
 import { OrderItemsColumn } from "./order-items-column"
+import type { ReceivingAccount } from "./order-payment-actions"
 import { OrderPaymentColumn } from "./order-payment-column"
 import { OrderShippingColumn } from "./order-shipping-column"
 import { useShippingForm } from "./use-shipping-form"
@@ -91,7 +94,9 @@ export function OrderBoard({
   contact,
   extraDiscount,
   canViewActivityLog,
+  accounts,
 }: {
+  accounts: ReceivingAccount[]
   canViewActivityLog: boolean
   workspaceId: string
   order: OrderDetailResource
@@ -133,6 +138,16 @@ export function OrderBoard({
     },
     onError: toastActionError(t("fulfillment.failed")),
   })
+  const reopen = useAction(
+    reopenOrderAction.bind(null, workspaceId, order.id),
+    {
+      onSuccess: () => {
+        toast.success(t("orders.statusUpdated"))
+        router.refresh()
+      },
+      onError: toastActionError(t("orders.statusUpdateError")),
+    },
+  )
   const sendable = stage === "readyToPack" || stage === "packed"
 
   return (
@@ -161,6 +176,8 @@ export function OrderBoard({
           </Column>
           <Column title={t("orders.page.payment")}>
             <OrderPaymentColumn
+              accounts={accounts}
+              booked={booked}
               order={order}
               slips={slips.data ?? []}
               store={store}
@@ -222,6 +239,17 @@ export function OrderBoard({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <MarkOrderPaidButton order={order} workspaceId={workspaceId} />
+            {order.status === "shipped" && !booked ? (
+              <ConfirmButton
+                description={t("orders.page.reopenHint")}
+                disabled={reopen.isPending}
+                onConfirm={() => reopen.execute()}
+                title={t("orders.page.reopen")}
+                variant="outline"
+              >
+                {t("orders.page.reopen")}
+              </ConfirmButton>
+            ) : null}
             {/* A new order nobody pays first: confirming it is the next step. */}
             {order.status === "pending" &&
             !editing &&
@@ -255,7 +283,9 @@ export function OrderBoard({
                 variant={stage === "packed" ? "default" : "outline"}
               >
                 <TruckIcon />
-                {t("orders.page.enterNumber")}
+                {stage === "shipped" && order.trackingNumber
+                  ? t("orders.page.editNumber")
+                  : t("orders.page.enterNumber")}
               </Button>
             ) : null}
           </div>
@@ -264,6 +294,10 @@ export function OrderBoard({
 
       {entering ? (
         <OrderTrackingDialog
+          current={{
+            company: order.trackingCompany,
+            number: order.trackingNumber,
+          }}
           onClose={() => setEntering(false)}
           orderId={order.id}
           orderNumber={order.number}

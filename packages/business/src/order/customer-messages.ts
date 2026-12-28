@@ -174,7 +174,7 @@ export const buildOrderConfirmationText = (
     `--- #${order.number} ---`,
     "",
     `${strings.name}: ${order.customerName ?? ""}`,
-    `${strings.email}: ${order.customerEmail ?? ""}`,
+    order.customerEmail ? `${strings.email}: ${order.customerEmail}` : null,
     `${strings.phone}: ${order.customerPhone ?? ""}`,
     "",
     `${strings.address}: ${formatAddress(order, context)}`,
@@ -204,7 +204,7 @@ export const buildOrderConfirmationText = (
         `${item.quantity} X ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
     ),
   ]
-  return lines.join("\n")
+  return lines.filter((line) => line !== null).join("\n")
 }
 
 /**

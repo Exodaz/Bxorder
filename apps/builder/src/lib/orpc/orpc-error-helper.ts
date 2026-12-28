@@ -2955,9 +2955,43 @@ export const possibleErrorsOnMarkingOrderPaid = {
 export const possibleErrorsOnUpdatingOrderDetails = {
   ...externalStoreManagedErrors,
   ...possibleErrorsOnMutatingResource,
+  orderFulfillmentRefused: {
+    message: "Cancel the order's iShip parcel first",
+    status: 422,
+  },
   orderNotEditable: {
     message: "A completed or cancelled order can no longer be changed",
     status: 409,
+  },
+} satisfies ErrorMap
+
+/** Undo payment, back to accepted, change of payment method. */
+export const possibleErrorsOnCorrectingOrder = {
+  ...externalStoreManagedErrors,
+  ...possibleErrorsOnMutatingResource,
+  orderCorrectionRefused: {
+    message: "The order's payment does not allow this change",
+    status: 409,
+  },
+  orderPaymentNotManual: {
+    message: "An order paid online keeps its payment",
+    status: 409,
+  },
+  orderNotEditable: {
+    message: "A completed or cancelled order can no longer be changed",
+    status: 409,
+  },
+  orderInvalidStatusTransition: {
+    message: "The order's current status does not allow this change",
+    status: 409,
+  },
+  orderFulfillmentRefused: {
+    message: "Cancel the order's iShip parcel first",
+    status: 422,
+  },
+  orderBankAccountRequired: {
+    message: "Add a bank account for transfers first",
+    status: 400,
   },
 } satisfies ErrorMap
 

@@ -75,6 +75,28 @@ export function OrderShippingColumn({
 
   return (
     <div className="space-y-3 text-sm">
+      {readOnly || hasBookedParcel ? null : (
+        <div className="grid grid-cols-2 gap-2">
+          {(["delivery", "pickup"] as const).map((type) => (
+            <Button
+              aria-pressed={pickup === (type === "pickup")}
+              // Unsaved address edits would be hidden under pickup.
+              disabled={form.saving || form.dirty}
+              key={type}
+              onClick={() => {
+                if (pickup !== (type === "pickup")) {
+                  form.switchShipping(type)
+                }
+              }}
+              size="sm"
+              type="button"
+              variant={pickup === (type === "pickup") ? "default" : "outline"}
+            >
+              {t(`shippingTypes.${type}`)}
+            </Button>
+          ))}
+        </div>
+      )}
       {pickup ? <p className="text-muted-foreground">{t("pickup")}</p> : null}
       {readOnly || pickup ? null : (
         <div className="flex gap-2">
@@ -98,6 +120,7 @@ export function OrderShippingColumn({
       )}
       {field("name", t("recipient"))}
       {field("phone", t("phone"))}
+      {field("email", t("email"))}
       {pickup ? null : (
         <>
           <Label className="grid gap-1 font-normal">

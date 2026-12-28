@@ -15,6 +15,7 @@ import {
 } from "@chatbotx.io/ui/components/ui/tabs"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { PlusIcon } from "lucide-react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CreateContactAppointmentDialog } from "@/features/appointment-management/components/inbox/create-contact-appointment-dialog"
@@ -120,6 +121,13 @@ export const ContactInboxPanel = ({
   })
   const [openAccordionItems, setOpenAccordionItems] = useState<string[]>([])
   const [panelTab, setPanelTab] = useState<PanelTab>("info")
+  // A link from an order page asks for the order form of that conversation.
+  const searchParams = useSearchParams()
+  const orderForRef = useRef(
+    searchParams.get("panel") === "order"
+      ? searchParams.get("conversationId")
+      : null,
+  )
 
   const threadControl = useThreadControl(activeConversation)
   const routingSectionKey = t("conversationRouting.panel.title")
@@ -131,12 +139,15 @@ export const ContactInboxPanel = ({
   // On conversation switch, collapse every module — but auto-open the routing
   // section when a partner is already handling the thread, so the agent sees
   // why the composer is locked without hunting for it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resets only on conversation switch; the current routing state is read via ref, not as a trigger
   useEffect(() => {
     setOpenAccordionItems(
       isPartnerHandlingRef.current ? [routingSectionKey] : [],
     )
-    setPanelTab("info")
+    setPanelTab(
+      orderForRef.current && orderForRef.current === activeConversationId
+        ? "createOrder"
+        : "info",
+    )
   }, [activeConversationId, routingSectionKey])
 
   // A handover that lands while the panel is open expands the section too,

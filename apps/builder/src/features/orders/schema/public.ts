@@ -545,6 +545,12 @@ export const updateOrderDetailsPublicRequest = orderIdRequest.extend({
     .max(2000)
     .nullish()
     .describe("Note shown on the order; `null` clears it."),
+  shippingType: z
+    .enum(["delivery", "pickup"])
+    .optional()
+    .describe(
+      "Switch between delivery and store pickup. Amounts do not change; edit the delivery cost with `orders.updateItems`.",
+    ),
   confirmAddress: z
     .boolean()
     .optional()
@@ -629,3 +635,14 @@ export const orderQuoteResponse = z.object({
     ),
 })
 export type OrderQuoteResponse = z.infer<typeof orderQuoteResponse>
+
+export const setOrderPaymentMethodRequest = orderIdRequest.extend({
+  paymentMethod: z
+    .enum(["cod", "bankTransfer"])
+    .describe("Cash on delivery, or a transfer to a bank account."),
+  paymentAccountId: zodBigintAsString()
+    .nullish()
+    .describe(
+      "Bank account id from `paymentAccounts.list`; left out, the default one.",
+    ),
+})

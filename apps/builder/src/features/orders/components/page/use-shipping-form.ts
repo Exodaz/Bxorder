@@ -20,6 +20,7 @@ export type ShippingValues = {
   province: string
   zip: string
   note: string
+  email: string
 }
 
 /** A Thai address as the order keeps it: line2, city and state. */
@@ -32,6 +33,7 @@ const valuesOf = (order: OrderDetailResource): ShippingValues => ({
   province: order.shippingAddress?.state ?? "",
   zip: order.shippingAddress?.zip ?? "",
   note: order.note ?? "",
+  email: order.customerEmail ?? "",
 })
 
 type Field = keyof ShippingValues
@@ -113,6 +115,7 @@ export function useShippingForm(
       ...(changed(["name"]) ? { customerName: text(values.name) } : {}),
       ...(changed(["phone"]) ? { customerPhone: text(values.phone) } : {}),
       ...(changed(["note"]) ? { note: text(values.note) } : {}),
+      ...(changed(["email"]) ? { customerEmail: text(values.email) } : {}),
       ...(addressChanged || (confirm && confirmable)
         ? {
             shippingAddress: {
@@ -129,7 +132,11 @@ export function useShippingForm(
     })
   }
 
+  const switchShipping = (shippingType: "delivery" | "pickup") =>
+    action.execute({ shippingType })
+
   return {
+    switchShipping,
     values,
     setValues,
     dirty,

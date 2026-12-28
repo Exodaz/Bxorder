@@ -8015,7 +8015,22 @@
       "trackingSaved": "Tracking {number}",
       "pickup": "The customer picks this order up",
       "failed": "Couldn't finish that",
-      "codeNotPreviewed": "The discount code could not be checked in this preview. It is checked when you save."
+      "codeNotPreviewed": "The discount code could not be checked in this preview. It is checked when you save.",
+      "undoPayment": "Undo payment",
+      "undoPaymentHint": "The order becomes unpaid again so it can be corrected. The customer is not told.",
+      "changeMethod": "Change payment method",
+      "cod": "Cash on Delivery",
+      "uploadSlip": "Upload slip",
+      "slipTooLarge": "A slip is at most 5 MB",
+      "deleteSlipHint": "The image is removed for good.",
+      "email": "Email",
+      "reopen": "Back to Accepted",
+      "reopenHint": "For an order marked shipped by mistake. Stock and tracking number stay; the customer is not told.",
+      "editNumber": "Edit tracking number",
+      "shippingTypes": {
+        "delivery": "Delivery",
+        "pickup": "Pickup"
+      }
     }
   },
   "placesNearMe": {
@@ -19629,7 +19644,9 @@
       "done": "已完成",
       "cancelled": "已取消",
       "awaitingConfirmation": "Awaiting confirmation"
-    }
+    },
+    "notifyCustomer": "Send the number to the customer",
+    "removeNumber": "Remove number"
   },
   "iship": {
     "create": "Book iShip parcel",

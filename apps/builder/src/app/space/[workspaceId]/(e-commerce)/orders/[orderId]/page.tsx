@@ -2,6 +2,7 @@ import {
   discountCodeService,
   ecommerceSettingsService,
   orderService,
+  storePaymentAccountService,
 } from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
 import { isExternalStoreSource } from "@chatbotx.io/database/partials"
@@ -59,6 +60,13 @@ export default async function OrderDetailPage({
 
   return (
     <OrderBoard
+      accounts={(await storePaymentAccountService.list(workspaceId))
+        .filter((account) => account.isActive)
+        .map(({ id, bankName, accountNumber }) => ({
+          id,
+          bankName,
+          accountNumber,
+        }))}
       canViewActivityLog={hasWorkspacePermission(
         (await getCurrentUserAndTargetWorkspace(workspaceId))
           ?.targetWorkspaceMember.permissions ?? {},

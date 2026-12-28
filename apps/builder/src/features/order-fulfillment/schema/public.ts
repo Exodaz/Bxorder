@@ -23,4 +23,8 @@ export const setOrderTrackingRequest = markOrderPackedRequest.extend({
     .max(500)
     .nullish()
     .describe("The carrier's https tracking page."),
+  notify: z
+    .boolean()
+    .optional()
+    .describe("Message the customer the number; true unless set false."),
 })

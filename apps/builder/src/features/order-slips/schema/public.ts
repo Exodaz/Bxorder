@@ -19,11 +19,19 @@ export const addOrderSlipRequest = z.object({
   attachmentId: zodBigintAsString().describe("The image attachment's id."),
 })
 
+export const uploadOrderSlipRequest = z.object({
+  id: orderId,
+  image: z
+    .base64()
+    .max(7_000_000)
+    .describe("A JPEG, PNG or WebP image of at most 5 MB, as base64."),
+})
+
 export const listOrderSlipsResponse = z.object({
   data: z.array(
     z.object({
       id: z.string(),
-      source: z.enum(["bill", "chat"]),
+      source: z.enum(["bill", "chat", "page"]),
       createdAt: z.date(),
       hasQr: z.boolean(),
       duplicateOfOrderNumber: z

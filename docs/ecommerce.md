@@ -813,6 +813,22 @@ add-ons in the web shop.
 - **Address:** `confirmAddress` on `orders.updateDetails` marks a complete Thai address as confirmed (`line2` subdistrict, `city` district, `state` province). The page sends only the fields that changed.
 - **Bill link:** `orders.billLink` returns the public bill page without messaging the customer; `orders.sendBill` messages them.
 
+### Correcting an open order
+
+`concluded` and `cancelled` orders are closed. On the others:
+
+- **Undo payment** (`orders.undoPayment`, cod/bankTransfer): unpaid again, so
+  lines and amounts can be edited. Marking it paid again does not re-fire
+  `orderPaid` triggers.
+- **Back to Accepted** (`orders.reopen`): stock and tracking number stay,
+  nothing is sent to the customer or Stockroom.
+- **Payment method** (`orders.setPaymentMethod`), delivery/pickup
+  (`orders.updateDetails` `shippingType`), tracking (`orders.setTracking` with
+  `notify`, `orders.removeTracking`), slips (`orders.uploadSlip`).
+- A booked iShip parcel holds status, payment method and tracking.
+- The unpaid-reservation sweep skips an order whose payment a member undid or
+  changed (`orderPaymentCorrectionNotes`).
+
 ## Activity Log
 
 `ActivityLog` (`activityLogService`, `activityLogs.list` / `.export`, the

@@ -13,6 +13,7 @@ import {
   or,
   sql,
 } from "@chatbotx.io/database/client"
+import { orderPaymentCorrectionNotes } from "@chatbotx.io/database/partials"
 import {
   integrationStockroomModel,
   orderItemModel,
@@ -419,6 +420,21 @@ export const stockroomRepository = {
               .select({ id: orderPaymentSlipModel.id })
               .from(orderPaymentSlipModel)
               .where(eq(orderPaymentSlipModel.orderId, orderModel.id)),
+          ),
+          // A member corrected its payment: cancelling it is theirs to do.
+          notExists(
+            tx
+              .select({ id: orderStatusHistoryModel.id })
+              .from(orderStatusHistoryModel)
+              .where(
+                and(
+                  eq(orderStatusHistoryModel.orderId, orderModel.id),
+                  inArray(
+                    orderStatusHistoryModel.note,
+                    Object.values(orderPaymentCorrectionNotes),
+                  ),
+                ),
+              ),
           ),
         ),
       )

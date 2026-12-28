@@ -161,7 +161,7 @@ export function OrderHeader({
       {chat ? (
         <Button
           nativeButton={false}
-          render={<Link href={chat} />}
+          render={<Link href={`${chat}&panel=order`} />}
           size="sm"
           variant="outline"
         >

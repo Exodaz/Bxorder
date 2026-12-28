@@ -2310,3 +2310,147 @@ describe("orderService.updateCustomerDetails, confirming the address", () => {
     expect(saved()).toEqual({ shippingAddress: null })
   })
 })
+
+describe("corrections of an open order", () => {
+  const actor = { type: "user" as const, userId: "u1" }
+  const ref = { workspaceId: "ws1", orderId: "o1", actor }
+  const order = {
+    ...confirmedDetail,
+    status: "shipped",
+    source: "manual",
+    paymentMethod: "cod",
+    paymentStatus: "paid",
+    paymentAccount: null,
+    shippingType: "delivery",
+    shippingAddress: null,
+    contactId: null,
+    conversationId: null,
+    history: [],
+  }
+  const stored = (value: Record<string, unknown> = {}) => {
+    mocks.findOrder.mockResolvedValue({ ...order, ...value })
+    mocks.findDetail.mockResolvedValue({ ...order, ...value })
+  }
+  const written = () => mocks.updateOrder.mock.calls.at(-1)?.[0].values
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.transaction.mockImplementation((run: (client: unknown) => unknown) =>
+      run(tx),
+    )
+    mocks.listShipments.mockResolvedValue([])
+    stored()
+  })
+
+  test("undoing a payment makes the order unpaid and notes it", async () => {
+    await orderService.undoPayment(ref)
+
+    expect(written()).toEqual({ paymentStatus: "unpaid", paidAt: null })
+    expect(mocks.insertHistory.mock.calls[0]?.[0]).toMatchObject({
+      fromStatus: "shipped",
+      toStatus: "shipped",
+      note: "Payment undone",
+    })
+  })
+
+  test.each([
+    [{ paymentMethod: "stripe" }, "orderPaymentNotManual"],
+    [{ paymentStatus: "unpaid" }, "orderCorrectionRefused"],
+    [{ status: "concluded" }, "orderNotEditable"],
+    [{ status: "cancelled" }, "orderNotEditable"],
+  ])("undo is refused for %o", async (value, code) => {
+    stored(value)
+
+    await expect(orderService.undoPayment(ref)).rejects.toMatchObject({ code })
+    expect(mocks.updateOrder).not.toHaveBeenCalled()
+  })
+
+  test("a shipped order goes back to accepted", async () => {
+    await orderService.reopen(ref)
+
+    expect(written()).toEqual({ status: "accepted", shippedAt: null })
+  })
+
+  test("only a shipped order goes back", async () => {
+    stored({ status: "accepted" })
+
+    await expect(orderService.reopen(ref)).rejects.toMatchObject({
+      code: "orderInvalidStatusTransition",
+    })
+  })
+
+  test("a booked parcel holds the order shipped and its payment method", async () => {
+    mocks.listShipments.mockResolvedValue([{ status: "created" }])
+
+    await expect(orderService.reopen(ref)).rejects.toMatchObject({
+      code: "orderFulfillmentRefused",
+    })
+    stored({ status: "accepted", paymentStatus: "unpaid" })
+    await expect(
+      orderService.setPaymentMethod({ ...ref, paymentMethod: "cod" }),
+    ).rejects.toMatchObject({ code: "orderFulfillmentRefused" })
+    expect(mocks.updateOrder).not.toHaveBeenCalled()
+  })
+
+  test("a paid order keeps its payment method", async () => {
+    await expect(
+      orderService.setPaymentMethod({ ...ref, paymentMethod: "cod" }),
+    ).rejects.toMatchObject({ code: "orderCorrectionRefused" })
+  })
+
+  test("switching to cash drops the bank account", async () => {
+    stored({
+      paymentStatus: "unpaid",
+      paymentMethod: "bankTransfer",
+      paymentAccount: {
+        bankName: "GSB",
+        accountName: "Shop",
+        accountNumber: "0001112222",
+      },
+    })
+
+    await orderService.setPaymentMethod({ ...ref, paymentMethod: "cod" })
+
+    expect(written()).toEqual({ paymentMethod: "cod", paymentAccount: null })
+  })
+
+  test("switching to pickup is stored", async () => {
+    stored({ status: "accepted" })
+
+    await orderService.updateCustomerDetails({
+      workspaceId: "ws1",
+      orderId: "o1",
+      shippingType: "pickup",
+    })
+
+    expect(written()).toEqual({ shippingType: "pickup" })
+  })
+
+  const markPaid = async (history: { note: string }[]) => {
+    stored({ status: "accepted", contactId: "c1", history })
+    mocks.markPaid.mockResolvedValue({
+      ...order,
+      status: "accepted",
+      contactId: "c1",
+    })
+    stored({
+      status: "accepted",
+      paymentStatus: "unpaid",
+      contactId: "c1",
+      history,
+    })
+    await orderService.markPaid({ workspaceId: "ws1", orderId: "o1" })
+  }
+
+  test("paid the first time fires the order's triggers", async () => {
+    await markPaid([])
+
+    expect(mocks.emitOrderStatus).toHaveBeenCalled()
+  })
+
+  test("paid again after an undo does not fire them twice", async () => {
+    await markPaid([{ note: "Payment undone" }])
+
+    expect(mocks.emitOrderStatus).not.toHaveBeenCalled()
+  })
+})

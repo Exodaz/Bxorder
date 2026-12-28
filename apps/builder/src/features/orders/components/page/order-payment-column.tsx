@@ -23,6 +23,11 @@ import {
 import type { OrderDetailResource } from "../../schema/public"
 import { OrderPayments } from "../order-detail"
 import { OrderPaymentBadge } from "../order-payment-badge"
+import { ConfirmButton } from "./confirm-button"
+import {
+  OrderPaymentActions,
+  type ReceivingAccount,
+} from "./order-payment-actions"
 
 export type OrderSlipSummary = {
   id: string
@@ -97,9 +102,16 @@ function SlipImage({
             timeStyle: "short",
           })}
         </span>
-        <button aria-label={t("delete")} onClick={remove} type="button">
+        <ConfirmButton
+          aria-label={t("delete")}
+          description={tPage("deleteSlipHint")}
+          onConfirm={remove}
+          size="icon"
+          title={t("delete")}
+          variant="ghost"
+        >
           <Trash2Icon className="size-4" />
-        </button>
+        </ConfirmButton>
       </div>
       {slip.duplicateOfOrderNumber ? (
         <p className="text-destructive text-xs">
@@ -133,7 +145,11 @@ export function OrderPaymentColumn({
   order,
   store,
   slips,
+  accounts,
+  booked,
 }: {
+  accounts: ReceivingAccount[]
+  booked: boolean
   workspaceId: string
   order: OrderDetailResource
   store: StoreCurrencyFormat
@@ -205,6 +221,12 @@ export function OrderPaymentColumn({
           </>
         ) : null}
       </div>
+      <OrderPaymentActions
+        accounts={accounts}
+        booked={booked}
+        order={order}
+        workspaceId={workspaceId}
+      />
       <OrderPayments payments={order.payments} />
     </div>
   )

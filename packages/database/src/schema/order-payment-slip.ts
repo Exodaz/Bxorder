@@ -25,7 +25,7 @@ export const orderPaymentSlipModel = pgTable(
     size: integer().notNull(),
     /** The text of the slip's QR, to spot the same slip sent twice. */
     qrData: text(),
-    source: text().$type<"bill" | "chat">().notNull(),
+    source: text().$type<"bill" | "chat" | "page">().notNull(),
   },
   (table) => [
     index("OrderPaymentSlip_orderId_idx").on(table.orderId),

@@ -10,8 +10,10 @@ import { ChatbotXException, notFoundException } from "../errors"
 const notFound = () => notFoundException("Bank account does not exist.")
 
 /** The bank and the number's last four digits, enough to tell accounts apart. */
-const accountLabel = (account: { bankName: string; accountNumber: string }) =>
-  `${account.bankName} •${account.accountNumber.slice(-4)}`
+export const accountLabel = (account: {
+  bankName: string
+  accountNumber: string
+}) => `${account.bankName} •${account.accountNumber.slice(-4)}`
 
 class StorePaymentAccountService extends BaseService {
   async list(workspaceId: string) {

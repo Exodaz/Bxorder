@@ -47,7 +47,7 @@ class OrderSlipService {
   async add(
     input: OrderRef & {
       bytes: Uint8Array
-      source: "bill" | "chat"
+      source: "bill" | "chat" | "page"
       readQr: SlipQrReader
     },
   ) {
@@ -97,6 +97,16 @@ class OrderSlipService {
       order,
     })
     return { id: slip.id }
+  }
+
+  /** As `add`, from a file a member picked on the order page. */
+  async upload(input: OrderRef & { image: string; readQr: SlipQrReader }) {
+    const { image, ...rest } = input
+    return await this.add({
+      ...rest,
+      bytes: new Uint8Array(Buffer.from(image, "base64")),
+      source: "page",
+    })
   }
 
   /** As `add`, from an image the customer sent in the order's conversation. */

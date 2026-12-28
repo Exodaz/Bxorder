@@ -9,7 +9,11 @@ import {
   orderScopeForCaller,
 } from "@/features/orders/lib/order-access"
 import { workspaceActionClient } from "@/lib/safe-action"
-import { addOrderSlipRequest, orderSlipRequest } from "../schema/public"
+import {
+  addOrderSlipRequest,
+  orderSlipRequest,
+  uploadOrderSlipRequest,
+} from "../schema/public"
 
 const workspaceId = [zodBigintAsString()] as const
 
@@ -54,6 +58,19 @@ export const addOrderSlipAction = workspaceActionClient
     await orderSlipService.addFromMessage({
       ...ref,
       ...image,
+      readQr: readSlipQr,
+    })
+  })
+
+export const uploadOrderSlipAction = workspaceActionClient
+  .bindArgsSchemas(workspaceId)
+  .inputSchema(uploadOrderSlipRequest)
+  .action(async ({ ctx, bindArgsParsedInputs: [ws], parsedInput }) => {
+    const ref = { workspaceId: ws, orderId: parsedInput.id }
+    await assertOrderVisible(ctx, ref)
+    await orderSlipService.upload({
+      ...ref,
+      image: parsedInput.image,
       readQr: readSlipQr,
     })
   })

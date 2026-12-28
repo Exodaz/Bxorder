@@ -14,6 +14,7 @@ import {
   listOrderSlipsResponse,
   orderSlipImageResponse,
   orderSlipRequest,
+  uploadOrderSlipRequest,
 } from "../schema/public"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
@@ -85,6 +86,27 @@ export const orderSlipsPublicProcedures = {
       return await orderSlipService.addFromMessage({
         ...image,
         ...(await visibleOrder(context, id)),
+        readQr: readSlipQr,
+      })
+    }),
+
+  uploadSlip: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/orders/{id}/slip-upload",
+      summary: "Upload payment slip",
+      description:
+        "Keeps a slip image the store already has, for an unpaid bank transfer order. `orders.addSlip` takes one straight from the conversation.",
+      tags: ["Orders"],
+    })
+    .input(uploadOrderSlipRequest)
+    .output(z.object({ id: z.string() }))
+    .errors(possibleErrorsOnCreatingResource)
+    .handler(async ({ context, input }) => {
+      const { id, image } = input
+      return await orderSlipService.upload({
+        ...(await visibleOrder(context, id)),
+        image,
         readQr: readSlipQr,
       })
     }),

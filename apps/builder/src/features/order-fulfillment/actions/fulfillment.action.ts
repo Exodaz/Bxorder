@@ -39,3 +39,15 @@ export const setOrderTrackingAction = workspaceActionClient
       scope: await orderScopeForCaller(orderCallerOfAction(ctx)),
     })
   })
+
+export const removeOrderTrackingAction = workspaceActionClient
+  .bindArgsSchemas(workspaceId)
+  .inputSchema(markOrderPackedRequest)
+  .action(async ({ ctx, bindArgsParsedInputs: [ws], parsedInput }) => {
+    await orderFulfillmentService.removeTracking({
+      workspaceId: ws,
+      orderId: parsedInput.id,
+      actor: { type: "user", userId: ctx.user.id },
+      scope: await orderScopeForCaller(orderCallerOfAction(ctx)),
+    })
+  })

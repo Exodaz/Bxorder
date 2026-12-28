@@ -4,6 +4,7 @@ import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
 import { activityLogService } from "../activity-log/service"
 import { conversationService } from "../conversation/service"
 import { ChatbotXException, notFoundException } from "../errors"
+import { assertNoBookedParcel } from "../iship/guard"
 import { logger } from "../logger"
 import { messageService } from "../message/service"
 import type { OrderAccessScope } from "./access"
@@ -72,8 +73,15 @@ class OrderFulfillmentService {
    * customer both in one message. On a shipped order it only corrects the
    * number and tells them again.
    */
-  async ship(input: FulfillmentInput & OrderTracking) {
-    const { workspaceId, orderId, actor, scope, ...tracking } = input
+  async ship(input: FulfillmentInput & OrderTracking & { notify?: boolean }) {
+    const {
+      workspaceId,
+      orderId,
+      actor,
+      scope,
+      notify = true,
+      ...tracking
+    } = input
     const ref = { workspaceId, orderId, scope }
     const order = await this.readable(input)
     const stage = orderStageOf(order)
@@ -112,7 +120,9 @@ class OrderFulfillmentService {
       trackingNumber,
     })
     if (stage === "shipped") {
-      await this.tellCustomer(order, message)
+      if (notify) {
+        await this.tellCustomer(order, message)
+      }
       return await orderService.getDetail(ref)
     }
     if (order.status === "pending") {
@@ -122,8 +132,37 @@ class OrderFulfillmentService {
       ...ref,
       actor,
       to: "shipped",
-      message,
+      message: notify ? message : null,
     })
+  }
+
+  /** Takes a wrongly typed tracking number off an open order. Nobody is told. */
+  async removeTracking(input: FulfillmentInput) {
+    const { workspaceId, orderId } = input
+    const order = await this.readable(input)
+    if (order.status === "cancelled" || order.status === "concluded") {
+      throw fulfillmentError("A closed order keeps its tracking number.")
+    }
+    await assertNoBookedParcel({ workspaceId, orderId })
+    await orderRepository.update({
+      workspaceId,
+      orderId,
+      values: {
+        trackingCompany: null,
+        trackingNumber: null,
+        trackingUrl: null,
+      },
+    })
+    await activityLogService.record({
+      workspaceId,
+      category: "shipping",
+      action: "trackingChanged",
+      order,
+      changes: {
+        trackingNumber: { before: order.trackingNumber, after: null },
+      },
+    })
+    return await orderService.getDetail(input)
   }
 
   /**

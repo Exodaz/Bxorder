@@ -6,10 +6,12 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   transition: vi.fn(),
   send: vi.fn(),
+  shipments: vi.fn(),
 }))
 
 vi.mock("@chatbotx.io/database/repositories", () => ({
   orderRepository: { find: mocks.find, update: mocks.update },
+  ishipRepository: { listShipments: mocks.shipments },
 }))
 vi.mock("../src/order/service", () => ({
   orderService: {
@@ -54,6 +56,7 @@ const moves = () => mocks.transition.mock.calls.map(([call]) => call.to)
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.find.mockResolvedValue(paid)
+  mocks.shipments.mockResolvedValue([])
 })
 
 describe("orderStageOf", () => {
@@ -121,5 +124,47 @@ describe("orderFulfillmentService", () => {
 
     expect(mocks.transition).not.toHaveBeenCalled()
     expect(mocks.send).toHaveBeenCalledOnce()
+  })
+})
+
+describe("correcting a tracking number", () => {
+  const shipped = { ...paid, status: "shipped", trackingNumber: "TH1" }
+
+  test("can leave the customer alone", async () => {
+    mocks.find.mockResolvedValue(shipped)
+
+    await orderFulfillmentService.ship({
+      ...input,
+      trackingNumber: "TH2",
+      notify: false,
+    })
+
+    expect(mocks.send).not.toHaveBeenCalled()
+    expect(mocks.update.mock.calls[0]?.[0].values).toMatchObject({
+      trackingNumber: "TH2",
+      trackingUrl: null,
+    })
+  })
+
+  test("removing it clears the carrier and link, and tells nobody", async () => {
+    mocks.find.mockResolvedValue(shipped)
+
+    await orderFulfillmentService.removeTracking(input)
+
+    expect(mocks.update.mock.calls[0]?.[0].values).toEqual({
+      trackingCompany: null,
+      trackingNumber: null,
+      trackingUrl: null,
+    })
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+
+  test("is not removed from under a booked parcel", async () => {
+    mocks.find.mockResolvedValue(shipped)
+    mocks.shipments.mockResolvedValue([{ status: "created" }])
+
+    await expect(
+      orderFulfillmentService.removeTracking(input),
+    ).rejects.toMatchObject({ code: "orderFulfillmentRefused" })
   })
 })
