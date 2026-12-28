@@ -51,7 +51,18 @@ export function OrderLineRow({
   return (
     <li className="grid gap-1.5 px-2 py-2">
       <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_6rem_1.75rem] items-center gap-2">
-        <span className="break-words font-medium">{line.name}</span>
+        {line.productId ? (
+          <span className="break-words font-medium">{line.name}</span>
+        ) : (
+          <Input
+            aria-label={t("inboxPanel.customItemName")}
+            className="h-8 px-1.5"
+            maxLength={200}
+            onChange={(event) => onChange({ name: event.target.value })}
+            placeholder={t("inboxPanel.customItemName")}
+            value={line.name}
+          />
+        )}
         <Input
           aria-label={t("columns.quantity")}
           className="h-8 px-1.5 text-end tabular-nums"

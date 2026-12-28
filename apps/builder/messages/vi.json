@@ -3489,7 +3489,9 @@
       "authorizationUrlHint": "Sao chép từ trang ứng dụng TikTok của bạn (Basic Information). Phải là địa chỉ TikTok bắt đầu bằng https://.",
       "redirectUrl": "URL chuyển hướng",
       "redirectUrlHint": "Thêm URL này vào danh sách URL chuyển hướng của ứng dụng trên TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10563,7 +10565,9 @@
       "cfRequests": "Yêu cầu CF",
       "cfAdd": "Thêm vào đơn",
       "cfDismiss": "Bỏ qua",
-      "needsBankAccount": "Hãy thêm tài khoản ngân hàng ở trang Thanh toán trước"
+      "needsBankAccount": "Hãy thêm tài khoản ngân hàng ở trang Thanh toán trước",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",

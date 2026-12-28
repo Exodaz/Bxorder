@@ -3489,7 +3489,9 @@
       "authorizationUrlHint": "TikTok tətbiq səhifənizdən (Basic Information) kopyalayın. https:// ilə başlayan TikTok ünvanı olmalıdır.",
       "redirectUrl": "Yönləndirmə URL-i",
       "redirectUrlHint": "Bu URL-i TikTok-dakı tətbiqin yönləndirmə URL-lərinə əlavə edin."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "metaConversions": {
     "flowStep": {
@@ -11259,7 +11261,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Reklam mənbəyi",

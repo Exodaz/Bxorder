@@ -3200,7 +3200,9 @@
       "authorizationUrlHint": "Kopioi se TikTok-sovellussivultasi (Basic Information). Sen on oltava TikTok-osoite, joka alkaa https://.",
       "redirectUrl": "Uudelleenohjaus-URL",
       "redirectUrlHint": "Lisää tämä URL sovelluksen uudelleenohjaus-URL-osoitteisiin TikTokissa."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Mainoslähde",

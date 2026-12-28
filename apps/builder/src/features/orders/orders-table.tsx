@@ -14,7 +14,8 @@ import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
 import { formatDate } from "@chatbotx.io/ui/lib/format"
 import { formatInTimeZone } from "date-fns-tz"
-import { PackageIcon, ReceiptTextIcon } from "lucide-react"
+import { PackageIcon, PlusIcon, ReceiptTextIcon } from "lucide-react"
+import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
 import {
   parseAsArrayOf,
@@ -198,6 +199,15 @@ export function OrdersTable({
                 table={table}
                 workspaceId={workspaceId}
               />
+              <Button
+                className="ms-auto"
+                nativeButton={false}
+                render={<Link href={`/space/${workspaceId}/orders/new`} />}
+                size="sm"
+              >
+                <PlusIcon />
+                {t("orders.page.newOrder")}
+              </Button>
             </div>
           )}
         </DataTable>

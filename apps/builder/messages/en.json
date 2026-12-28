@@ -3489,7 +3489,9 @@
       "authorizationUrlHint": "Copy it from your TikTok app page (Basic Information). It must be a TikTok address starting with https://.",
       "redirectUrl": "Redirect URL",
       "redirectUrlHint": "Add this URL to the redirect URLs of the app on TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "metaConversions": {
     "flowStep": {
@@ -11259,7 +11261,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Ad source",

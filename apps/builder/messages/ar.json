@@ -3447,7 +3447,9 @@
       "authorizationUrlHint": "انسخه من صفحة تطبيقك على TikTok (Basic Information). يجب أن يكون عنوان TikTok يبدأ بـ https://.",
       "redirectUrl": "رابط إعادة التوجيه",
       "redirectUrlHint": "أضف هذا الرابط إلى روابط إعادة التوجيه للتطبيق على TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -9812,7 +9814,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "مصدر الإعلان",

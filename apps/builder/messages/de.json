@@ -3200,7 +3200,9 @@
       "authorizationUrlHint": "Kopieren Sie sie von der TikTok-App-Seite (Basic Information). Es muss eine TikTok-Adresse sein, die mit https:// beginnt.",
       "redirectUrl": "Weiterleitungs-URL",
       "redirectUrlHint": "Fügen Sie diese URL den Weiterleitungs-URLs der App bei TikTok hinzu."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Anzeigenquelle",

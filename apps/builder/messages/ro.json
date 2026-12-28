@@ -5337,7 +5337,9 @@
       "authorizationUrlHint": "Copiază-l din pagina aplicației tale TikTok (Basic Information). Trebuie să fie o adresă TikTok care începe cu https://.",
       "redirectUrl": "URL de redirecționare",
       "redirectUrlHint": "Adaugă acest URL la URL-urile de redirecționare ale aplicației pe TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "channels": {
     "title": "Canale",
@@ -9630,7 +9632,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Sursa reclamei",

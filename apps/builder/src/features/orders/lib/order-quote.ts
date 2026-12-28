@@ -40,7 +40,7 @@ export const quoteOrder = async (
       ? { code: quote.discountError.code }
       : null,
     unavailable: quote.unavailable.map((item) => ({
-      productId: item.productId,
+      productId: item.productId ?? null,
       variantId: item.variantId ?? null,
       name: item.name,
     })),

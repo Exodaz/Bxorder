@@ -15,7 +15,8 @@ const MAX_QUANTITY = 10_000
 
 export type DraftLine = {
   key: string
-  productId: string
+  /** Null for a custom line: its own name and price, no stock. */
+  productId: string | null
   name: string
   variantId: string | null
   variants: Array<{ id: string; label: string; price?: number }>
@@ -50,6 +51,10 @@ export type CustomerDraft = {
   street: string
   city: string
   state: string
+  /** Only the full order form asks for these three. */
+  email: string
+  subdistrict: string
+  zip: string
 }
 
 export type QuoteLine = OrderQuoteResponse["lines"][number]
@@ -62,9 +67,24 @@ export const quoteLineFor = (
   quote?.lines.find(
     (quoted) =>
       quoted.productId === line.productId &&
+      (line.productId !== null || quoted.name === line.name.trim()) &&
       quoted.variantId === line.variantId &&
       (line.agreedPrice === null || quoted.unitPrice === line.agreedPrice),
   )
+
+/** A custom line still missing its name or price is not quoted yet. */
+export const isLineComplete = (line: DraftLine): boolean =>
+  line.productId !== null ||
+  (line.name.trim() !== "" && line.agreedPrice !== null)
+
+export const itemOfLine = (line: DraftLine) => ({
+  ...(line.productId
+    ? { productId: line.productId }
+    : { name: line.name.trim() }),
+  variantId: line.variantId,
+  quantity: line.quantity,
+  unitPrice: line.agreedPrice,
+})
 
 /** A product the warehouse sends without a price, and none agreed yet. */
 export const lineNeedsPrice = (line: DraftLine): boolean => {
@@ -97,6 +117,9 @@ export function useOrderDraft({
     street: "",
     city: "",
     state: "",
+    email: "",
+    subdistrict: "",
+    zip: "",
   }
   const [customer, setCustomer] = useState<CustomerDraft>(emptyCustomer)
   const [lines, setLines] = useState<DraftLine[]>([])
@@ -110,12 +133,7 @@ export function useOrderDraft({
 
   const terms: QuoteOrderPublicRequest = useMemo(
     () => ({
-      items: lines.map((line) => ({
-        productId: line.productId,
-        variantId: line.variantId,
-        quantity: line.quantity,
-        unitPrice: line.agreedPrice,
-      })),
+      items: lines.filter(isLineComplete).map(itemOfLine),
       shippingTotal: freeShipping ? 0 : shippingFee,
       discountAmount: discount && discount > 0 ? discount : null,
     }),
@@ -142,6 +160,7 @@ export function useOrderDraft({
     setLines((current) => {
       const same = current.find(
         (item) =>
+          line.productId !== null &&
           item.productId === line.productId &&
           item.variantId === line.variantId &&
           item.agreedPrice === null,
@@ -178,15 +197,22 @@ export function useOrderDraft({
   /** The `orders.create` input the draft stands for. */
   const toCreateInput = (choice: string): CreateInboxOrderRequest => {
     const hasAddress = Boolean(
-      customer.street.trim() || customer.city.trim() || customer.state.trim(),
+      customer.street.trim() ||
+        customer.subdistrict.trim() ||
+        customer.city.trim() ||
+        customer.state.trim() ||
+        customer.zip.trim(),
     )
     return {
       items: terms.items,
       customerName: customer.name.trim() || null,
       customerPhone: customer.phone.trim() || null,
+      customerEmail: customer.email.trim() || null,
       shippingAddress: hasAddress
         ? {
             line1: customer.street.trim() || null,
+            line2: customer.subdistrict.trim() || null,
+            zip: customer.zip.trim() || null,
             city: customer.city.trim() || null,
             state: customer.state.trim() || null,
           }
@@ -219,6 +245,7 @@ export function useOrderDraft({
     note,
     setNote,
     quote: lines.length > 0 ? quote : undefined,
+    hasIncompleteLine: !lines.every(isLineComplete),
     isQuoteCurrent,
     reset,
     toCreateInput,

@@ -202,7 +202,10 @@ export type OrderContactRef = {
 }
 
 export type PlaceOrderItem = {
-  productId: string
+  /** Left out for a custom line: its own name and price, no stock. */
+  productId?: string | null
+  /** A custom line's name. */
+  name?: string | null
   /** Required for a product with variants, forbidden for one without. */
   variantId?: string | null
   quantity: number
@@ -272,8 +275,8 @@ type ProductForOrder = Awaited<
 
 type PricedLine = OrderItemInsertValues & {
   gross: number
-  /** Stock is taken from this product. */
-  stockProductId: string
+  /** Stock is taken from this product; a custom line has none. */
+  stockProductId: string | null
   /** Set when the chosen variant keeps its own stock. */
   stockVariantId: string | null
 }
@@ -319,11 +322,11 @@ const variantLabel = (combination: Record<string, string>): string =>
     .join(", ")
 
 /** Same product and variant on two lines become one line. */
-const mergeItems = (items: PlaceOrderItem[]): PlaceOrderItem[] => {
-  const merged = new Map<string, PlaceOrderItem>()
+const mergeItems = <T extends PlaceOrderItem>(items: T[]): T[] => {
+  const merged = new Map<string, T>()
   for (const item of items) {
     // Two lines at different agreed prices stay two lines.
-    const key = `${item.productId}\u0000${item.variantId ?? ""}\u0000${item.unitPrice ?? ""}`
+    const key = `${item.productId ?? ""}\u0000${item.productId ? "" : (item.name ?? "")}\u0000${item.variantId ?? ""}\u0000${item.unitPrice ?? ""}`
     const existing = merged.get(key)
     merged.set(key, {
       ...item,
@@ -442,29 +445,77 @@ const priceLine = (input: {
   }
 }
 
+/** A line that is no product: what a member or an API caller typed in. */
+const priceCustomLine = (
+  item: PlaceOrderItem,
+  currency: string,
+): PricedLine => {
+  const name = item.name?.trim()
+  if (!name || item.unitPrice == null) {
+    throw orderProductUnavailableException(
+      "A custom line needs a name and a unit price.",
+    )
+  }
+  const line = computeLinePrice({
+    unitPrice: item.unitPrice,
+    quantity: item.quantity,
+    discountPercent: 0,
+    taxPercent: 0,
+    currency,
+  })
+  return {
+    productId: null,
+    variantId: null,
+    vendorId: null,
+    categoryId: null,
+    name,
+    variantLabel: null,
+    combination: null,
+    sku: null,
+    retailerId: null,
+    imageUrl: null,
+    vendorName: null,
+    unitPrice: item.unitPrice,
+    quantity: item.quantity,
+    discountPercent: 0,
+    taxPercent: 0,
+    discountTotal: line.discountTotal,
+    taxTotal: line.taxTotal,
+    lineTotal: line.lineTotal,
+    gross: line.gross,
+    stockProductId: null,
+    stockVariantId: null,
+  }
+}
+
+const productIdsOf = (items: PlaceOrderItem[]) =>
+  items.flatMap((item) => (item.productId ? [item.productId] : []))
+
 /**
  * The items that can be ordered right now, and the ones that cannot
  * (inactive, vendor off, variant gone) — named when the product still
  * exists, so the customer knows which one.
  */
-export const splitOrderableItems = (
+export const splitOrderableItems = <T extends PlaceOrderItem>(
   products: Map<string, ProductForOrder>,
-  items: PlaceOrderItem[],
+  items: T[],
 ) => {
-  const orderable: PlaceOrderItem[] = []
-  const unavailable: Array<PlaceOrderItem & { name: string | null }> = []
+  const orderable: T[] = []
+  const unavailable: Array<T & { name: string | null }> = []
   for (const item of items) {
+    const id = item.productId
     try {
-      const product = assertOrderable(
-        products.get(item.productId),
-        item.productId,
-      )
-      priceLine({ product, item, currency: "USD" })
+      if (id) {
+        const product = assertOrderable(products.get(id), id)
+        priceLine({ product, item, currency: "USD" })
+      } else {
+        priceCustomLine(item, "USD")
+      }
       orderable.push(item)
     } catch {
       unavailable.push({
         ...item,
-        name: products.get(item.productId)?.name ?? null,
+        name: (id ? products.get(id)?.name : item.name) ?? null,
       })
     }
   }
@@ -534,7 +585,9 @@ const toCouponLine = (
   products: Map<string, ProductForOrder>,
   currency: string,
 ): CouponLine => {
-  const product = products.get(line.stockProductId)
+  const product = line.stockProductId
+    ? products.get(line.stockProductId)
+    : undefined
   return {
     productId: line.productId ?? null,
     categoryIds: productCategoryIds(product),
@@ -1144,9 +1197,9 @@ class OrderService extends BaseService {
    * cannot be ordered (inactive, vendor off, variant gone) are left out and
    * returned in `unavailable` instead of failing the whole quote.
    */
-  async quote(input: {
+  async quote<T extends PlaceOrderItem>(input: {
     workspaceId: string
-    items: PlaceOrderItem[]
+    items: T[]
     shippingType?: ShippingType | null
     contactId?: string | null
     /** The code the customer typed; one that cannot be used is reported. */
@@ -1165,7 +1218,7 @@ class OrderService extends BaseService {
     const [products, settings] = await Promise.all([
       findProductsForOrder({
         workspaceId: input.workspaceId,
-        productIds: items.map((item) => item.productId),
+        productIds: productIdsOf(items),
       }),
       ecommerceSettingsService.getFresh(input.workspaceId),
     ])
@@ -1283,17 +1336,20 @@ class OrderService extends BaseService {
       (await findProductsForOrder(
         {
           workspaceId: input.workspaceId,
-          productIds: input.items.map((item) => item.productId),
+          productIds: productIdsOf(input.items),
         },
         tx,
       ))
-    const lines = input.items.map((item) =>
-      priceLine({
-        product: assertOrderable(products.get(item.productId), item.productId),
-        item,
-        currency,
-      }),
-    )
+    const lines = input.items.map((item) => {
+      const id = item.productId
+      return id
+        ? priceLine({
+            product: assertOrderable(products.get(id), id),
+            item,
+            currency,
+          })
+        : priceCustomLine(item, currency)
+    })
     const kept = input.keptShippingType
     const shippingType =
       kept === undefined
@@ -2260,7 +2316,7 @@ class OrderService extends BaseService {
           productIds: [
             ...new Set([
               ...before.flatMap((item) => item.productId ?? []),
-              ...items.map((item) => item.productId),
+              ...productIdsOf(items),
             ]),
           ],
         },
@@ -2957,6 +3013,9 @@ class OrderService extends BaseService {
   }): Promise<Map<string, number>> {
     const needed = new Map<string, { line: PricedLine; quantity: number }>()
     for (const line of input.lines) {
+      if (!line.stockProductId) {
+        continue
+      }
       const key = stockKey(line)
       const quantity = (needed.get(key)?.quantity ?? 0) + line.quantity
       needed.set(key, { line, quantity })

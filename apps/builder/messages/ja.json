@@ -3200,7 +3200,9 @@
       "authorizationUrlHint": "TikTok のアプリページ (Basic Information) からコピーしてください。https:// で始まる TikTok のアドレスである必要があります。",
       "redirectUrl": "リダイレクト URL",
       "redirectUrlHint": "この URL を TikTok のアプリのリダイレクト URL に追加してください。"
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "広告ソース",

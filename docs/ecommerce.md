@@ -829,6 +829,14 @@ add-ons in the web shop.
 - The unpaid-reservation sweep skips an order whose payment a member undid or
   changed (`orderPaymentCorrectionNotes`).
 
+### Orders without a chat and custom lines
+
+- **New order** (`/orders/new`) is the Inbox form with a full address and no
+  conversation: nothing is messaged, and online payment is not offered.
+- An item without `productId` is a **custom line**: its own `name` and
+  `unitPrice`, no product discount, tax or stock, nothing posted to
+  Stockroom. The web shop refuses it like any typed-in price.
+
 ## Activity Log
 
 `ActivityLog` (`activityLogService`, `activityLogs.list` / `.export`, the

@@ -356,22 +356,36 @@ export const createOrderPublicRequest = z.object({
     ),
   items: z
     .array(
-      z.object({
-        productId: zodBigintAsString().describe(
-          "Product id. Get it from `products.list`.",
+      z
+        .object({
+          productId: zodBigintAsString()
+            .optional()
+            .describe(
+              "Product id, from `products.list`. Leave it out for a custom line, which takes `name` and `unitPrice` and no stock.",
+            ),
+          name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(200)
+            .optional()
+            .describe("A custom line's name; ignored with `productId`."),
+          variantId: zodBigintAsString()
+            .nullish()
+            .describe(
+              "Required for a product with variants: an enabled variant id from `products.get`.",
+            ),
+          quantity: z.number().int().min(1).max(10_000),
+          unitPrice: moneyAmount
+            .nullish()
+            .describe(
+              "A price per unit agreed with the customer, in place of the product's price and discount.",
+            ),
+        })
+        .refine(
+          (item) => item.productId || (item.name && item.unitPrice != null),
+          { message: "Give a productId, or a name and a unitPrice." },
         ),
-        variantId: zodBigintAsString()
-          .nullish()
-          .describe(
-            "Required for a product with variants: an enabled variant id from `products.get`.",
-          ),
-        quantity: z.number().int().min(1).max(10_000),
-        unitPrice: moneyAmount
-          .nullish()
-          .describe(
-            "A price per unit agreed with the customer, in place of the product's price and discount.",
-          ),
-      }),
     )
     .min(1)
     .max(100)
@@ -625,7 +639,7 @@ export const orderQuoteResponse = z.object({
   unavailable: z
     .array(
       z.object({
-        productId: z.string(),
+        productId: z.string().nullable(),
         variantId: z.string().nullish(),
         name: z.string().nullable(),
       }),

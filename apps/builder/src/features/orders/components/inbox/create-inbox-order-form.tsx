@@ -22,6 +22,7 @@ import {
   PackageIcon,
   UserRoundIcon,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { useId, useState } from "react"
@@ -35,6 +36,7 @@ import { toastActionError } from "@/lib/errors/safe-action-error-handler"
 import { orpc } from "@/lib/orpc/query"
 import { createInboxOrderAction } from "../../actions/inbox-order.action"
 import { formatOrderMoney } from "../../lib/order-money"
+import { CustomItemButton } from "./create-order/custom-item-button"
 import { MoneyInput } from "./create-order/money-input"
 import { OrderLineRow } from "./create-order/order-line-row"
 import { ProductPicker } from "./create-order/product-picker"
@@ -64,14 +66,16 @@ export function CreateInboxOrderForm({
   defaultPhone,
 }: {
   workspaceId: string
-  conversationId: string
-  contactId: string
+  /** Left out on the New order page: no chat, so nothing is messaged. */
+  conversationId?: string
+  contactId?: string
   defaultName: string
   defaultPhone: string
 }) {
   const t = useTranslations("orders")
   const queryClient = useQueryClient()
   const fieldId = useId()
+  const router = useRouter()
   const draft = useOrderDraft({ workspaceId, defaultName, defaultPhone })
   const { customer, setCustomer } = draft
   /** CF requests already in the form; they are done once the order exists. */
@@ -124,10 +128,13 @@ export function CreateInboxOrderForm({
       ? [{ value: "bankTransfer", label: t("paymentMethods.bankTransfer") }]
       : []),
     { value: "cod", label: t("paymentMethods.cod") },
-    ...(store?.onlineMethods ?? []).map((method) => ({
-      value: method,
-      label: t(`paymentMethods.${method}`),
-    })),
+    // An online payment page needs a customer to belong to.
+    ...((conversationId ? store?.onlineMethods : undefined) ?? []).map(
+      (method) => ({
+        value: method,
+        label: t(`paymentMethods.${method}`),
+      }),
+    ),
   ]
   // Cash on delivery and online money cannot have arrived already.
   const canBePaid = payment !== "cod" && !isOnlineChoice(payment)
@@ -141,7 +148,7 @@ export function CreateInboxOrderForm({
   )
 
   const create = useAction(
-    createInboxOrderAction.bind(null, workspaceId, conversationId),
+    createInboxOrderAction.bind(null, workspaceId, conversationId ?? null),
     {
       onSuccess: ({ data }) => {
         toast.success(t("inboxPanel.created", { number: data?.number ?? "" }))
@@ -152,6 +159,10 @@ export function CreateInboxOrderForm({
           queryKey: orpc.ordersAPI.findOrderByPhoneAPI.key(),
         })
         draft.reset()
+        if (!contactId) {
+          router.push(`/space/${workspaceId}/orders/${data?.id}`)
+          return
+        }
         Promise.all(
           cfInForm.map((id) => deleteCfDraftAction(workspaceId, { id })),
         ).then(() => {
@@ -181,6 +192,7 @@ export function CreateInboxOrderForm({
       <FormSection icon={UserRoundIcon} title={t("inboxPanel.customer")}>
         <CustomerFields
           customer={customer}
+          full={!conversationId}
           onChange={setCustomer}
           workspaceId={workspaceId}
         />
@@ -223,24 +235,27 @@ export function CreateInboxOrderForm({
             {t("inboxPanel.productUnavailable")}
           </QuoteAlert>
         ) : null}
-        <CfRequests
-          added={cfInForm}
-          contactId={contactId}
-          onAdd={(draftId, line) => {
-            draft.addLine(line)
-            setCfAdded((current) => [
-              ...current.filter((added) => added.id !== draftId),
-              { id: draftId, productId: line.productId },
-            ])
-          }}
-          workspaceId={workspaceId}
-        />
+        {contactId ? (
+          <CfRequests
+            added={cfInForm}
+            contactId={contactId}
+            onAdd={(draftId, line) => {
+              draft.addLine(line)
+              setCfAdded((current) => [
+                ...current.filter((added) => added.id !== draftId),
+                { id: draftId, productId: line.productId ?? "" },
+              ])
+            }}
+            workspaceId={workspaceId}
+          />
+        ) : null}
         <ProductPicker
           currency={currency}
           onPick={draft.addLine}
           storeMoney={money}
           workspaceId={workspaceId}
         />
+        <CustomItemButton onAdd={draft.addLine} />
       </FormSection>
 
       <FormSection icon={CreditCardIcon} title={t("inboxPanel.payment")}>
@@ -369,9 +384,11 @@ export function CreateInboxOrderForm({
           {t("inboxPanel.needsBankAccount")}
         </p>
       ) : null}
-      <p className="text-muted-foreground text-xs">
-        {t("inboxPanel.confirmHint")}
-      </p>
+      {conversationId ? (
+        <p className="text-muted-foreground text-xs">
+          {t("inboxPanel.confirmHint")}
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Button
           disabled={create.isPending}
@@ -387,7 +404,7 @@ export function CreateInboxOrderForm({
         <Button
           disabled={
             create.isPending ||
-            !contactId ||
+            draft.hasIncompleteLine ||
             Boolean(quoteError) ||
             !draft.isQuoteCurrent ||
             missingAccount
@@ -413,7 +430,10 @@ function CustomerFields({
   workspaceId,
   customer,
   onChange,
+  full,
 }: {
+  /** The whole address, for an order with no chat to ask it in. */
+  full: boolean
   workspaceId: string
   customer: ReturnType<typeof useOrderDraft>["customer"]
   onChange: (customer: ReturnType<typeof useOrderDraft>["customer"]) => void
@@ -455,7 +475,14 @@ function CustomerFields({
           }}
         />
       </div>
+      {full ? <Input {...field("email")} inputMode="email" /> : null}
       <Input {...field("street")} />
+      {full ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Input {...field("subdistrict")} />
+          <Input {...field("zip")} inputMode="numeric" />
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Input {...field("city")} />
         <Input {...field("state")} />

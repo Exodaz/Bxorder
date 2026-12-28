@@ -5167,7 +5167,9 @@
       "authorizationUrlHint": "从你的 TikTok 应用页面（Basic Information）复制。必须是以 https:// 开头的 TikTok 地址。",
       "redirectUrl": "重定向 URL",
       "redirectUrlHint": "将此 URL 添加到 TikTok 应用的重定向 URL 中。"
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flowAnalytics": {
     "nodes": {
@@ -7879,7 +7881,9 @@
       "cfRequests": "CF 请求",
       "cfAdd": "添加到订单",
       "cfDismiss": "忽略",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "广告来源",

@@ -7589,7 +7589,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "מקור המודעה",
@@ -10867,7 +10869,9 @@
       "authorizationUrlHint": "העתק אותה מדף האפליקציה שלך ב-TikTok (Basic Information). חייבת להיות כתובת TikTok שמתחילה ב-https://.",
       "redirectUrl": "כתובת הפניה",
       "redirectUrlHint": "הוסף כתובת זו לכתובות ההפניה של האפליקציה ב-TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "billing": {
     "title": "חיוב",

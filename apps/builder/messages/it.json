@@ -1782,7 +1782,9 @@
       "authorizationUrlHint": "Copialo dalla pagina della tua app TikTok (Basic Information). Deve essere un indirizzo TikTok che inizia con https://.",
       "redirectUrl": "URL di reindirizzamento",
       "redirectUrlHint": "Aggiungi questo URL agli URL di reindirizzamento dell'app su TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "actions": {
     "scrollToBottom": "Scorri in fondo",
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Origine annuncio",

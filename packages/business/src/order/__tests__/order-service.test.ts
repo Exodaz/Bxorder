@@ -2457,3 +2457,34 @@ describe("corrections of an open order", () => {
     expect(mocks.emitOrderStatus).not.toHaveBeenCalled()
   })
 })
+
+describe("custom lines", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.getFresh.mockResolvedValue(settings({}))
+    mocks.findForOrder.mockResolvedValue([])
+  })
+
+  test("is priced as typed, with no product or stock", async () => {
+    const quote = await orderService.quote({
+      workspaceId: "ws1",
+      items: [{ name: "Gift wrap", unitPrice: 20, quantity: 2 }],
+    })
+
+    expect(quote.lines).toMatchObject([
+      { productId: null, name: "Gift wrap", unitPrice: 20, lineTotal: 40 },
+    ])
+    expect(quote.unavailable).toEqual([])
+    expect(mocks.findForOrder.mock.calls[0]?.[0].productIds).toEqual([])
+  })
+
+  test("without a price is left out", async () => {
+    const quote = await orderService.quote({
+      workspaceId: "ws1",
+      items: [{ name: "Gift wrap", quantity: 1 }],
+    })
+
+    expect(quote.lines).toEqual([])
+    expect(quote.unavailable).toMatchObject([{ name: "Gift wrap" }])
+  })
+})

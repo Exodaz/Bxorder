@@ -3200,7 +3200,9 @@
       "authorizationUrlHint": "Kopiér den fra din TikTok-appside (Basic Information). Den skal være en TikTok-adresse, der starter med https://.",
       "redirectUrl": "Omdirigerings-URL",
       "redirectUrlHint": "Tilføj denne URL til appens omdirigerings-URL'er på TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Annoncekilde",

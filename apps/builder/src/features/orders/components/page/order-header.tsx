@@ -158,17 +158,21 @@ export function OrderHeader({
         status={order.status}
         workspaceId={workspaceId}
       />
-      {chat ? (
-        <Button
-          nativeButton={false}
-          render={<Link href={`${chat}&panel=order`} />}
-          size="sm"
-          variant="outline"
-        >
-          <PlusIcon />
-          {t("orders.page.newOrder")}
-        </Button>
-      ) : null}
+      <Button
+        nativeButton={false}
+        render={
+          <Link
+            href={
+              chat ? `${chat}&panel=order` : `/space/${workspaceId}/orders/new`
+            }
+          />
+        }
+        size="sm"
+        variant="outline"
+      >
+        <PlusIcon />
+        {t("orders.page.newOrder")}
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={

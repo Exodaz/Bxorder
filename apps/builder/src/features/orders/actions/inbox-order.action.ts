@@ -15,7 +15,7 @@ import {
  * the same `orderService.place` `orders.create` calls with `conversationId`.
  */
 export const createInboxOrderAction = workspaceActionClient
-  .bindArgsSchemas([zodBigintAsString(), zodBigintAsString()])
+  .bindArgsSchemas([zodBigintAsString(), zodBigintAsString().nullable()])
   .inputSchema(createInboxOrderRequest)
   .action(
     async ({

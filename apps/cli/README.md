@@ -1761,7 +1761,7 @@ chatbotx orders list                                    # [--status --source --p
 chatbotx orders export                                  # The same filters as list, as one CSV (up to 5000 rows)
 chatbotx orders get <id>                                # Lines, totals and status history
 chatbotx orders quote --items <json>                    # What create would charge now [--shippingType --shippingTotal --discountAmount --discountCode]; writes nothing
-chatbotx orders create --items <json>                   # From product ids [--paymentMethod cod|stripe|paypal|bankTransfer --markPaid --conversationId --shippingTotal --discountAmount --contact --customerName --customerPhone --shippingAddress --note]; a line may carry `unitPrice`
+chatbotx orders create --items <json>                   # From product ids, or custom lines {name,unitPrice,quantity} [--paymentMethod cod|stripe|paypal|bankTransfer --markPaid --conversationId --shippingTotal --discountAmount --contact --customerName --customerPhone --shippingAddress --note]; a line may carry `unitPrice`
 chatbotx orders update <id>                             # Customer details only [--customerName --customerPhone --customerEmail --shippingAddress --note --shippingType delivery|pickup --confirmAddress true]
 chatbotx orders items update <id> --items <json>         # New whole list for an unpaid, unsent order [--shippingTotal --discountAmount --discountCode]; moves stock, messages nobody
 chatbotx orders bill-link list <id>                      # The public bill page's `url`; messages nobody

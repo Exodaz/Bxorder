@@ -23,12 +23,15 @@ import {
   type StoreCurrencyFormat,
 } from "../../lib/order-money"
 import type { OrderDetailResource } from "../../schema/public"
+import { CustomItemButton } from "../inbox/create-order/custom-item-button"
 import { loadDraftVariants } from "../inbox/create-order/draft-line"
 import { MoneyInput } from "../inbox/create-order/money-input"
 import { OrderLineRow } from "../inbox/create-order/order-line-row"
 import { ProductPicker } from "../inbox/create-order/product-picker"
 import {
   type DraftLine,
+  isLineComplete,
+  itemOfLine,
   quoteLineFor,
 } from "../inbox/create-order/use-order-draft"
 
@@ -154,23 +157,30 @@ function ItemsSummary({ order, store, editable, onEditingChange }: Props) {
  * from the product again; any other keeps the price it was charged.
  */
 const draftOf = (order: OrderDetailResource): DraftLine[] =>
-  order.items.flatMap((item) =>
+  order.items.map((item) =>
     item.productId
-      ? [
-          {
-            key: item.id,
-            productId: item.productId,
-            name: item.name,
-            variantId: item.variantId,
-            variants: item.variantId
-              ? [{ id: item.variantId, label: item.variantLabel ?? "" }]
-              : [],
-            price: item.unitPrice,
-            quantity: item.quantity,
-            agreedPrice: item.discountPercent === 0 ? item.unitPrice : null,
-          },
-        ]
-      : [],
+      ? {
+          key: item.id,
+          productId: item.productId,
+          name: item.name,
+          variantId: item.variantId,
+          variants: item.variantId
+            ? [{ id: item.variantId, label: item.variantLabel ?? "" }]
+            : [],
+          price: item.unitPrice,
+          quantity: item.quantity,
+          agreedPrice: item.discountPercent === 0 ? item.unitPrice : null,
+        }
+      : // A custom line, or a product since deleted: kept as it was charged.
+        {
+          key: item.id,
+          productId: null,
+          name: [item.name, item.variantLabel].filter(Boolean).join(" "),
+          variantId: null,
+          variants: [],
+          quantity: item.quantity,
+          agreedPrice: item.unitPrice,
+        },
   )
 
 function ItemsEditor({
@@ -190,7 +200,6 @@ function ItemsEditor({
   const [keepCode, setKeepCode] = useState(true)
   const code = keepCode ? order.discountCode : null
   const queryClient = useQueryClient()
-  const removed = order.items.filter((item) => !item.productId)
   const money = (amount: number) =>
     formatOrderMoney(amount, order.currency, store)
 
@@ -200,7 +209,11 @@ function ItemsEditor({
     queryFn: async () => {
       const loaded = await Promise.all(
         draftOf(order)
-          .filter((line) => line.variantId)
+          .flatMap((line) =>
+            line.productId && line.variantId
+              ? [{ key: line.key, productId: line.productId }]
+              : [],
+          )
           .map(async (line) => ({
             key: line.key,
             ...(await loadDraftVariants(
@@ -236,12 +249,7 @@ function ItemsEditor({
   })
 
   const terms = {
-    items: lines.map((line) => ({
-      productId: line.productId,
-      variantId: line.variantId,
-      quantity: line.quantity,
-      unitPrice: line.agreedPrice,
-    })),
+    items: lines.filter(isLineComplete).map(itemOfLine),
     shippingTotal: shipping ?? 0,
     discountAmount: discount && discount > 0 ? discount : null,
   }
@@ -253,7 +261,7 @@ function ItemsEditor({
         discountCode: code ?? undefined,
         shippingType: order.shippingType ?? undefined,
       },
-      enabled: lines.length > 0,
+      enabled: terms.items.length > 0,
       placeholderData: keepPreviousData,
       refetchOnWindowFocus: false,
       retry: false,
@@ -279,13 +287,6 @@ function ItemsEditor({
       {hasSlips ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900 text-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
           {t("slipWarning")}
-        </p>
-      ) : null}
-      {removed.length > 0 ? (
-        <p className="text-destructive text-xs">
-          {t("removedProduct", {
-            names: removed.map((item) => item.name).join(", "),
-          })}
         </p>
       ) : null}
       <ul className="divide-y rounded-md border">
@@ -316,6 +317,9 @@ function ItemsEditor({
         onPick={(line) => setLines((current) => [...current, line])}
         storeMoney={money}
         workspaceId={workspaceId}
+      />
+      <CustomItemButton
+        onAdd={(line) => setLines((current) => [...current, line])}
       />
       {order.shippingType === "pickup" ? null : (
         <Label className="grid gap-1 font-normal">
@@ -369,7 +373,9 @@ function ItemsEditor({
           {t("cancelEdit")}
         </Button>
         <Button
-          disabled={save.isPending || lines.length === 0}
+          disabled={
+            save.isPending || lines.length === 0 || !lines.every(isLineComplete)
+          }
           onClick={() =>
             save.execute({
               ...terms,

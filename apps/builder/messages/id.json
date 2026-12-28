@@ -3200,7 +3200,9 @@
       "authorizationUrlHint": "Salin dari halaman aplikasi TikTok Anda (Basic Information). Harus alamat TikTok yang diawali https://.",
       "redirectUrl": "URL pengalihan",
       "redirectUrlHint": "Tambahkan URL ini ke URL pengalihan aplikasi di TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Sumber iklan",

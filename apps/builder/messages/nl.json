@@ -2926,7 +2926,9 @@
       "authorizationUrlHint": "Kopieer deze van de TikTok-apppagina (Basic Information). Het moet een TikTok-adres zijn dat met https:// begint.",
       "redirectUrl": "Doorverwijs-URL",
       "redirectUrlHint": "Voeg deze URL toe aan de doorverwijs-URL's van de app op TikTok."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "condition": {
     "unknownValue": "Onbekend",
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Advertentiebron",

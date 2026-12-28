@@ -3447,7 +3447,9 @@
       "authorizationUrlHint": "TikTok uygulama sayfanızdan (Basic Information) kopyalayın. https:// ile başlayan bir TikTok adresi olmalıdır.",
       "redirectUrl": "Yönlendirme URL'si",
       "redirectUrlHint": "Bu URL'yi TikTok'taki uygulamanın yönlendirme URL'lerine ekleyin."
-    }
+    },
+    "subdistrict": "Subdistrict",
+    "zip": "Postcode"
   },
   "flows": {
     "export": {
@@ -10208,7 +10210,9 @@
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
       "cfDismiss": "Dismiss",
-      "needsBankAccount": "Add a bank account on the Payments page first"
+      "needsBankAccount": "Add a bank account on the Payments page first",
+      "customItem": "Custom item",
+      "customItemName": "Item name"
     },
     "adSource": {
       "label": "Reklam kaynağı",
