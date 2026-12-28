@@ -2834,6 +2834,51 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "liveSales.addItem",
+    "path": "/v1/live-sales/{id}/items",
+  },
+  {
+    "method": "POST",
+    "operationId": "liveSales.assignComment",
+    "path": "/v1/live-sales/comments/{commentId}/assign",
+  },
+  {
+    "method": "POST",
+    "operationId": "liveSales.create",
+    "path": "/v1/live-sales",
+  },
+  {
+    "method": "GET",
+    "operationId": "liveSales.get",
+    "path": "/v1/live-sales/{id}",
+  },
+  {
+    "method": "GET",
+    "operationId": "liveSales.list",
+    "path": "/v1/live-sales",
+  },
+  {
+    "method": "GET",
+    "operationId": "liveSales.listBroadcasts",
+    "path": "/v1/live-broadcasts",
+  },
+  {
+    "method": "DELETE",
+    "operationId": "liveSales.removeItem",
+    "path": "/v1/live-sales/{id}/items/{itemId}",
+  },
+  {
+    "method": "POST",
+    "operationId": "liveSales.resolveComment",
+    "path": "/v1/live-sales/comments/{commentId}/resolve",
+  },
+  {
+    "method": "PATCH",
+    "operationId": "liveSales.update",
+    "path": "/v1/live-sales/{id}",
+  },
+  {
+    "method": "POST",
     "operationId": "magicLinks.create",
     "path": "/v1/magic-links",
   },

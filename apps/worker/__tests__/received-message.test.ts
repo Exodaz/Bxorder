@@ -361,6 +361,8 @@ const mockRecordContactActivity = vi.hoisted(() =>
 )
 
 vi.mock("@chatbotx.io/business", () => ({
+  // No open live sale: comments go the ordinary way.
+  liveSaleService: { receive: vi.fn(async () => false) },
   adsAttributionHints: mockAdsAttributionHints,
   enqueueAdsAttributionRecountForTouches: mockEnqueueAdsRecount,
   isAdsAttributionEnabled: () => true,

@@ -96,6 +96,7 @@ import { zaloPersonalPublicRouter } from "@/features/integration-zalo-personal/a
 import { integrationsPublicRouter } from "@/features/integrations/api/public"
 import { ishipPublicRouter } from "@/features/iship/api/public"
 import { leaderboardsPublicRouter } from "@/features/leaderboards/api/public"
+import { liveSalesPublicRouter } from "@/features/live-sales/api/public"
 import { magicLinksPublicRouter } from "@/features/magic-links/api/public"
 import { mePublicRouter } from "@/features/me/api/public"
 import { mediaLibraryPublicRouter } from "@/features/media-library/api/public"
@@ -266,6 +267,7 @@ export const publicRouter = {
   openHours: openHoursPublicRouter,
   orders: ordersPublicRouter,
   cfDrafts: cfDraftsPublicRouter,
+  liveSales: liveSalesPublicRouter,
   activityLogs: activityLogPublicRouter,
   paymentAccounts: paymentAccountsPublicRouter,
   paymentProviders: paymentProvidersPublicRouter,

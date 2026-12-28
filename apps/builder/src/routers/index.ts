@@ -451,6 +451,11 @@ export const router = {
       default: m.platformCredentialsAPI,
     })),
   ),
+  liveSalesAPI: lazy(() =>
+    import("@/features/live-sales/api").then((m) => ({
+      default: m.liveSalesAPI,
+    })),
+  ),
   ordersAPI: lazy(() =>
     import("@/features/orders/api").then((m) => ({ default: m.ordersAPI })),
   ),

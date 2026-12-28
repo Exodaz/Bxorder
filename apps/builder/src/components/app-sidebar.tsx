@@ -78,6 +78,7 @@ type SidebarNavItem = {
 /** The pages of the `(e-commerce)` group, as the Ecommerce entry lists them. */
 const ECOMMERCE_PAGES = [
   ["orders", "orders.title"],
+  ["live-sales", "liveSales.title"],
   ["products", "products.title"],
   ["payments", "paymentAccounts.title"],
   ["discount-codes", "discountCodes.title"],

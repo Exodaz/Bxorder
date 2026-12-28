@@ -1779,6 +1779,15 @@ chatbotx orders payment-method update <id> --paymentMethod cod|bankTransfer  # U
 chatbotx orders tracking add <id> --trackingNumber <n>  # [--trackingCompany --trackingUrl --notify false]
 chatbotx orders tracking delete <id>                    # Takes a wrong number off
 chatbotx orders slip-upload add <id> --image <base64>   # A slip the store already has
+chatbotx live-sales list                                  # CF Live sales, newest first
+chatbotx live-broadcasts list                             # Live videos a sale can read comments from
+chatbotx live-sales create --title <t> --paymentMethod cod|bankTransfer  # [--channelPostId --paymentAccountId --shippingTotal --autoCapture]
+chatbotx live-sales get <id>                              # Items (stock, reserved, available), comments, bill totals
+chatbotx live-sales update <id>                           # Only what is given; --status closed stops reading comments
+chatbotx live-sales item add <id> --productId <id> --code A1 --price <n>  # [--variantId]
+chatbotx live-sales item delete <id> <itemId>             # Bills already made stay
+chatbotx live-sales comments-assign <commentId> --itemId <id>  # Bill a comment and send it privately [--quantity]
+chatbotx live-sales comments-resolve <commentId> --decision merge|separate|dismiss
 ```
 
 An order paid online (`--paymentMethod stripe|paypal`, needs `--contact`) waits

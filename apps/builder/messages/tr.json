@@ -19772,5 +19772,56 @@
       "settingsChanged": "Settings changed",
       "failed": "Failed"
     }
+  },
+  "liveSales": {
+    "title": "CF Live",
+    "newSale": "New live sale",
+    "saleName": "Name",
+    "open": "Open sale",
+    "empty": "No live sales yet.",
+    "status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "broadcast": "Live broadcast",
+    "noBroadcast": "Not live yet",
+    "payment": "Payment method",
+    "shipping": "Delivery fee per bill",
+    "variant": "Option",
+    "code": "CF code",
+    "price": "Price",
+    "addItem": "Add",
+    "removeItem": "Remove item",
+    "stock": "Stock",
+    "reserved": "Reserved",
+    "available": "Available",
+    "autoCapture": "Capture automatically",
+    "close": "Close sale",
+    "reopen": "Reopen sale",
+    "paidBills": "Paid bills",
+    "unpaidBills": "Unpaid bills",
+    "totalSales": "Total sales",
+    "tabs": {
+      "all": "All",
+      "unmatched": "Not captured"
+    },
+    "noComments": "No comments yet.",
+    "drag": "Drag onto an item",
+    "assign": "Add to item…",
+    "notSent": "Bill not sent",
+    "states": {
+      "new": "Reading",
+      "unmatched": "Not captured",
+      "pending": "Waiting",
+      "draft": "Draft",
+      "waitingMerge": "Waiting to merge",
+      "ordered": "Ordered",
+      "dismissed": "Dismissed"
+    },
+    "decisions": {
+      "merge": "Merge into bill",
+      "separate": "New bill",
+      "dismiss": "Dismiss"
+    }
   }
 }
