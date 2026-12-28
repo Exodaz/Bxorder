@@ -7780,7 +7780,8 @@
       "refunded": "已退款",
       "awaitingPayment": "等待付款",
       "payOnDelivery": "货到付款",
-      "notPaid": "未付款"
+      "notPaid": "未付款",
+      "awaitingTransfer": "Awaiting transfer"
     },
     "paymentUntil": "截至 {time}",
     "paymentExpiredCancelReason": "未在规定时间内收到付款。",
@@ -7877,7 +7878,8 @@
       "addressConfirmed": "客户已确认地址",
       "cfRequests": "CF 请求",
       "cfAdd": "添加到订单",
-      "cfDismiss": "忽略"
+      "cfDismiss": "忽略",
+      "needsBankAccount": "Add a bank account on the Payments page first"
     },
     "adSource": {
       "label": "广告来源",
@@ -19625,7 +19627,8 @@
       "packed": "已打包",
       "shipped": "已发货",
       "done": "已完成",
-      "cancelled": "已取消"
+      "cancelled": "已取消",
+      "awaitingConfirmation": "Awaiting confirmation"
     }
   },
   "iship": {

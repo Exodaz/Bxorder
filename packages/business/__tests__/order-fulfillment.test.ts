@@ -61,7 +61,10 @@ describe("orderStageOf", () => {
     [{ paymentStatus: "unpaid" }, "awaitingPayment"],
     [{ addressConfirmedAt: null }, "paid"],
     [{}, "readyToPack"],
-    [{ paymentStatus: "unpaid", paymentMethod: "cod" }, "awaitingPayment"],
+    [
+      { paymentStatus: "unpaid", paymentMethod: "cod" },
+      "awaitingConfirmation",
+    ],
     [
       { paymentStatus: "unpaid", paymentMethod: "cod", status: "accepted" },
       "readyToPack",

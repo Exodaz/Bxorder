@@ -293,7 +293,8 @@ export const stockroomRepository = {
    * being applied may have been read before they left).
    */
   async committedBySku(
-    input: { workspaceId: string; productId: string; since: Date },
+    /** `since` null counts every sent order: the warehouse never heard of it. */
+    input: { workspaceId: string; productId: string; since: Date | null },
     tx: DatabaseClient,
   ): Promise<Map<string, number>> {
     const sentSince = tx
@@ -304,7 +305,9 @@ export const stockroomRepository = {
         and(
           eq(orderModel.workspaceId, input.workspaceId),
           inArray(orderStatusHistoryModel.toStatus, ["shipped", "concluded"]),
-          gte(orderStatusHistoryModel.createdAt, input.since),
+          input.since
+            ? gte(orderStatusHistoryModel.createdAt, input.since)
+            : undefined,
         ),
       )
     const rows = await tx

@@ -7490,7 +7490,8 @@
       "refunded": "הוחזר",
       "awaitingPayment": "ממתין לתשלום",
       "payOnDelivery": "תשלום במסירה",
-      "notPaid": "לא שולם"
+      "notPaid": "לא שולם",
+      "awaitingTransfer": "Awaiting transfer"
     },
     "paymentUntil": "עד {time}",
     "paymentExpiredCancelReason": "התשלום לא התקבל בזמן.",
@@ -7587,7 +7588,8 @@
       "addressConfirmed": "Address confirmed by the customer",
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
-      "cfDismiss": "Dismiss"
+      "cfDismiss": "Dismiss",
+      "needsBankAccount": "Add a bank account on the Payments page first"
     },
     "adSource": {
       "label": "מקור המודעה",
@@ -19625,7 +19627,8 @@
       "packed": "Packed",
       "shipped": "Shipped",
       "done": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "awaitingConfirmation": "Awaiting confirmation"
     }
   },
   "iship": {

@@ -66,6 +66,14 @@ export const quoteLineFor = (
       (line.agreedPrice === null || quoted.unitPrice === line.agreedPrice),
   )
 
+/** A product the warehouse sends without a price, and none agreed yet. */
+export const lineNeedsPrice = (line: DraftLine): boolean => {
+  const listPrice =
+    line.variants.find((variant) => variant.id === line.variantId)?.price ??
+    line.price
+  return line.agreedPrice === null && listPrice !== undefined && listPrice <= 0
+}
+
 export const clampQuantity = (quantity: number) =>
   Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(quantity) || 1))
 

@@ -233,20 +233,6 @@ export function OrderBoard({
                 workspaceId={workspaceId}
               />
             ) : null}
-            {/* A new order nobody pays first: confirming it is the next step. */}
-            {order.status === "pending" &&
-            !editing &&
-            !canMarkOrderPaid(order) &&
-            !isOnlinePaymentMethod(order.paymentMethod) ? (
-              <OrderStatusActions
-                awaitingPayment={false}
-                only="accepted"
-                orderId={order.id}
-                refundAmount={null}
-                status={order.status}
-                workspaceId={workspaceId}
-              />
-            ) : null}
             {stage === "readyToPack" ? (
               <Button
                 disabled={pack.isPending || form.dirty || editing}

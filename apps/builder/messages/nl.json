@@ -10109,7 +10109,8 @@
       "refunded": "Terugbetaald",
       "awaitingPayment": "Wacht op betaling",
       "payOnDelivery": "Betalen bij levering",
-      "notPaid": "Niet betaald"
+      "notPaid": "Niet betaald",
+      "awaitingTransfer": "Awaiting transfer"
     },
     "paymentUntil": "tot {time}",
     "paymentExpiredCancelReason": "Betaling niet op tijd ontvangen.",
@@ -10206,7 +10207,8 @@
       "addressConfirmed": "Address confirmed by the customer",
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
-      "cfDismiss": "Dismiss"
+      "cfDismiss": "Dismiss",
+      "needsBankAccount": "Add a bank account on the Payments page first"
     },
     "adSource": {
       "label": "Advertentiebron",
@@ -19625,7 +19627,8 @@
       "packed": "Packed",
       "shipped": "Shipped",
       "done": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "awaitingConfirmation": "Awaiting confirmation"
     }
   },
   "iship": {

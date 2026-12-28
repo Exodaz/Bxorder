@@ -980,10 +980,11 @@ class OrderService extends BaseService {
           source: input.source,
           ...payment,
           paymentAccount:
-            input.paymentAccountId && payment.paymentMethod === "bankTransfer"
-              ? await storePaymentAccountService.snapshot({
+            payment.paymentMethod === "bankTransfer"
+              ? await storePaymentAccountService.forOrder({
                   workspaceId: input.workspaceId,
                   id: input.paymentAccountId,
+                  required: !input.markPaid,
                 })
               : null,
           currency,

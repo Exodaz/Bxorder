@@ -162,7 +162,9 @@ class StockroomService extends BaseService {
           const created = await this.apply({
             workspaceId,
             products: toStockroomProducts(rows),
-            since,
+            // Without posting, the warehouse never takes a sale off its own
+            // count, so every sold unit stays held here.
+            since: row.postEnabled ? since : null,
           })
           await stockroomRepository.updateIntegration({
             workspaceId,
@@ -189,7 +191,7 @@ class StockroomService extends BaseService {
   private async apply(input: {
     workspaceId: string
     products: StockroomProductData[]
-    since: Date
+    since: Date | null
   }) {
     const { workspaceId, since } = input
     const settings = await ecommerceSettingsRepository.find(workspaceId)

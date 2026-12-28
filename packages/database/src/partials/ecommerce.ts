@@ -244,6 +244,7 @@ export const ABANDONED_CART_DELAY_MINUTES = [
  * itself, so it cannot disagree with its status and payment.
  */
 export const orderStages = z.enum([
+  "awaitingConfirmation",
   "awaitingPayment",
   "paid",
   "readyToPack",
@@ -277,9 +278,10 @@ export const orderStageOf = (order: {
   const accepted = order.status === "accepted"
   if (order.paymentStatus !== "paid") {
     // Cash is collected on delivery: once confirmed it is packed unpaid.
-    return order.paymentMethod === "cod" && accepted
-      ? "readyToPack"
-      : "awaitingPayment"
+    if (order.paymentMethod !== "cod") {
+      return "awaitingPayment"
+    }
+    return accepted ? "readyToPack" : "awaitingConfirmation"
   }
   return accepted || order.addressConfirmedAt || order.shippingType === "pickup"
     ? "readyToPack"

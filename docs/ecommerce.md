@@ -164,7 +164,7 @@ conversation).
   (`orderService.findLatestByPhone`), and nothing for a member who may not
   see phone numbers. Editing details sends only the fields the member changed,
   so a phone hidden from them is never cleared.
-- **Bank transfer.** `paymentMethod: "bankTransfer"` is settled by hand, like
+- **Bank transfer.** An order not yet paid copies the named account, else the default one, and is refused with `orderBankAccountRequired` when the store has none. `paymentMethod: "bankTransfer"` is settled by hand, like
   cash on delivery (`isManuallySettledPaymentMethod`); it is never offered at
   the web shop checkout (store settings take `checkoutPaymentMethods` only).
   `markPaid: true` stores the order paid at once and emits `orderPaid`; an
@@ -786,7 +786,7 @@ add-ons in the web shop.
 - A bank transfer can be marked paid while the order is still `pending`; cash on delivery still needs the order confirmed first.
 - Payment slips (`OrderPaymentSlip`, `orderSlipService`, `orders.*Slip*`) come from the bill page or from **Use as slip** on a picture in the chat. Files sit under the bucket's `private/` prefix and are only served to members. The slip's QR text is stored to flag the same slip sent for another order; nothing is verified with a bank, and a member still marks the order paid. An order with a slip is not auto-cancelled by the stockroom reservation window.
 - The bill page takes the delivery address: the customer pastes name, phone and address, `thaiAddressService.parse` (also `thaiAddresses.parse` / `.search`) splits it, and they check and confirm it (`orderBillService.confirmAddress`, `Order.addressConfirmedAt`). Stored as `line1`, `line2` = ตำบล, `city` = อำเภอ, `state` = จังหวัด. Data: `thai-address-database` (ISC).
-- Fulfillment: `orderStageOf` derives where an order stands (no extra status). Paid with a confirmed address (or a confirmed cash order) is **Ready to pack** (`orders.list?readyToPack=true`). `orderFulfillmentService.markPacked` (`orders.markPacked`) sets `Order.packedAt`; `.ship` (`orders.setTracking`) stores the tracking number, marks it shipped and messages the customer once. Both accept a still pending order first. Tracking is typed in, or comes from a booked iShip parcel.
+- Fulfillment: `orderStageOf` derives where an order stands (no extra status). A cash order not yet accepted is `awaitingConfirmation`. A THB store's customer messages are in Thai whatever the workspace language (`resolveCustomerMessageLanguage`). Paid with a confirmed address (or a confirmed cash order) is **Ready to pack** (`orders.list?readyToPack=true`). `orderFulfillmentService.markPacked` (`orders.markPacked`) sets `Order.packedAt`; `.ship` (`orders.setTracking`) stores the tracking number, marks it shipped and messages the customer once. Both accept a still pending order first. Tracking is typed in, or comes from a booked iShip parcel.
 - CF: a customer's chat message or comment starting `CF <code>` (`CF A1 x2`) is noted as a `CfDraft` (`orderCfService`, `cfDrafts.*`). Nothing is ordered, reserved or replied to; a member adds it to the Inbox order form and creates the order.
 - Not built yet: slip verification, Moneyspace, carrier (iShip) tracking.
 

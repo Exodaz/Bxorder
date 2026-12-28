@@ -57,6 +57,7 @@ export function BillView({
   ].filter((row) => row.amount !== 0)
   const stage = orderStageOf(order)
   const stageText: Record<OrderStage, string> = {
+    awaitingConfirmation: t.stageAwaitingConfirmation,
     awaitingPayment: slipCount > 0 ? t.stageSlip : t.stageAwaitingPayment,
     paid: t.stagePaid,
     readyToPack: t.stageReadyToPack,

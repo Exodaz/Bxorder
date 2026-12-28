@@ -41,6 +41,7 @@ import { ProductPicker } from "./create-order/product-picker"
 import {
   accountChoice,
   isOnlineChoice,
+  lineNeedsPrice,
   quoteLineFor,
   useOrderDraft,
 } from "./create-order/use-order-draft"
@@ -99,6 +100,16 @@ export function CreateInboxOrderForm({
   const quote = draft.quote?.data
   const quoteError = draft.quote?.error
   const totals = quote?.totals
+  // A line waiting for its price says so itself; it is not out of stock.
+  const unavailable = (quote?.unavailable ?? []).filter(
+    (item) =>
+      !draft.lines.some(
+        (line) =>
+          line.productId === item.productId &&
+          line.variantId === (item.variantId ?? null) &&
+          lineNeedsPrice(line),
+      ),
+  )
   const accounts = store?.paymentAccounts ?? []
   const defaultAccount =
     accounts.find((account) => account.isDefault) ?? accounts[0]
@@ -121,6 +132,8 @@ export function CreateInboxOrderForm({
   // Cash on delivery and online money cannot have arrived already.
   const canBePaid = payment !== "cod" && !isOnlineChoice(payment)
   const alreadyPaid = draft.alreadyPaid && canBePaid
+  // A transfer still to come needs somewhere to go.
+  const missingAccount = payment === "bankTransfer" && !alreadyPaid
   const due = alreadyPaid ? 0 : (totals?.total ?? 0)
   const totalQuantity = draft.lines.reduce(
     (sum, line) => sum + line.quantity,
@@ -203,11 +216,9 @@ export function CreateInboxOrderForm({
             </ul>
           )}
         </div>
-        {quote && quote.unavailable.length > 0 ? (
+        {unavailable.length > 0 ? (
           <QuoteAlert>
-            {quote.unavailable
-              .map((item) => item.name ?? item.productId)
-              .join(", ")}
+            {unavailable.map((item) => item.name ?? item.productId).join(", ")}
             {": "}
             {t("inboxPanel.productUnavailable")}
           </QuoteAlert>
@@ -353,6 +364,11 @@ export function CreateInboxOrderForm({
           {money(due)}
         </span>
       </div>
+      {missingAccount ? (
+        <p className="text-destructive text-xs">
+          {t("inboxPanel.needsBankAccount")}
+        </p>
+      ) : null}
       <p className="text-muted-foreground text-xs">
         {t("inboxPanel.confirmHint")}
       </p>
@@ -373,7 +389,8 @@ export function CreateInboxOrderForm({
             create.isPending ||
             !contactId ||
             Boolean(quoteError) ||
-            !draft.isQuoteCurrent
+            !draft.isQuoteCurrent ||
+            missingAccount
           }
           onClick={submit}
           type="button"

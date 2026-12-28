@@ -7780,7 +7780,8 @@
       "refunded": "Återbetald",
       "awaitingPayment": "Väntar på betalning",
       "payOnDelivery": "Betalning vid leverans",
-      "notPaid": "Ej betald"
+      "notPaid": "Ej betald",
+      "awaitingTransfer": "Awaiting transfer"
     },
     "paymentUntil": "till {time}",
     "paymentExpiredCancelReason": "Betalningen togs inte emot i tid.",
@@ -7877,7 +7878,8 @@
       "addressConfirmed": "Address confirmed by the customer",
       "cfRequests": "CF requests",
       "cfAdd": "Add to order",
-      "cfDismiss": "Dismiss"
+      "cfDismiss": "Dismiss",
+      "needsBankAccount": "Add a bank account on the Payments page first"
     },
     "adSource": {
       "label": "Annonskälla",
@@ -19625,7 +19627,8 @@
       "packed": "Packed",
       "shipped": "Shipped",
       "done": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "awaitingConfirmation": "Awaiting confirmation"
     }
   },
   "iship": {

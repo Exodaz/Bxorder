@@ -121,6 +121,18 @@ const formatAddress = (
     return [strings.pickup, context.storeAddress].filter(Boolean).join(": ")
   }
   const address = order.shippingAddress
+  // Thai addresses run from the house outwards: line2 is the subdistrict.
+  if (context.language === "th") {
+    return [
+      address?.line1,
+      address?.line2,
+      address?.city,
+      address?.state,
+      address?.zip,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  }
   return [
     address?.country,
     address?.state,
@@ -182,7 +194,7 @@ export const buildOrderConfirmationText = (
       : []),
     ...(order.couponDiscount > 0
       ? [
-          `${strings.coupon(order.discountCode ?? "")}: ${money(-order.couponDiscount, order, context)}`,
+          `${order.discountCode ? strings.coupon(order.discountCode) : strings.discount}: ${money(-order.couponDiscount, order, context)}`,
         ]
       : []),
     "",

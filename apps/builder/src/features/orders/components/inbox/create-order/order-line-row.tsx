@@ -16,6 +16,7 @@ import { MoneyInput } from "./money-input"
 import {
   clampQuantity,
   type DraftLine,
+  lineNeedsPrice,
   type QuoteLine,
 } from "./use-order-draft"
 
@@ -46,13 +47,7 @@ export function OrderLineRow({
   onRemove: () => void
 }) {
   const t = useTranslations("orders")
-  const listPrice =
-    line.variants.find((variant) => variant.id === line.variantId)?.price ??
-    line.price
-  const needsPrice =
-    !quoted && line.agreedPrice === null && listPrice !== undefined
-      ? listPrice <= 0
-      : false
+  const needsPrice = !quoted && lineNeedsPrice(line)
   return (
     <li className="grid gap-1.5 px-2 py-2">
       <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_6rem_1.75rem] items-center gap-2">

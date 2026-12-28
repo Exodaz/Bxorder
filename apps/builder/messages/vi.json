@@ -10464,7 +10464,8 @@
       "refunded": "Đã hoàn tiền",
       "awaitingPayment": "Chờ thanh toán",
       "payOnDelivery": "Thu khi giao hàng",
-      "notPaid": "Chưa thanh toán"
+      "notPaid": "Chưa thanh toán",
+      "awaitingTransfer": "Chờ chuyển khoản"
     },
     "paymentUntil": "đến {time}",
     "paymentExpiredCancelReason": "Không nhận được thanh toán kịp thời hạn.",
@@ -10561,7 +10562,8 @@
       "addressConfirmed": "Khách đã xác nhận địa chỉ",
       "cfRequests": "Yêu cầu CF",
       "cfAdd": "Thêm vào đơn",
-      "cfDismiss": "Bỏ qua"
+      "cfDismiss": "Bỏ qua",
+      "needsBankAccount": "Hãy thêm tài khoản ngân hàng ở trang Thanh toán trước"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",
@@ -19625,7 +19627,8 @@
       "packed": "Đã đóng gói",
       "shipped": "Đã gửi",
       "done": "Hoàn tất",
-      "cancelled": "Đã hủy"
+      "cancelled": "Đã hủy",
+      "awaitingConfirmation": "Chờ xác nhận"
     }
   },
   "iship": {

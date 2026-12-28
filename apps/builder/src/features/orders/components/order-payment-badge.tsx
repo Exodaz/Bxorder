@@ -22,6 +22,7 @@ type PaymentState =
   | "paid"
   | "refunded"
   | "awaitingPayment"
+  | "awaitingTransfer"
   | "payOnDelivery"
   | "notPaid"
 
@@ -39,8 +40,11 @@ const paymentState = (order: OrderPayment): PaymentState => {
   if (order.status === "cancelled") {
     return "notPaid"
   }
-  return isOnlinePaymentMethod(order.paymentMethod)
-    ? "awaitingPayment"
+  if (isOnlinePaymentMethod(order.paymentMethod)) {
+    return "awaitingPayment"
+  }
+  return order.paymentMethod === "bankTransfer"
+    ? "awaitingTransfer"
     : "payOnDelivery"
 }
 
@@ -49,6 +53,8 @@ const STATE_CLASSES: Record<PaymentState, string> = {
   refunded:
     "border-transparent bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
   awaitingPayment:
+    "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
+  awaitingTransfer:
     "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
   payOnDelivery: "text-muted-foreground",
   notPaid: "text-muted-foreground",

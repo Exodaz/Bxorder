@@ -33,6 +33,9 @@ nothing and records `syncError`.
 - A variant's stock is Stockroom `available` minus the units in `pending` and
   `accepted` orders (and orders sent while the sync ran). Orders take stock from
   the variant when they are placed.
+- With `postEnabled` off, Stockroom never hears of a sale, so `shipped` and
+  `concluded` units stay subtracted for good. Taking the same units off in
+  Stockroom by hand counts them twice.
 
 ## Statuses
 

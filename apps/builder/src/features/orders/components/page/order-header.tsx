@@ -50,6 +50,7 @@ import { DeleteOrderDialog } from "../delete-order-dialog"
 import { OrderStatusActions } from "../order-status-actions"
 
 const STAGE_CLASSES: Record<OrderStage, string> = {
+  awaitingConfirmation: "bg-amber-600 text-white",
   awaitingPayment: "bg-red-600 text-white",
   paid: "bg-amber-500 text-white",
   readyToPack: "bg-blue-600 text-white",
