@@ -215,8 +215,10 @@ function BankSelect({
       <SelectContent>
         {options.map((name) => (
           <SelectItem key={name} value={name}>
-            <BankLogo bankName={name} size={20} />
-            {name}
+            <span className="flex items-center gap-2">
+              <BankLogo bankName={name} size={24} />
+              {name}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

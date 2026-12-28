@@ -45,7 +45,8 @@ export const THAI_BANKS: ThaiBank[] = [
   {
     code: "ttb",
     name: "ธนาคารทหารไทยธนชาต",
-    color: "#ecf0f1",
+    // The logo is white, so not the pale colour its source lists.
+    color: "#1279be",
     aliases: ["ทหารไทย", "ธนชาต", "ทีทีบี", "tmbthanachart"],
   },
   {

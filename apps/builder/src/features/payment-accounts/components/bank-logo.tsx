@@ -16,7 +16,7 @@ export function BankLogo({
     // biome-ignore lint/performance/noImgElement: a small static SVG, nothing for the image optimizer to do
     <img
       alt=""
-      className="shrink-0 rounded-lg"
+      className="shrink-0 rounded-md"
       height={size}
       src={`/banks/${bank.code}.svg`}
       style={{ backgroundColor: bank.color }}
