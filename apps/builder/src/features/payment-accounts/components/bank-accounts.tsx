@@ -18,6 +18,13 @@ import {
 } from "@chatbotx.io/ui/components/ui/dialog"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@chatbotx.io/ui/components/ui/select"
 import { Switch } from "@chatbotx.io/ui/components/ui/switch"
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -31,7 +38,9 @@ import {
   deletePaymentAccountAction,
   updatePaymentAccountAction,
 } from "../actions/payment-account.action"
+import { THAI_BANKS } from "../lib/thai-banks"
 import type { PaymentAccountResource } from "../schema/public"
+import { BankLogo } from "./bank-logo"
 
 const FIELDS = [
   "bankName",
@@ -95,6 +104,7 @@ export function BankAccounts({
             className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm"
             key={account.id}
           >
+            <BankLogo bankName={account.bankName} />
             <div className="min-w-0 flex-1">
               <p className="font-medium">
                 {account.bankName} · {account.accountNumber}{" "}
@@ -177,6 +187,43 @@ export function BankAccounts({
   )
 }
 
+/** A name saved before there was a list stays choosable, so editing keeps it. */
+function BankSelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (bankName: string) => void
+}) {
+  const names = THAI_BANKS.map((bank) => bank.name)
+  const options = value && !names.includes(value) ? [value, ...names] : names
+
+  return (
+    <Select
+      onValueChange={(next) => {
+        if (typeof next === "string") {
+          onChange(next)
+        }
+      }}
+      value={value || null}
+    >
+      <SelectTrigger className="w-full" id={id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((name) => (
+          <SelectItem key={name} value={name}>
+            <BankLogo bankName={name} size={20} />
+            {name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function AccountDialog({
   account,
   pending,
@@ -224,18 +271,26 @@ function AccountDialog({
           {FIELDS.map((field) => (
             <div className="grid gap-1.5" key={field}>
               <Label htmlFor={`${id}-${field}`}>{t(field)}</Label>
-              <Input
-                id={`${id}-${field}`}
-                onChange={(event) =>
-                  setValues({ ...values, [field]: event.target.value })
-                }
-                required={field !== "promptPayId"}
-                value={values[field]}
-              />
+              {field === "bankName" ? (
+                <BankSelect
+                  id={`${id}-${field}`}
+                  onChange={(bankName) => setValues({ ...values, bankName })}
+                  value={values.bankName}
+                />
+              ) : (
+                <Input
+                  id={`${id}-${field}`}
+                  onChange={(event) =>
+                    setValues({ ...values, [field]: event.target.value })
+                  }
+                  required={field !== "promptPayId"}
+                  value={values[field]}
+                />
+              )}
             </div>
           ))}
           <DialogFooter>
-            <Button disabled={pending} type="submit">
+            <Button disabled={pending || !values.bankName} type="submit">
               {tActions("save")}
             </Button>
           </DialogFooter>

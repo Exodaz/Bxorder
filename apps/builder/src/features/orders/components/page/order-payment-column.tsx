@@ -15,6 +15,7 @@ import {
   getOrderSlipImageAction,
 } from "@/features/order-slips/actions/order-slip.action"
 import { orderSlipsQueryKey } from "@/features/order-slips/query-key"
+import { BankLogo } from "@/features/payment-accounts/components/bank-logo"
 import {
   formatOrderMoney,
   type StoreCurrencyFormat,
@@ -152,7 +153,10 @@ export function OrderPaymentColumn({
       {account ? (
         <div className="rounded-md border p-3">
           <p className="text-muted-foreground text-xs">{tPage("payTo")}</p>
-          <p className="font-medium">{account.bankName}</p>
+          <div className="my-1 flex items-center gap-2">
+            <BankLogo bankName={account.bankName} />
+            <p className="font-medium">{account.bankName}</p>
+          </div>
           <p className="tabular-nums">{account.accountNumber}</p>
           <p>{account.accountName}</p>
         </div>

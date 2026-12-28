@@ -6,6 +6,7 @@ import {
 } from "@chatbotx.io/database/partials"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import type { ReactNode } from "react"
+import { BankLogo } from "@/features/payment-accounts/components/bank-logo"
 import { PromptPayQr } from "./promptpay-qr"
 
 type Bill = NonNullable<
@@ -139,7 +140,10 @@ export function BillView({
       {account && !(paid || cancelled) ? (
         <section className="space-y-2 rounded-md border p-3 text-center">
           <h2 className="font-semibold">{t.payTo}</h2>
-          <p>{account.bankName}</p>
+          <div className="flex items-center justify-center gap-2">
+            <BankLogo bankName={account.bankName} />
+            <p>{account.bankName}</p>
+          </div>
           <p className="font-bold text-lg tracking-wide">
             {account.accountNumber}
           </p>
