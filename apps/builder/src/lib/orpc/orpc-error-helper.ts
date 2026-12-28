@@ -2966,6 +2966,14 @@ export const possibleErrorsOnUpdatingOrderDetails = {
 } satisfies ErrorMap
 
 /** Undo payment, back to accepted, change of payment method. */
+export const possibleErrorsOnLiveSale = {
+  ...possibleErrorsOnMutatingResource,
+  liveSaleRefused: {
+    message: "The live sale does not allow this",
+    status: 409,
+  },
+} satisfies ErrorMap
+
 export const possibleErrorsOnCorrectingOrder = {
   ...externalStoreManagedErrors,
   ...possibleErrorsOnMutatingResource,

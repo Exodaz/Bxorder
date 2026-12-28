@@ -145,8 +145,11 @@ export const liveSalesAuthorizedAPI = {
       tags,
     },
     assignLiveCommentRequest.extend(workspace),
-  ).handler(async ({ input }) => {
-    await liveSaleService.assign(input)
+  ).handler(async ({ context, input }) => {
+    await liveSaleService.assign({
+      ...input,
+      actor: { type: "user", userId: context.user?.id },
+    })
   }),
 
   resolveLiveCommentAPI: memberAPI(
@@ -157,7 +160,10 @@ export const liveSalesAuthorizedAPI = {
       tags,
     },
     resolveLiveCommentRequest.extend(workspace),
-  ).handler(async ({ input }) => {
-    await liveSaleService.resolve(input)
+  ).handler(async ({ context, input }) => {
+    await liveSaleService.resolve({
+      ...input,
+      actor: { type: "user", userId: context.user?.id },
+    })
   }),
 }

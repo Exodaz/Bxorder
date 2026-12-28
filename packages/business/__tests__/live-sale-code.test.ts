@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { matchLiveCode } from "../src/live-sale/code"
 
-const codes = ["a1", "a12", "a1-2"]
+const codes = ["a1", "a12", "a1-2", "cf01"]
 
 describe("matchLiveCode", () => {
   it.each([
@@ -12,6 +12,9 @@ describe("matchLiveCode", () => {
     ["A1x3 ครับ", "a1", 3],
     ["a1 จำนวน 2 ตัว", "a1", 2],
     ["a1-2", "a1-2", 1],
+    ["CF01", "cf01", 1],
+    ["cf cf01", "cf01", 1],
+    ["a1+2", "a1", 2],
   ])("reads %s", (text, code, quantity) => {
     expect(matchLiveCode(text, codes)).toEqual({ code, quantity })
   })

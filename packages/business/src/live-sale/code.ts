@@ -1,22 +1,16 @@
 /** The polite words customers end a line with; they are not part of a code. */
 const PARTICLES = /(?:\s*(?:ครับ|คับ|ค่ะ|คะ|ค้าบ|จ้า|จ้ะ))+\s*$/
 const CF_PREFIX = /^cf\s*[:+]?\s*/
-const QUANTITY = /^(?:\s*(?:x|\*|=|จำนวน)\s*|\s+)(\d{1,3})(?:\s*(?:ชิ้น|ตัว|อัน))?$/
+const QUANTITY =
+  /^(?:\s*(?:x|\*|=|\+|จำนวน)\s*|\s+)(\d{1,3})(?:\s*(?:ชิ้น|ตัว|อัน))?$/
 
 const normalize = (value: string) => value.normalize("NFC").trim().toLowerCase()
 
 /** A code as it is stored and matched. */
 export const normalizeLiveCode = (code: string) => normalize(code)
 
-/**
- * The code a comment asks for: the code alone, or with `CF` before it or a
- * quantity after it. Anything else around it is not an order.
- */
-export const matchLiveCode = (text: string, codes: readonly string[]) => {
-  const said = normalize(text)
-    .replace(PARTICLES, "")
-    .replace(CF_PREFIX, "")
-    .trim()
+/** `said` as one of the codes, alone or with a quantity after it. */
+const matchSaid = (said: string, codes: readonly string[]) => {
   if (codes.includes(said)) {
     return { code: said, quantity: 1 }
   }
@@ -31,4 +25,17 @@ export const matchLiveCode = (text: string, codes: readonly string[]) => {
     }
   }
   return null
+}
+
+/**
+ * The code a comment asks for: the code alone, or with `CF` before it or a
+ * quantity after it. Anything else around it is not an order.
+ */
+export const matchLiveCode = (text: string, codes: readonly string[]) => {
+  const said = normalize(text).replace(PARTICLES, "").trim()
+  // As said first: a code may itself start with `CF`.
+  return (
+    matchSaid(said, codes) ??
+    matchSaid(said.replace(CF_PREFIX, "").trim(), codes)
+  )
 }

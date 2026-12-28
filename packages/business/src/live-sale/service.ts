@@ -19,7 +19,7 @@ import { logger } from "../logger"
 import { messageService } from "../message/service"
 import { buildBillText, orderBillService } from "../order/bill"
 import { billStrings } from "../order/bill-strings"
-import { orderService } from "../order/service"
+import { type OrderActor, orderService } from "../order/service"
 import { storePaymentAccountService } from "../store-payment-account/service"
 import { matchLiveCode, normalizeLiveCode } from "./code"
 
@@ -102,7 +102,26 @@ class LiveSaleService {
   ) {
     const { workspaceId, liveSaleId, ...values } = input
     const sale = await this.find({ workspaceId, liveSaleId })
-    await this.assertTerms(workspaceId, { ...sale, ...values }, liveSaleId)
+    // Closing must work even when the account or broadcast has since gone.
+    const reopening = values.status === "open" && sale.status === "closed"
+    const next = { ...sale, ...values }
+    await this.assertTerms(
+      workspaceId,
+      {
+        ...(reopening ||
+        values.paymentMethod ||
+        values.paymentAccountId !== undefined
+          ? {
+              paymentMethod: next.paymentMethod,
+              paymentAccountId: next.paymentAccountId,
+            }
+          : {}),
+        ...(reopening || values.channelPostId
+          ? { channelPostId: next.channelPostId, status: next.status }
+          : {}),
+      },
+      liveSaleId,
+    )
     await liveSaleRepository.update(
       { workspaceId, liveSaleId },
       {
@@ -300,7 +319,13 @@ class LiveSaleService {
   }
 
   /** A member puts a comment on an item: drag and drop, or a retried draft. */
-  async assign(input: CommentRef & { itemId: string; quantity?: number }) {
+  async assign(
+    input: CommentRef & {
+      itemId: string
+      quantity?: number
+      actor: OrderActor
+    },
+  ) {
     await this.locked(input, async (comment, sale) => {
       if (comment.orderId) {
         throw liveSaleError("This comment already has a bill.")
@@ -318,6 +343,7 @@ class LiveSaleService {
         comment,
         item,
         quantity: input.quantity ?? comment.quantity ?? 1,
+        actor: input.actor,
       })
     })
   }
@@ -327,7 +353,10 @@ class LiveSaleService {
    * there, `separate` bills it alone, `dismiss` drops it.
    */
   async resolve(
-    input: CommentRef & { decision: "merge" | "separate" | "dismiss" },
+    input: CommentRef & {
+      decision: "merge" | "separate" | "dismiss"
+      actor: OrderActor
+    },
   ) {
     await this.locked(input, async (comment, sale) => {
       if (comment.orderId) {
@@ -357,14 +386,21 @@ class LiveSaleService {
           : undefined
       // Paid or cancelled meanwhile: it gets a bill of its own.
       if (!target) {
-        await this.bill({ sale, comment, item, quantity, separate: true })
+        await this.bill({
+          sale,
+          comment,
+          item,
+          quantity,
+          separate: true,
+          actor: input.actor,
+        })
         return
       }
       await orderService.updateItems({
         workspaceId: input.workspaceId,
         orderId: target.id,
         append: [lineOf(item, quantity)],
-        actor: { type: "system" },
+        actor: input.actor,
         onUpdated: async (tx) => {
           const linked = await liveSaleRepository.updateUnbilledComment(
             input,
@@ -387,6 +423,15 @@ class LiveSaleService {
         orderId: target.id,
         comment,
       })
+    })
+  }
+
+  /** The chat worker's word that the bill did not reach the customer. */
+  async noteSendFailure(input: CommentRef & { error: string }) {
+    await liveSaleRepository.setSendError({
+      workspaceId: input.workspaceId,
+      commentId: input.commentId,
+      sendError: input.error.slice(0, 500),
     })
   }
 
@@ -470,6 +515,8 @@ class LiveSaleService {
     item: Item
     quantity: number
     separate?: boolean
+    /** Who asked; left out when the comment billed itself. */
+    actor?: OrderActor
   }) {
     const { sale, comment, item, quantity } = input
     const { workspaceId } = sale
@@ -511,7 +558,7 @@ class LiveSaleService {
       order = await orderService.place({
         workspaceId,
         source: "manual",
-        actor: { type: "system" },
+        actor: input.actor ?? { type: "system" },
         contact: {
           contactId: comment.contactId,
           contactInboxId: comment.contactInboxId,
@@ -585,6 +632,7 @@ class LiveSaleService {
         conversation,
         contactInbox,
         input: {
+          contentAttributes: { liveSaleCommentId: comment.id },
           text: buildBillText({
             strings: billStrings(detail.currency),
             number: detail.number,

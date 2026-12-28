@@ -19770,7 +19770,12 @@
       "integrationConnected": "Connected",
       "integrationDisconnected": "Disconnected",
       "settingsChanged": "Settings changed",
-      "failed": "Failed"
+      "failed": "Failed",
+      "liveSaleOpened": "Live sale opened",
+      "liveSaleClosed": "Live sale closed",
+      "liveBillCreated": "CF bill created",
+      "liveBillMerged": "CF bill merged",
+      "liveBillDrafted": "CF not billed"
     }
   },
   "liveSales": {

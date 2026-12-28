@@ -152,6 +152,7 @@ export async function processCommentAutomation(
     onlyAutomationId,
     continueAfterDecline,
     startAfterAutomationId,
+    privateReplyTaken,
   } = data
 
   // When the customer commented, not when this job runs — `replyAfter` can put
@@ -317,13 +318,13 @@ export async function processCommentAutomation(
   // own run, so that budget may already be spent by another automation — and
   // so may a run resumed after AI moderation.
   let privateReplyClaimed =
-    onlyAutomationId || startAfterAutomationId
+    !privateReplyTaken && (onlyAutomationId || startAfterAutomationId)
       ? await commentAutomationService.hasSentPrivateReply({
           workspaceId,
           channelType,
           commentId,
         })
-      : false
+      : Boolean(privateReplyTaken)
 
   // Read at most once per comment, and only once an automation actually has a
   // private reply to send — see `isPrivateReplyQuotaReached`.

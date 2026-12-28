@@ -3310,6 +3310,8 @@ const handleComment = async (
     createdTime: commentData.createdTime,
     isLive: isLiveComment || undefined,
     postHidesComment: postOutcome?.postHidesComment || undefined,
+    // The sale's bill needs the one private reply Meta allows a comment.
+    privateReplyTaken: soldLive || undefined,
   }
 
   // A missed-comment replay already runs on the `low` queue, one comment per

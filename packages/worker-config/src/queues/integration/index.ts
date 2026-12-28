@@ -1261,6 +1261,8 @@ export type IntegrationJobProcessCommentAutomation = {
      * by the `continueAfterDecline` follow-up run.
      */
     startAfterAutomationId?: string
+    /** Something else answers this comment privately (a CF Live bill). */
+    privateReplyTaken?: boolean
     /**
      * The post's own settings already hide this comment, so the automation's
      * hide rules must not run: they would hide it a second time and, with

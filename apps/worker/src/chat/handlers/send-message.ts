@@ -6,6 +6,7 @@ import {
   contactService,
   conversationParticipantService,
   conversationService,
+  liveSaleService,
   messageService,
   messageUsageService,
   queueWorkspaceRealtimeEvent,
@@ -1585,6 +1586,28 @@ export const shouldKeepFailedOutgoingMessage = (input: {
  *
  * Never throws: it runs inside the caller's failure handling.
  */
+/** A CF Live bill shows on its comment that it did not go out. */
+const noteLiveBillFailure = async (
+  contentAttributes: unknown,
+  workspaceId: string,
+  error: string,
+) => {
+  const commentId = (
+    contentAttributes as { liveSaleCommentId?: string } | null | undefined
+  )?.liveSaleCommentId
+  if (!commentId) {
+    return
+  }
+  try {
+    await liveSaleService.noteSendFailure({ workspaceId, commentId, error })
+  } catch (err) {
+    logger.warn(
+      { err, workspaceId, commentId },
+      "Could not note a failed CF Live bill",
+    )
+  }
+}
+
 export const settleFailedOutgoingMessage = async (input: {
   message: FailedOutgoingMessage | undefined
   conversationId: string
@@ -1610,6 +1633,11 @@ export const settleFailedOutgoingMessage = async (input: {
       senderType: message.senderType,
     })
   ) {
+    await noteLiveBillFailure(
+      message.contentAttributes,
+      input.workspaceId,
+      input.errorMessage,
+    )
     await recordMessageSendError(
       message.id,
       message.clientId,

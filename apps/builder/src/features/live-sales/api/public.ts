@@ -3,7 +3,7 @@ import {
   possibleErrorsOnDeletingResource,
   possibleErrorsOnFindingResource,
   possibleErrorsOnListingResource,
-  possibleErrorsOnMutatingResource,
+  possibleErrorsOnLiveSale,
 } from "@/lib/orpc/orpc-error-helper"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
 import {
@@ -65,7 +65,7 @@ export const liveSalesPublicRouter = {
     })
     .input(createLiveSaleRequest)
     .output(liveSaleResource)
-    .errors(possibleErrorsOnMutatingResource)
+    .errors(possibleErrorsOnLiveSale)
     .handler(
       async ({ context, input }) =>
         await liveSaleService.create({
@@ -105,7 +105,7 @@ export const liveSalesPublicRouter = {
     })
     .input(updateLiveSaleRequest)
     .output(liveSaleResource)
-    .errors(possibleErrorsOnMutatingResource)
+    .errors(possibleErrorsOnLiveSale)
     .handler(async ({ context, input }) => {
       const { id, ...values } = input
       return await liveSaleService.update({
@@ -126,7 +126,7 @@ export const liveSalesPublicRouter = {
       tags,
     })
     .input(addLiveSaleItemRequest)
-    .errors(possibleErrorsOnMutatingResource)
+    .errors(possibleErrorsOnLiveSale)
     .handler(async ({ context, input }) => {
       const { id, ...item } = input
       await liveSaleService.addItem({
@@ -167,11 +167,12 @@ export const liveSalesPublicRouter = {
       tags,
     })
     .input(assignLiveCommentRequest)
-    .errors(possibleErrorsOnMutatingResource)
+    .errors(possibleErrorsOnLiveSale)
     .handler(async ({ context, input }) => {
       await liveSaleService.assign({
         ...input,
         workspaceId: context.workspace.id,
+        actor: { type: "apiToken" },
       })
     }),
 
@@ -186,11 +187,12 @@ export const liveSalesPublicRouter = {
       tags,
     })
     .input(resolveLiveCommentRequest)
-    .errors(possibleErrorsOnMutatingResource)
+    .errors(possibleErrorsOnLiveSale)
     .handler(async ({ context, input }) => {
       await liveSaleService.resolve({
         ...input,
         workspaceId: context.workspace.id,
+        actor: { type: "apiToken" },
       })
     }),
 }

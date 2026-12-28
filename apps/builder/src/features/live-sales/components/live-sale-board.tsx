@@ -7,7 +7,9 @@ import { cn } from "@chatbotx.io/ui/lib/utils"
 import {
   DndContext,
   type DragEndEvent,
+  DragOverlay,
   PointerSensor,
+  pointerWithin,
   useDraggable,
   useDroppable,
   useSensor,
@@ -53,6 +55,7 @@ export function LiveSaleBoardView({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   )
   const [tab, setTab] = useState<"all" | "unmatched">("all")
+  const [draggedId, setDraggedId] = useState<string | null>(null)
   const ref = { workspaceId, id: liveSaleId }
 
   const boardOptions = orpc.liveSalesAPI.getLiveSaleAPI.queryOptions({
@@ -108,7 +111,10 @@ export function LiveSaleBoardView({
       ? comments
       : comments.filter((comment) => comment.state === "unmatched")
 
+  const dragged = comments.find((comment) => comment.id === draggedId)
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDraggedId(null)
     if (over) {
       assign.mutate({
         workspaceId,
@@ -165,7 +171,13 @@ export function LiveSaleBoardView({
         <Summary label={t("totalSales")} value={money(summary.sales)} />
       </div>
 
-      <DndContext onDragEnd={onDragEnd} sensors={sensors}>
+      <DndContext
+        collisionDetection={pointerWithin}
+        onDragCancel={() => setDraggedId(null)}
+        onDragEnd={onDragEnd}
+        onDragStart={({ active }) => setDraggedId(String(active.id))}
+        sensors={sensors}
+      >
         <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_1fr]">
           <section className="space-y-2">
             <div className="flex gap-2">
@@ -233,6 +245,15 @@ export function LiveSaleBoardView({
             ))}
           </section>
         </div>
+        {/* Outside the scrolling list, which would clip the card. */}
+        <DragOverlay>
+          {dragged ? (
+            <div className="rounded-lg border bg-background p-3 text-sm shadow-lg">
+              <p className="font-medium">{dragged.customerName}</p>
+              <p className="break-words">{dragged.text}</p>
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
     </div>
   )
@@ -265,22 +286,19 @@ function CommentRow({
   const t = useTranslations("liveSales")
   const format = useFormatter()
   const canAssign = isAssignable(comment)
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: comment.id, disabled: !canAssign })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: comment.id,
+    disabled: !canAssign,
+  })
   const code = items.find((item) => item.id === comment.itemId)?.code
 
   return (
     <li
       className={cn(
         "space-y-1 rounded-lg border bg-background p-3 text-sm",
-        isDragging && "relative z-50 shadow-lg",
+        isDragging && "opacity-40",
       )}
       ref={setNodeRef}
-      style={
-        transform
-          ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
-          : undefined
-      }
     >
       <div className="flex items-center gap-2">
         {canAssign ? (
