@@ -11,17 +11,35 @@ import {
   CardTitle,
 } from "@chatbotx.io/ui/components/ui/card"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
+import { formatDate } from "@chatbotx.io/ui/lib/format"
+import { formatInTimeZone } from "date-fns-tz"
 import { PackageIcon, ReceiptTextIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
-import { parseAsBoolean, useQueryState } from "nuqs"
+import {
+  parseAsArrayOf,
+  parseAsBoolean,
+  parseAsString,
+  useQueryState,
+  useQueryStates,
+} from "nuqs"
 import { useMemo, useState } from "react"
 import { OrderExternalDetailsDialog } from "@/features/external-store/components/order-external-details-dialog"
 import { OrderSyncButton } from "@/features/external-store/components/order-sync-button"
 import type { ExternalStoreLinks } from "@/features/external-store/lib/store-links"
 import { DeleteOrderDialog } from "./components/delete-order-dialog"
+import { OrderTrackingDialog } from "./components/order-tracking-dialog"
+import { OrdersBulkActions } from "./components/orders-bulk-actions"
 import { OrdersExportButton } from "./components/orders-export-button"
+import {
+  type CourierOption,
+  OrdersFilters,
+  orderFilterParsers,
+} from "./components/orders-filters"
+import { usePrintLabels } from "./components/use-print-labels"
+import { dayRange, shiftDay } from "./lib/day-range"
 import type { StoreCurrencyFormat } from "./lib/order-money"
 import { getOrderColumns, type OrderRowAction } from "./orders-table-columns"
+import type { ExportOrdersRequest } from "./schema/action"
 import type { OrderListResponse } from "./schema/resource"
 
 type OrdersTableProps = {
@@ -30,6 +48,9 @@ type OrdersTableProps = {
   workspaceId: string
   /** Set while the store source is an external store: orders are read-only. */
   externalStore?: ExternalStoreLinks
+  couriers: CourierOption[]
+  /** The workspace's, for days and times. */
+  timeZone: string
 }
 
 export function OrdersTable({
@@ -37,6 +58,8 @@ export function OrdersTable({
   store,
   workspaceId,
   externalStore,
+  couriers,
+  timeZone,
 }: OrdersTableProps) {
   const t = useTranslations()
   const locale = useLocale()
@@ -46,23 +69,38 @@ export function OrdersTable({
     parseAsBoolean.withOptions({ shallow: false }),
   )
 
-  const columns = useMemo(
-    () =>
-      getOrderColumns({
-        t,
-        locale,
-        store,
-        workspaceId,
-        setRowAction,
-        externalStore,
-      }),
-    [t, locale, store, workspaceId, externalStore],
-  )
-
+  const [filters] = useQueryStates(orderFilterParsers)
+  const [keyword] = useQueryState("keyword")
+  const [adSource] = useQueryState("adSource", parseAsArrayOf(parseAsString))
   const [slipToReview, setSlipToReview] = useQueryState(
     "slipToReview",
     parseAsBoolean.withOptions({ shallow: false }),
   )
+  const printLabels = usePrintLabels(workspaceId)
+  const printOne = printLabels.execute
+
+  const columns = useMemo(() => {
+    const today = formatInTimeZone(new Date(), timeZone, "yyyy-MM-dd")
+    const openedAt = (at: Date) => {
+      const day = formatInTimeZone(at, timeZone, "yyyy-MM-dd")
+      if (day === today) {
+        return formatInTimeZone(at, timeZone, "HH:mm")
+      }
+      return day === shiftDay(today, -1)
+        ? t("orders.board.yesterday")
+        : formatDate(at, { locale, timeZone })
+    }
+    return getOrderColumns({
+      t,
+      locale,
+      store,
+      workspaceId,
+      setRowAction,
+      externalStore,
+      openedAt,
+      printLabel: (orderId) => printOne({ ids: [orderId] }),
+    })
+  }, [t, locale, store, workspaceId, externalStore, timeZone, printOne])
 
   const { table } = useDataTable({
     data: orders.data,
@@ -79,6 +117,8 @@ export function OrdersTable({
 
   const deleting =
     rowAction?.variant === "delete" ? rowAction.row.original : undefined
+  const tracking =
+    rowAction?.variant === "tracking" ? rowAction.row.original : undefined
   const viewing =
     rowAction?.variant === "view" ? rowAction.row.original : undefined
 
@@ -111,7 +151,29 @@ export function OrdersTable({
               <PackageIcon />
               {t("fulfillment.queue")}
             </Button>
-            <OrdersExportButton table={table} workspaceId={workspaceId} />
+            {externalStore ? (
+              <OrdersExportButton table={table} workspaceId={workspaceId} />
+            ) : (
+              <>
+                <OrdersFilters couriers={couriers} timeZone={timeZone} />
+                <OrdersBulkActions
+                  filters={{
+                    keyword,
+                    adSource: adSource as ExportOrdersRequest["adSource"],
+                    readyToPack: readyToPack ?? undefined,
+                    slipToReview: slipToReview ?? undefined,
+                    ...dayRange(filters.from, filters.to, timeZone),
+                    channel: filters.channel ?? undefined,
+                    paymentMethod:
+                      filters.paymentMethod as ExportOrdersRequest["paymentMethod"],
+                    courierCode: filters.courierCode ?? undefined,
+                    labelPrinted: filters.labelPrinted ?? undefined,
+                  }}
+                  table={table}
+                  workspaceId={workspaceId}
+                />
+              </>
+            )}
             {externalStore ? (
               <OrderSyncButton
                 source={externalStore.source}
@@ -127,6 +189,15 @@ export function OrdersTable({
             onOpenChange={() => setRowAction(null)}
             order={viewing}
             store={externalStore}
+            workspaceId={workspaceId}
+          />
+        ) : null}
+
+        {tracking ? (
+          <OrderTrackingDialog
+            onClose={() => setRowAction(null)}
+            orderId={tracking.id}
+            orderNumber={tracking.number}
             workspaceId={workspaceId}
           />
         ) : null}

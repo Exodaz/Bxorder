@@ -798,3 +798,10 @@ add-ons in the web shop.
 - Every 15 minutes (`syncIship`) open parcels are traced; a collected one marks the order shipped. Delivered, problem and returned are shown only: an order is never concluded automatically.
 - An order with an uncollected parcel cannot be cancelled or deleted until the parcel is cancelled.
 - Not built: iShip's webhook (it must be registered with iShip and is unsigned), pickup requests, price checks.
+
+## Orders page and bulk work
+
+- The sidebar's **Ecommerce** entry folds open into its pages (`components/nav-group.tsx`); the icon-only rail shows them as a flyout.
+- `orders.list` and `orders.export` filter by day range (`from`/`to`), `channel`, `paymentMethod`, `courierCode`, `labelPrinted` and `ids`. The page turns calendar days into instants in the workspace's time zone (`features/orders/lib/day-range.ts`).
+- `orderBulkService` (`orders.bulkStatus`, `orders.bulkNotify`) runs the single-order service calls one order at a time; up to 100 orders, each with its own result.
+- `orders.bulkLabels` merges the parcels' A6 labels into one PDF. Printing sets `IshipShipment.labelPrintedAt`.

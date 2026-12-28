@@ -1,7 +1,13 @@
 "use client"
 
-import { orderAdSources } from "@chatbotx.io/database/partials"
+import {
+  type ChannelType,
+  type OrderStage,
+  orderAdSources,
+  orderStageOf,
+} from "@chatbotx.io/database/partials"
 import { DataTableColumnHeader } from "@chatbotx.io/ui/components/data-table/data-table-column-header"
+import { Badge } from "@chatbotx.io/ui/components/ui/badge"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Checkbox } from "@chatbotx.io/ui/components/ui/checkbox"
 import {
@@ -13,10 +19,14 @@ import {
 import { formatDate } from "@chatbotx.io/ui/lib/format"
 import type { ColumnDef, Row } from "@tanstack/react-table"
 import {
+  BadgeCheckIcon,
+  CircleXIcon,
   ExternalLinkIcon,
   EyeIcon,
+  HomeIcon,
+  type LucideIcon,
   MoreHorizontalIcon,
-  StarIcon,
+  PrinterIcon,
   Trash2Icon,
 } from "lucide-react"
 import Link from "next/link"
@@ -26,8 +36,7 @@ import {
   type ExternalStoreLinks,
   externalOrderAdminUrl,
 } from "@/features/external-store/lib/store-links"
-import { OrderPaymentBadge } from "./components/order-payment-badge"
-import { OrderStatusBadge } from "./components/order-status-badge"
+import { InboxIcon } from "@/features/inboxes/components/inbox-icon"
 import { formatOrderMoney, type StoreCurrencyFormat } from "./lib/order-money"
 import type { OrderListItem } from "./schema/resource"
 
@@ -57,7 +66,7 @@ const adSourceFilterColumn = (
 
 export type OrderRowAction = {
   row: Row<OrderListItem>
-  variant: "delete" | "view"
+  variant: "delete" | "tracking" | "view"
 }
 
 type GetColumnsProps = {
@@ -68,6 +77,9 @@ type GetColumnsProps = {
   setRowAction: (action: OrderRowAction | null) => void
   /** Set while the store source is an external store: orders are read-only. */
   externalStore?: ExternalStoreLinks
+  /** When an order was opened, said as the workspace's day has it. */
+  openedAt: (at: Date) => string
+  printLabel: (orderId: string) => void
 }
 
 export function getOrderColumns({
@@ -77,6 +89,8 @@ export function getOrderColumns({
   workspaceId,
   setRowAction,
   externalStore,
+  openedAt,
+  printLabel,
 }: GetColumnsProps): ColumnDef<OrderListItem>[] {
   if (externalStore) {
     return getExternalStoreOrderColumns({
@@ -116,26 +130,21 @@ export function getOrderColumns({
       enableHiding: false,
     },
     {
+      // Carries the search box, under the id the `keyword` parameter has.
       id: "keyword",
-      accessorKey: "customerName",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("orders.columns.name")}
-        />
-      ),
+      accessorKey: "number",
+      header: t("orders.board.columns.number"),
       cell: ({ row }) => (
         <Link
-          className="max-w-[300px] truncate font-medium hover:underline"
+          className="font-medium tabular-nums hover:underline"
           href={detailHref(row.original.id)}
         >
-          {row.original.customerName ??
-            t("orders.orderNumber", { number: row.original.number })}
+          #{row.original.number}
         </Link>
       ),
       meta: {
-        label: t("orders.columns.name"),
-        placeholder: t("orders.searchPlaceholder"),
+        label: t("orders.board.columns.number"),
+        placeholder: t("orders.board.searchPlaceholder"),
         variant: "text",
       },
       enableColumnFilter: true,
@@ -143,77 +152,137 @@ export function getOrderColumns({
       enableHiding: false,
     },
     {
+      id: "createdAt",
+      accessorKey: "createdAt",
+      header: t("orders.board.columns.opened"),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {openedAt(row.original.createdAt)}
+        </span>
+      ),
+      enableSorting: false,
+    },
+    {
+      id: "customer",
+      accessorKey: "customerName",
+      header: t("orders.board.columns.customer"),
+      cell: ({ row }) => (
+        <span className="flex max-w-56 items-center gap-2">
+          {row.original.shippingAddress ? (
+            <HomeIcon className="size-4 shrink-0 text-muted-foreground" />
+          ) : null}
+          <span className="truncate">
+            {row.original.customerName ?? row.original.contactName ?? "—"}
+          </span>
+        </span>
+      ),
+      enableSorting: false,
+    },
+    {
+      id: "contact",
+      header: t("orders.board.columns.source"),
+      cell: ({ row }) =>
+        row.original.channel ? (
+          <InboxIcon
+            channel={row.original.channel as ChannelType}
+            label={row.original.contactName ?? undefined}
+            size="small"
+            wrapperClassName="max-w-48"
+          />
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+      enableSorting: false,
+    },
+    {
       id: "total",
       accessorKey: "total",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("orders.columns.total")}
-        />
-      ),
+      header: t("orders.board.columns.total"),
       cell: ({ row }) => (
-        <span className="tabular-nums">
+        <span className="whitespace-nowrap tabular-nums">
           {formatOrderMoney(row.original.total, row.original.currency, store)}
         </span>
       ),
       enableSorting: false,
     },
     {
-      id: "payment",
-      accessorKey: "paymentStatus",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("orders.columns.payment")}
-        />
-      ),
-      cell: ({ row }) => <OrderPaymentBadge order={row.original} />,
+      id: "due",
+      header: t("orders.board.columns.due"),
+      cell: ({ row }) => {
+        const order = row.original
+        return (
+          <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
+            {formatOrderMoney(amountDue(order), order.currency, store)}
+            <PaymentMark order={order} t={t} />
+          </span>
+        )
+      },
       enableSorting: false,
     },
     {
       id: "status",
       accessorKey: "status",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("orders.columns.orderStatus")}
-        />
-      ),
-      cell: ({ row }) => <OrderStatusBadge status={row.original.status} />,
+      header: t("orders.board.columns.status"),
+      cell: ({ row }) => {
+        const stage = orderStageOf(row.original)
+        return (
+          <Badge className={STAGE_CLASSES[stage]}>
+            {t(`fulfillment.stages.${stage}`)}
+          </Badge>
+        )
+      },
       enableSorting: false,
     },
     {
-      id: "rating",
-      accessorKey: "rating",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("orders.columns.rating")}
-        />
-      ),
-      cell: ({ row }) =>
-        row.original.rating ? (
-          <span className="flex items-center gap-1 tabular-nums">
-            <StarIcon className="size-4 fill-amber-400 text-amber-400" />
-            {row.original.rating}
-          </span>
-        ) : null,
+      id: "tracking",
+      header: t("orders.board.columns.tracking"),
+      cell: ({ row }) => {
+        const order = row.original
+        if (order.trackingNumber) {
+          return <span className="tabular-nums">{order.trackingNumber}</span>
+        }
+        return TRACKABLE_STAGES.has(orderStageOf(order)) ? (
+          <button
+            className="text-primary underline underline-offset-2"
+            onClick={() => setRowAction({ row, variant: "tracking" })}
+            type="button"
+          >
+            {t("orders.board.addTracking")}
+          </button>
+        ) : null
+      },
       enableSorting: false,
     },
     {
-      id: "createdAt",
-      accessorKey: "createdAt",
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          title={t("fields.createdAt.label")}
-        />
-      ),
-      cell: ({ row }) => (
-        <span className="font-medium">
-          {formatDate(row.original.createdAt, { locale })}
-        </span>
-      ),
+      id: "label",
+      header: t("orders.board.columns.print"),
+      cell: ({ row }) => {
+        const parcel = row.original.parcel
+        if (!parcel?.trackingNumber) {
+          return null
+        }
+        const printed = Boolean(parcel.labelPrintedAt)
+        const label = t(
+          printed ? "orders.board.printed" : "orders.board.notPrinted",
+        )
+        return (
+          <Button
+            aria-label={label}
+            className={
+              printed
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-muted-foreground"
+            }
+            onClick={() => printLabel(row.original.id)}
+            size="icon"
+            title={label}
+            type="button"
+            variant="ghost"
+          >
+            <PrinterIcon className="size-4" />
+          </Button>
+        )
+      },
       enableSorting: false,
     },
     adSourceFilterColumn(t),
@@ -254,13 +323,75 @@ export function getOrderColumns({
   ]
 }
 
+const STAGE_CLASSES: Record<OrderStage, string> = {
+  awaitingPayment: "bg-red-600 text-white",
+  paid: "bg-amber-500 text-white",
+  readyToPack: "bg-blue-500 text-white",
+  packed: "bg-indigo-600 text-white",
+  shipped: "bg-emerald-500 text-white",
+  done: "bg-emerald-800 text-white",
+  cancelled: "bg-red-900 text-white",
+}
+
+/** The stages `orders.setTracking` accepts. */
+const TRACKABLE_STAGES = new Set<OrderStage>([
+  "readyToPack",
+  "packed",
+  "shipped",
+])
+
+/** There are no part payments: everything or nothing is still owed. */
+const amountDue = (order: OrderListItem) =>
+  order.paymentStatus === "unpaid" && order.status !== "cancelled"
+    ? order.total
+    : 0
+
+function PaymentMark({
+  order,
+  t,
+}: {
+  order: OrderListItem
+  t: ReturnType<typeof useTranslations>
+}) {
+  let mark: { icon: LucideIcon; className: string; label: string } | null = null
+  if (order.paymentStatus === "paid") {
+    mark = {
+      icon: BadgeCheckIcon,
+      className: "text-emerald-700 dark:text-emerald-400",
+      label: t("orders.board.paidIcon"),
+    }
+  } else if (order.paymentStatus === "unpaid" && order.status !== "cancelled") {
+    if (order.hasPaymentSlip) {
+      mark = {
+        icon: BadgeCheckIcon,
+        className: "text-muted-foreground",
+        label: t("orders.board.slipIcon"),
+      }
+    } else if (order.paymentMethod === "cod") {
+      mark = {
+        icon: CircleXIcon,
+        className: "text-muted-foreground",
+        label: t("orders.board.codIcon"),
+      }
+    }
+  }
+  if (!mark) {
+    return null
+  }
+  return (
+    <span className={mark.className} title={mark.label}>
+      <mark.icon aria-label={mark.label} className="size-4" />
+    </span>
+  )
+}
+
 function getExternalStoreOrderColumns({
   t,
   locale,
   store,
   setRowAction,
   externalStore,
-}: Omit<GetColumnsProps, "workspaceId"> & {
+}: Omit<GetColumnsProps, "workspaceId" | "openedAt" | "printLabel"> & {
   externalStore: ExternalStoreLinks
 }): ColumnDef<OrderListItem>[] {
   return [

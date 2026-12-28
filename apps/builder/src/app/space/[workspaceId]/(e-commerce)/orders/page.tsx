@@ -1,5 +1,11 @@
-import { ecommerceSettingsService, orderService } from "@chatbotx.io/business"
+import {
+  ecommerceSettingsService,
+  ishipService,
+  orderService,
+  workspaceService,
+} from "@chatbotx.io/business"
 import { resolveExternalStoreLinks } from "@/features/external-store/lib/resolve-store-links"
+import { dayRange } from "@/features/orders/lib/day-range"
 import { OrdersTable } from "@/features/orders/orders-table"
 import { listOrdersSearchParams } from "@/features/orders/schema/query"
 import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
@@ -15,7 +21,8 @@ export default async function OrdersPage({
   const search = listOrdersSearchParams.parse(await searchParams)
   await assertCurrentUserCanAccessChatbot(workspaceId)
 
-  const [orders, settings] = await Promise.all([
+  const { timezone } = await workspaceService.findById({ id: workspaceId })
+  const [orders, settings, couriers] = await Promise.all([
     orderService.list({
       workspaceId,
       page: search.page,
@@ -26,8 +33,14 @@ export default async function OrdersPage({
       paymentStatus: search.paymentStatus,
       fulfillmentStatus: search.fulfillmentStatus,
       adSource: search.adSource,
+      ...dayRange(search.from, search.to, timezone),
+      channel: search.channel,
+      paymentMethod: search.paymentMethod,
+      courierCode: search.courierCode,
+      labelPrinted: search.labelPrinted,
     }),
     ecommerceSettingsService.get(workspaceId),
+    ishipService.listUsedCouriers(workspaceId),
   ])
   const externalStore = await resolveExternalStoreLinks(
     workspaceId,
@@ -36,6 +49,7 @@ export default async function OrdersPage({
 
   return (
     <OrdersTable
+      couriers={couriers}
       externalStore={externalStore}
       orders={orders}
       store={{
@@ -43,6 +57,7 @@ export default async function OrdersPage({
         currencySymbol: settings.payments.currencySymbol,
         currencyPosition: settings.payments.currencyPosition,
       }}
+      timeZone={timezone}
       workspaceId={workspaceId}
     />
   )

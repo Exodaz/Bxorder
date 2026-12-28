@@ -10,6 +10,7 @@ import {
   lte,
   ne,
   relationsFilterToSQL,
+  type SQL,
   sql,
 } from "@chatbotx.io/database/client"
 import type {
@@ -17,9 +18,12 @@ import type {
   OrderAdSource,
   OrderSource,
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
 } from "@chatbotx.io/database/partials"
 import {
+  contactModel,
+  ishipShipmentModel,
   orderItemModel,
   orderModel,
   orderPaymentSlipModel,
@@ -55,6 +59,15 @@ export type OrderListInput = {
   readyToPack?: boolean | null
   /** Unpaid orders that have a payment slip nobody has acted on. */
   slipToReview?: boolean | null
+  /** Only these orders. */
+  ids?: string[] | null
+  /** The chat channel the order came from (`line`, `messenger`, …). */
+  channel?: string[] | null
+  paymentMethod?: PaymentMethod[] | null
+  /** Orders whose parcel goes with one of these couriers. */
+  courierCode?: string[] | null
+  /** Orders whose parcel label was, or was not yet, printed. */
+  labelPrinted?: boolean | null
   page?: number
   perPage?: number
   sort?: { id: string; desc: boolean }[] | null
@@ -106,6 +119,37 @@ const SLIP_TO_REVIEW: OrderListWhere = {
     sql`EXISTS (SELECT 1 FROM ${orderPaymentSlipModel} WHERE ${orderPaymentSlipModel.orderId} = ${order.id})`,
 }
 
+/** The order's parcel that is not cancelled, matching `condition`. */
+const activeParcel = (orderId: unknown, condition: SQL) =>
+  sql`EXISTS (SELECT 1 FROM ${ishipShipmentModel} WHERE ${ishipShipmentModel.orderId} = ${orderId} AND ${ishipShipmentModel.status} <> 'cancelled' AND ${condition})`
+
+const parcelFilters = (input: OrderListInput): OrderListWhere[] => {
+  const filters: OrderListWhere[] = []
+  const couriers = input.courierCode
+  if (couriers?.length) {
+    filters.push({
+      RAW: (order) =>
+        activeParcel(
+          order.id,
+          inArray(ishipShipmentModel.courierCode, couriers),
+        ),
+    })
+  }
+  if (typeof input.labelPrinted === "boolean") {
+    const printed = input.labelPrinted
+    filters.push({
+      RAW: (order) =>
+        activeParcel(
+          order.id,
+          printed
+            ? sql`${ishipShipmentModel.labelPrintedAt} IS NOT NULL`
+            : sql`${ishipShipmentModel.labelPrintedAt} IS NULL AND ${ishipShipmentModel.trackingNumber} IS NOT NULL`,
+        ),
+    })
+  }
+  return filters
+}
+
 const buildListWhere = (input: OrderListInput): OrderListWhere => {
   const keyword = input.keyword?.trim()
   const numberMatch = keyword ? ORDER_NUMBER_PATTERN.exec(keyword) : null
@@ -116,6 +160,11 @@ const buildListWhere = (input: OrderListInput): OrderListWhere => {
           ...(input.to ? { lt: input.to } : {}),
         }
       : undefined
+  const extra = [
+    ...(input.readyToPack ? [READY_TO_PACK] : []),
+    ...(input.slipToReview ? [SLIP_TO_REVIEW] : []),
+    ...parcelFilters(input),
+  ]
   return {
     workspaceId: input.workspaceId,
     status: input.status?.length ? { in: input.status } : undefined,
@@ -128,14 +177,12 @@ const buildListWhere = (input: OrderListInput): OrderListWhere => {
       : undefined,
     contactId: input.contactId ?? undefined,
     createdAt,
-    ...(input.readyToPack || input.slipToReview
-      ? {
-          AND: [
-            ...(input.readyToPack ? [READY_TO_PACK] : []),
-            ...(input.slipToReview ? [SLIP_TO_REVIEW] : []),
-          ],
-        }
-      : {}),
+    id: input.ids?.length ? { in: input.ids } : undefined,
+    channel: input.channel?.length ? { in: input.channel } : undefined,
+    paymentMethod: input.paymentMethod?.length
+      ? { in: input.paymentMethod }
+      : undefined,
+    ...(extra.length ? { AND: extra } : {}),
     ...(input.adSource?.length
       ? {
           RAW: (order) => orderAdSourceWhere(order, input.adSource ?? []),
@@ -149,6 +196,11 @@ const buildListWhere = (input: OrderListInput): OrderListWhere => {
             { customerName: { ilike: likeContains(keyword) } },
             { customerPhone: { ilike: likeContains(keyword) } },
             { customerEmail: { ilike: likeContains(keyword) } },
+            // The chat name, which the table shows when there is no other.
+            {
+              RAW: (order) =>
+                sql`EXISTS (SELECT 1 FROM ${contactModel} WHERE ${contactModel.id} = ${order.contactId} AND ${contactModel.fullName} ILIKE ${likeContains(keyword)})`,
+            },
           ],
         }
       : {}),
@@ -164,7 +216,21 @@ export const orderRepository = {
     const [rows, total] = await Promise.all([
       tx.query.orderModel.findMany({
         where,
-        with: { items: { columns: { quantity: true } } },
+        with: {
+          items: { columns: { quantity: true } },
+          contact: { columns: { fullName: true } },
+          parcels: {
+            columns: {
+              status: true,
+              courierCode: true,
+              courierName: true,
+              trackingNumber: true,
+              labelPrintedAt: true,
+            },
+            where: { status: { ne: "cancelled" } },
+          },
+          paymentSlips: { columns: { id: true }, limit: 1 },
+        },
         orderBy: Object.keys(orderBy).length > 0 ? orderBy : { number: "desc" },
         ...pagination,
       }),
@@ -179,9 +245,12 @@ export const orderRepository = {
     ])
 
     return {
-      data: rows.map(({ items, ...order }) => ({
+      data: rows.map(({ items, contact, parcels, paymentSlips, ...order }) => ({
         ...order,
-        itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+        itemCount: (items ?? []).reduce((sum, item) => sum + item.quantity, 0),
+        contactName: contact?.fullName ?? null,
+        parcel: parcels?.[0] ?? null,
+        hasPaymentSlip: Boolean(paymentSlips?.length),
       })),
       pageCount: pagination?.limit ? Math.ceil(total / pagination.limit) : 1,
     }

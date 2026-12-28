@@ -90,6 +90,8 @@ export const ishipShipmentModel = pgTable(
     status: text().$type<IshipShipmentStatus>().notNull(),
     statusText: text(),
     checkedAt: timestamp(timestampConfig),
+    /** When its label was last printed. */
+    labelPrintedAt: timestamp(timestampConfig),
   },
   (table) => [
     uniqueIndex("IshipShipment_orderId_active_key")

@@ -114,6 +114,24 @@ export const publicOrderResource = z.object({
 
 export const publicOrderListItemResource = publicOrderResource.extend({
   itemCount: z.number().describe("Total quantity across the order's lines."),
+  contactName: z
+    .string()
+    .nullish()
+    .describe("The chat contact's name; null without a contact."),
+  parcel: z
+    .object({
+      status: z.string(),
+      courierCode: z.string(),
+      courierName: z.string(),
+      trackingNumber: z.string().nullable(),
+      labelPrintedAt: z.date().nullable(),
+    })
+    .nullish()
+    .describe("The booked iShip parcel that is not cancelled, if any."),
+  hasPaymentSlip: z
+    .boolean()
+    .optional()
+    .describe("A payment slip was received for this order."),
 })
 
 export const publicOrderItemResource = z.object({
@@ -219,6 +237,34 @@ export const listOrdersPublicRequest = z.object({
     .or(z.boolean())
     .optional()
     .describe("Only unpaid orders with a payment slip waiting to be checked."),
+  channel: z
+    .array(z.string().max(40))
+    .max(20)
+    .optional()
+    .describe(
+      "Only orders from these chat channels (`line`, `messenger`, `instagram`, …).",
+    ),
+  paymentMethod: z
+    .array(paymentMethods)
+    .optional()
+    .describe("Only orders paid these ways."),
+  courierCode: z
+    .array(z.string().max(60))
+    .max(20)
+    .optional()
+    .describe("Only orders whose parcel goes with one of these couriers."),
+  labelPrinted: z
+    .stringbool()
+    .or(z.boolean())
+    .optional()
+    .describe(
+      "`true`: only orders whose parcel label was printed. `false`: only booked parcels still to print.",
+    ),
+  ids: z
+    .array(zodBigintAsString())
+    .max(100)
+    .optional()
+    .describe("Only these orders."),
   adSource: z
     .array(orderAdSources)
     .optional()

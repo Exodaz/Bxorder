@@ -63,6 +63,8 @@ type SidebarNavItem = {
   badge?: string
   /** Highlights the item on routes its `url` does not prefix (a section menu's pages). */
   isActive?: boolean
+  /** The pages of an entry that folds open instead of linking. */
+  items?: { title: string; url: string }[]
 } & (
   | {
       permission: WorkspacePermissionKey
@@ -73,17 +75,17 @@ type SidebarNavItem = {
   | { permission?: undefined; visible: boolean }
 )
 
-/** The routes of the `(e-commerce)` group. */
-const ECOMMERCE_SEGMENTS = [
-  "products",
-  "product-categories",
-  "product-vendors",
-  "orders",
-  "discount-codes",
-  "payments",
-  "ecommerce-settings",
-  "ecommerce-analytics",
-]
+/** The pages of the `(e-commerce)` group, as the Ecommerce entry lists them. */
+const ECOMMERCE_PAGES = [
+  ["orders", "orders.title"],
+  ["products", "products.title"],
+  ["payments", "paymentAccounts.title"],
+  ["discount-codes", "discountCodes.title"],
+  ["product-vendors", "productVendors.title"],
+  ["product-categories", "productCategories.title"],
+  ["ecommerce-analytics", "ecommerceAnalytics.title"],
+  ["ecommerce-settings", "settings.title"],
+] as const
 
 const SETTINGS_GENERAL_URL_SEGMENT = "/settings/general"
 
@@ -162,6 +164,16 @@ export function AppSidebar({
         url: `/space/${workspaceId}/inbox`,
         icon: MessageCircleMoreIcon,
         permission: PERMISSION_NAV.contacts,
+      },
+      {
+        title: t("ecommerce.title"),
+        url: `/space/${workspaceId}/orders`,
+        icon: ShoppingBagIcon,
+        permission: PERMISSION_NAV.products,
+        items: ECOMMERCE_PAGES.map(([segment, label]) => ({
+          title: t(label),
+          url: `/space/${workspaceId}/${segment}`,
+        })),
       },
       {
         title: t("fields.pipelines.label"),
@@ -245,16 +257,6 @@ export function AppSidebar({
         url: `/space/${workspaceId}/posts`,
         icon: NewspaperIcon,
         permission: PERMISSION_NAV.posts,
-      },
-      {
-        title: t("ecommerce.title"),
-        url: `/space/${workspaceId}/products`,
-        icon: ShoppingBagIcon,
-        permission: PERMISSION_NAV.products,
-        // Every Ecommerce page keeps the entry lit, not only Products.
-        isActive: ECOMMERCE_SEGMENTS.some((segment) =>
-          pathname.startsWith(`/space/${workspaceId}/${segment}`),
-        ),
       },
       {
         title: t("tools.title"),

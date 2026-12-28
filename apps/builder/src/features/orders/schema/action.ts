@@ -1,8 +1,10 @@
 import {
   fulfillmentStatuses,
   orderAdSources,
+  paymentMethods,
   paymentStatuses,
 } from "@chatbotx.io/database/partials"
+import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 import {
   createOrderPublicRequest,
@@ -23,6 +25,15 @@ export const exportOrdersRequest = z.object({
   paymentStatus: z.array(paymentStatuses).optional(),
   fulfillmentStatus: z.array(fulfillmentStatuses).optional(),
   adSource: z.array(orderAdSources).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  channel: z.array(z.string().max(40)).optional(),
+  paymentMethod: z.array(paymentMethods).optional(),
+  courierCode: z.array(z.string().max(60)).optional(),
+  labelPrinted: z.boolean().optional(),
+  readyToPack: z.boolean().optional(),
+  slipToReview: z.boolean().optional(),
+  ids: z.array(zodBigintAsString()).max(100).optional(),
 })
 export type ExportOrdersRequest = z.infer<typeof exportOrdersRequest>
 

@@ -1,0 +1,1 @@
+ALTER TABLE "IshipShipment" ADD COLUMN "labelPrintedAt" timestamp(6) with time zone;

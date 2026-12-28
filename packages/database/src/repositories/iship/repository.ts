@@ -120,6 +120,17 @@ export const ishipRepository = {
       )
   },
 
+  /** The couriers the workspace has booked parcels with. */
+  async listUsedCouriers(workspaceId: string, tx: DatabaseClient = db) {
+    return await tx
+      .selectDistinct({
+        code: ishipShipmentModel.courierCode,
+        name: ishipShipmentModel.courierName,
+      })
+      .from(ishipShipmentModel)
+      .where(eq(ishipShipmentModel.workspaceId, workspaceId))
+  },
+
   /** Parcels still on their way, the longest unchecked first. */
   async listOpenShipments(
     input: { statuses: IshipShipmentStatus[]; limit: number },

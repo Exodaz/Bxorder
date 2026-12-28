@@ -2,7 +2,6 @@ import { createWebshopShareLinks } from "@chatbotx.io/business"
 import { notFound } from "next/navigation"
 import { type ReactNode, Suspense } from "react"
 import { EcommerceFooterLayout } from "@/features/products/components/ecommerce-footer"
-import { EcommerceTabs } from "@/features/products/components/ecommerce-tabs"
 import { ShopLinkSection } from "@/features/webshop/components/shop-link-section"
 import { buildShopShortUrl } from "@/features/webshop/lib/short-url"
 import { withWorkspaceIdSchema } from "@/features/workspaces/schema/resource"
@@ -45,8 +44,6 @@ export default async function ProductsPage({
         />
       }
     >
-      <EcommerceTabs workspaceId={data.workspaceId} />
-
       <Suspense fallback={null}>{children}</Suspense>
     </EcommerceFooterLayout>
   )

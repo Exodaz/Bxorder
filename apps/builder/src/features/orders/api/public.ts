@@ -39,6 +39,7 @@ import {
   transitionOrderPublicRequest,
   updateOrderDetailsPublicRequest,
 } from "../schema/public"
+import { orderBulkPublicProcedures } from "./bulk"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
 
@@ -48,6 +49,7 @@ const STATUS_FLOW_DESCRIPTION =
   "Statuses move pending → accepted → shipped → concluded; pending, accepted and shipped orders can be cancelled. Concluded and cancelled are final."
 
 export const ordersPublicRouter = {
+  ...orderBulkPublicProcedures,
   list: workspaceTokenAuthAPI
     .route({
       method: "GET",

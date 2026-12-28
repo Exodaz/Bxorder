@@ -3609,6 +3609,21 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.bulkLabels",
+    "path": "/v1/orders/bulk-labels",
+  },
+  {
+    "method": "POST",
+    "operationId": "orders.bulkNotify",
+    "path": "/v1/orders/bulk-notify",
+  },
+  {
+    "method": "POST",
+    "operationId": "orders.bulkStatus",
+    "path": "/v1/orders/bulk-status",
+  },
+  {
+    "method": "POST",
     "operationId": "orders.cancel",
     "path": "/v1/orders/{id}/cancel",
   },

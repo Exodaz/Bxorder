@@ -12,6 +12,7 @@ import {
 import type { LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { NavGroup } from "@/components/nav-group"
 
 type NavItem = {
   title: string
@@ -117,6 +118,14 @@ export function NavMain({
           const isActive = pathname.startsWith(item.url) || item.isActive
           const linkClass = `flex w-full items-center gap-2 p-2 ${isActive ? "dark:text-gray-50" : "dark:text-gray-400"}`
           const isDisabled = Boolean(item.disabled)
+          if (item.items && !isDisabled) {
+            return (
+              <NavGroup
+                item={{ ...item, items: item.items }}
+                key={item.title}
+              />
+            )
+          }
           return (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton

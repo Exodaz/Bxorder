@@ -25,6 +25,14 @@ export type OrderTracking = {
 const fulfillmentError = (message: string) =>
   new ChatbotXException(message, "orderFulfillmentRefused", 422)
 
+const trackingMessage = (currency: string, tracking: OrderTracking) =>
+  [
+    `${billStrings(currency).tracking}: ${[tracking.trackingCompany, tracking.trackingNumber].filter(Boolean).join(" ")}`,
+    tracking.trackingUrl,
+  ]
+    .filter(Boolean)
+    .join("\n")
+
 /** Packing and sending a parcel, on top of the order's status flow. */
 class OrderFulfillmentService {
   /** The goods are in the box. Confirms a still pending order on the way. */
@@ -80,12 +88,10 @@ class OrderFulfillmentService {
         trackingUrl: tracking.trackingUrl?.trim() || null,
       },
     })
-    const message = [
-      `${billStrings(order.currency).tracking}: ${[tracking.trackingCompany, trackingNumber].filter(Boolean).join(" ")}`,
-      tracking.trackingUrl,
-    ]
-      .filter(Boolean)
-      .join("\n")
+    const message = trackingMessage(order.currency, {
+      ...tracking,
+      trackingNumber,
+    })
     if (stage === "shipped") {
       await this.tellCustomer(order, message)
       return await orderService.getDetail(ref)
@@ -127,6 +133,25 @@ class OrderFulfillmentService {
     )
   }
 
+  /**
+   * Sends the customer their tracking number again. False when there is no
+   * number, no direct chat to send it to, or the channel refused it.
+   */
+  async notifyTracking(input: FulfillmentInput) {
+    const order = await this.readable(input)
+    if (!order.trackingNumber || order.status === "cancelled") {
+      return false
+    }
+    return await this.tellCustomer(
+      order,
+      trackingMessage(order.currency, {
+        trackingCompany: order.trackingCompany,
+        trackingNumber: order.trackingNumber,
+        trackingUrl: order.trackingUrl,
+      }),
+    )
+  }
+
   private async readable(input: FulfillmentInput) {
     // Scope is enforced by the detail read; the row has the columns we need.
     await orderService.getDetail(input)
@@ -145,9 +170,9 @@ class OrderFulfillmentService {
       id: string
     },
     text: string,
-  ) {
+  ): Promise<boolean> {
     if (!order.contactId) {
-      return
+      return false
     }
     try {
       const { conversation, contactInbox } =
@@ -158,7 +183,7 @@ class OrderFulfillmentService {
         })
       // A tracking number is not for a public comment thread.
       if (conversationKindOfSource(conversation.sourceId) !== "direct") {
-        return
+        return false
       }
       await messageService.createOutgoing({
         conversation,
@@ -166,12 +191,14 @@ class OrderFulfillmentService {
         input: { text },
         sendFrom: "api",
       })
+      return true
     } catch (err) {
       // The parcel is packed whether or not the channel took the message.
       logger.warn(
         { err, orderId: order.id, workspaceId: order.workspaceId },
         "[order] could not tell the customer about their parcel",
       )
+      return false
     }
   }
 }

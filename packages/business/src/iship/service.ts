@@ -5,6 +5,7 @@ import {
 } from "@chatbotx.io/database/repositories"
 import type { IshipShipmentStatus } from "@chatbotx.io/database/schema"
 import { encryptUtils } from "@chatbotx.io/encryption"
+import { PDFDocument } from "pdf-lib"
 import { z } from "zod"
 import { ChatbotXException, notFoundException } from "../errors"
 import { logger } from "../logger"
@@ -110,6 +111,20 @@ const customOrderId = (shipment: { orderId: string; id: string }) =>
 const isBeingBooked = (shipment: { status: string; createdAt: Date }) =>
   shipment.status === "creating" &&
   Date.now() - shipment.createdAt.getTime() < BOOKING_GRACE_MS
+
+const mergePdfs = async (files: Uint8Array[]) => {
+  const merged = await PDFDocument.create()
+  for (const file of files) {
+    const source = await PDFDocument.load(file)
+    for (const page of await merged.copyPages(
+      source,
+      source.getPageIndices(),
+    )) {
+      merged.addPage(page)
+    }
+  }
+  return await merged.save()
+}
 
 class IshipService {
   async getStatus(workspaceId: string) {
@@ -387,7 +402,78 @@ class IshipService {
         throw asIshipError(error)
       },
     )
+    await this.markPrinted(input.workspaceId, shipment.id)
     return { fileName: `${shipment.trackingNumber}.pdf`, bytes }
+  }
+
+  /** For the orders page's courier filter; asks nothing of iShip. */
+  async listUsedCouriers(workspaceId: string) {
+    return await ishipRepository.listUsedCouriers(workspaceId)
+  }
+
+  /**
+   * The labels of several orders as one PDF, in the order asked for. Orders
+   * without a booked parcel, or whose label iShip refuses, are listed in
+   * `skipped` and the rest still print.
+   */
+  async labels(input: {
+    workspaceId: string
+    orderIds: string[]
+    scope?: OrderRef["scope"]
+  }) {
+    const { workspaceId } = input
+    const { token } = await this.credentials(workspaceId)
+    const labels: { shipmentId: string; bytes: Uint8Array }[] = []
+    const skipped: string[] = []
+    let refusal: unknown
+    for (const orderId of input.orderIds) {
+      try {
+        // Refuses an order the caller may not see.
+        await orderService.getDetail({
+          workspaceId,
+          orderId,
+          scope: input.scope,
+        })
+        const shipment = await this.currentShipment({ workspaceId, orderId })
+        if (!shipment?.trackingNumber) {
+          skipped.push(orderId)
+          continue
+        }
+        labels.push({
+          shipmentId: shipment.id,
+          bytes: await fetchIshipLabel(token, shipment.trackingNumber),
+        })
+      } catch (err) {
+        refusal = err
+        logger.warn({ err, orderId, workspaceId }, "[iship] label not printed")
+        skipped.push(orderId)
+      }
+    }
+    const [first, ...rest] = labels
+    if (!first) {
+      // An expired sign-in must not read as "no labels".
+      if (refusal) {
+        throw asIshipError(refusal)
+      }
+      throw ishipError("None of these orders has a parcel label to print.")
+    }
+    // One label goes out exactly as iShip made it.
+    const bytes =
+      rest.length === 0
+        ? first.bytes
+        : await mergePdfs(labels.map((l) => l.bytes))
+    for (const label of labels) {
+      await this.markPrinted(workspaceId, label.shipmentId)
+    }
+    return { fileName: "labels.pdf", bytes, skipped }
+  }
+
+  private async markPrinted(workspaceId: string, shipmentId: string) {
+    await ishipRepository.updateShipment({
+      workspaceId,
+      id: shipmentId,
+      values: { labelPrintedAt: new Date() },
+    })
   }
 
   /** Asks iShip where the parcel is; a collected parcel marks the order sent. */

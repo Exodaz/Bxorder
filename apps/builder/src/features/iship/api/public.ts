@@ -192,7 +192,7 @@ export const orderParcelPublicProcedures = {
       path: "/v1/orders/{id}/parcel/label",
       summary: "Get parcel label",
       description:
-        "The A6 shipping label to print and stick on the box, returned as a base64 PDF. Needs a booked parcel.",
+        "The A6 shipping label to print and stick on the box, returned as a base64 PDF. Needs a booked parcel. Marks the label printed.",
       tags: ["Orders"],
     })
     .input(parcelOrderRequest)

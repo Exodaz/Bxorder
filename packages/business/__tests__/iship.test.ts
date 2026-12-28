@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -283,5 +284,57 @@ describe("scans that are not a collection", () => {
     await ishipService.refreshParcel(ref)
 
     expect(mocks.transition).toHaveBeenCalled()
+  })
+})
+
+describe("ishipService.labels", () => {
+  const shipmentOf = (orderId: string) => ({
+    id: `s${orderId}`,
+    status: "created",
+    trackingNumber: `TH${orderId}`,
+  })
+  const pdf = async () => {
+    const document = await PDFDocument.create()
+    document.addPage([298, 420])
+    return await document.save()
+  }
+  const print = (orderIds: string[]) =>
+    ishipService.labels({ workspaceId: "1", orderIds })
+  const printedIds = () =>
+    mocks.updateShipment.mock.calls
+      .filter(([call]) => call.values.labelPrintedAt)
+      .map(([call]) => call.id)
+
+  beforeEach(() => {
+    mocks.list.mockImplementation(async ({ orderId }) =>
+      orderId === "3" ? [] : [shipmentOf(orderId)],
+    )
+  })
+
+  test("merges the labels and marks only those printed", async () => {
+    const file = await pdf()
+    vi.stubGlobal("fetch", async () => new Response(file.slice()))
+
+    const result = await print(["1", "2", "3"])
+
+    expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(2)
+    expect(result.skipped).toEqual(["3"])
+    expect(printedIds()).toEqual(["s1", "s2"])
+  })
+
+  test("hands one label on exactly as iShip made it", async () => {
+    const raw = new TextEncoder().encode("%PDF-not-parsed")
+    vi.stubGlobal("fetch", async () => new Response(raw.slice()))
+
+    const result = await print(["1"])
+
+    expect(result.bytes).toEqual(raw)
+  })
+
+  test("says what iShip said when nothing could be printed", async () => {
+    vi.stubGlobal("fetch", async () => answer({ message: "expired" }, 401))
+
+    await expect(print(["1"])).rejects.not.toThrow("None of these orders")
+    expect(printedIds()).toEqual([])
   })
 })

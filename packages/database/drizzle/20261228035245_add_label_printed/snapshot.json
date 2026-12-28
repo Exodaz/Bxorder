@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d4b4b2d-a0be-42ed-95d2-b93087189ea9",
+  "prevIds": [
+    "a0464e25-4089-497e-8666-7774d659e3af"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "IshipShipment",
+        "labelPrintedAt"
+      ],
+      "writes": [
+        "s|col|public.IshipShipment.labelPrintedAt",
+        "n|col|public.IshipShipment.labelPrintedAt",
+        "e|col|public.IshipShipment.labelPrintedAt"
+      ],
+      "reads": [
+        "n|tbl|public.IshipShipment",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "IshipShipment",
+        "name": "labelPrintedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

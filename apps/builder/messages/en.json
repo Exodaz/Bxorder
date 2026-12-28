@@ -11267,6 +11267,68 @@
         "google": "Google ad",
         "none": "Not from an ad"
       }
+    },
+    "board": {
+      "searchPlaceholder": "Search bill number or customer name",
+      "date": "Date",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7Days": "Last 7 days",
+      "thisMonth": "This month",
+      "allDates": "All dates",
+      "fromDate": "From",
+      "toDate": "To",
+      "courier": "Courier",
+      "printStatus": "Print status",
+      "printed": "Printed",
+      "notPrinted": "Not printed",
+      "billType": "Bill type",
+      "channel": "Source",
+      "billTypes": {
+        "cod": "Cash on delivery",
+        "bankTransfer": "Bank transfer",
+        "stripe": "Card (Stripe)",
+        "paypal": "PayPal"
+      },
+      "changeStatus": "Change status",
+      "moves": {
+        "accept": "Confirm",
+        "pack": "Mark packed",
+        "ship": "Mark shipped",
+        "conclude": "Complete",
+        "cancel": "Cancel orders"
+      },
+      "print": "Print",
+      "printSelected": "Parcel labels ({count})",
+      "download": "Download",
+      "downloadFiltered": "All shown by the filters",
+      "downloadSelected": "Selected ({count})",
+      "notify": "Notify",
+      "selectFirst": "Select orders first",
+      "columns": {
+        "number": "Bill",
+        "opened": "Opened",
+        "customer": "Customer",
+        "source": "Source",
+        "total": "Net total",
+        "due": "Due",
+        "status": "Status",
+        "tracking": "Tracking",
+        "print": "Label"
+      },
+      "addTracking": "Enter tracking",
+      "paidIcon": "Paid",
+      "slipIcon": "Slip waiting to be checked",
+      "codIcon": "Cash not collected yet",
+      "confirmTitle": "{action}: {count, plural, one {# order} other {# orders}}",
+      "confirmMessages": "{count, plural, =0 {No customer has a chat to message.} one {Up to # customer may be messaged.} other {Up to # customers may be messaged.}}",
+      "confirmCancel": "Cancelling returns stock and refunds online payments. It cannot be undone.",
+      "confirm": "Confirm",
+      "back": "Back",
+      "done": "{count, plural, one {# order done} other {# orders done}}",
+      "resultTitle": "Some orders were left as they were",
+      "skippedLabels": "{count, plural, one {# order had no label} other {# orders had no label}}",
+      "failed": "Couldn't finish that"
     }
   },
   "products": {

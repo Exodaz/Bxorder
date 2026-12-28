@@ -117,6 +117,28 @@ export const ecommerceRelations = defineRelationsPart(schema, (r) => ({
       from: r.orderModel.id,
       to: r.orderPaymentModel.orderId,
     }),
+    parcels: r.many.ishipShipmentModel({
+      from: r.orderModel.id,
+      to: r.ishipShipmentModel.orderId,
+    }),
+    paymentSlips: r.many.orderPaymentSlipModel({
+      from: r.orderModel.id,
+      to: r.orderPaymentSlipModel.orderId,
+    }),
+  },
+  ishipShipmentModel: {
+    order: r.one.orderModel({
+      from: r.ishipShipmentModel.orderId,
+      to: r.orderModel.id,
+      optional: false,
+    }),
+  },
+  orderPaymentSlipModel: {
+    order: r.one.orderModel({
+      from: r.orderPaymentSlipModel.orderId,
+      to: r.orderModel.id,
+      optional: false,
+    }),
   },
   orderPaymentModel: {
     order: r.one.orderModel({
