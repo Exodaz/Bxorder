@@ -1189,6 +1189,8 @@ class OrderService extends BaseService {
     workspaceId: string
     items: PlaceOrderItem[]
     shippingType?: ShippingType | null
+    /** An order being edited keeps its type, whatever the store offers now. */
+    keptShippingType?: ShippingType | null
     contactId?: string | null
     discountCode?: string | null
     autoApplyDiscount?: boolean
@@ -1229,9 +1231,14 @@ class OrderService extends BaseService {
         currency,
       }),
     )
-    const shippingType = resolveShippingType(settings, input.shippingType)
+    const kept = input.keptShippingType
+    const shippingType =
+      kept === undefined
+        ? resolveShippingType(settings, input.shippingType)
+        : kept
+    // An order without a type keeps the delivery cost it was charged.
     const shippingTotal =
-      shippingType === "delivery"
+      shippingType === "delivery" || (kept === null && shippingType === null)
         ? roundMoney(
             input.shippingTotal ?? settings.shipping.deliveryCost,
             currency,
@@ -1837,7 +1844,22 @@ class OrderService extends BaseService {
         address: merged.shippingAddress,
       })
       values.addressConfirmedAt = complete ? new Date() : null
-      values.shippingType = "delivery"
+      // A name or phone alone does not make it a delivery.
+      const address = merged.shippingAddress
+      if (
+        address?.line1 ||
+        address?.line2 ||
+        address?.city ||
+        address?.state ||
+        address?.zip
+      ) {
+        values.shippingType = "delivery"
+      } else if (
+        values.shippingAddress !== undefined &&
+        current.shippingType !== "delivery"
+      ) {
+        values.shippingAddress = null
+      }
     } else if (
       values.shippingAddress !== undefined &&
       current.shippingType !== "delivery"
@@ -1916,7 +1938,7 @@ class OrderService extends BaseService {
       const { products, lines, totals, discount } = await this.priceDraft({
         workspaceId,
         items,
-        shippingType: current.shippingType,
+        keptShippingType: current.shippingType,
         contactId: current.contactId,
         discountCode:
           input.discountCode === undefined

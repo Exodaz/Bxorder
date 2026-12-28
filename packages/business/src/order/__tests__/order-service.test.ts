@@ -2202,6 +2202,16 @@ describe("orderService.updateItems", () => {
     )
   })
 
+  test("keeps the order's shipping type whatever the store offers now", async () => {
+    mocks.getFresh.mockResolvedValue(
+      settings({ shipping: { shippingType: "pickup" } }),
+    )
+
+    await edit()
+
+    expect(mocks.updateOrder.mock.calls[0]?.[0].values.shippingTotal).toBe(5)
+  })
+
   test("leaves payment pages open when the stock is not there", async () => {
     mocks.lockForStock.mockResolvedValue([
       {
@@ -2282,6 +2292,14 @@ describe("orderService.updateCustomerDetails, confirming the address", () => {
     await save({ customerName: null })
 
     expect(saved().addressConfirmedAt).toBeNull()
+  })
+
+  test("a name alone does not make an order a delivery", async () => {
+    mocks.findOrder.mockResolvedValue({ ...order, shippingAddress: null })
+
+    await save({ customerName: "Bo" })
+
+    expect(saved()).toEqual({ customerName: "Bo", addressConfirmedAt: null })
   })
 
   test("a pickup order gets no address", async () => {

@@ -251,6 +251,7 @@ function ItemsEditor({
         workspaceId,
         ...terms,
         discountCode: code ?? undefined,
+        shippingType: order.shippingType ?? undefined,
       },
       enabled: lines.length > 0,
       placeholderData: keepPreviousData,
@@ -316,7 +317,7 @@ function ItemsEditor({
         storeMoney={money}
         workspaceId={workspaceId}
       />
-      {order.shippingType === "delivery" ? (
+      {order.shippingType === "pickup" ? null : (
         <Label className="grid gap-1 font-normal">
           {t("delivery")}
           <MoneyInput
@@ -325,7 +326,7 @@ function ItemsEditor({
             value={shipping}
           />
         </Label>
-      ) : null}
+      )}
       <Label className="grid gap-1 font-normal">
         {t("extraDiscount")}
         <MoneyInput

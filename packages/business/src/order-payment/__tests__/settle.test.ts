@@ -43,6 +43,7 @@ vi.mock("../../logger", () => ({
 const { ChatbotXException } = await import("../../errors")
 const {
   assertDeletableWithPayments,
+  expireOpenPayments,
   LatePaymentArrivedError,
   settlePaymentsForCancel,
 } = await import("../settle")
@@ -239,5 +240,55 @@ describe("assertDeletableWithPayments", () => {
     )
     await assertDeletableWithPayments(order({ status: "cancelled" }), tx)
     expect(mocks.listAttempts).not.toHaveBeenCalled()
+  })
+})
+
+describe("expireOpenPayments", () => {
+  test("money already in refuses the change and is never refunded", async () => {
+    mocks.listAttempts.mockResolvedValue([attempt({ status: "paid" })])
+
+    await expect(expireOpenPayments(order(), tx)).rejects.toMatchObject({
+      code: "orderPaidOnline",
+    })
+    expect(mocks.gateway.refund).not.toHaveBeenCalled()
+    expect(mocks.gateway.expireCheckout).not.toHaveBeenCalled()
+  })
+
+  test("an open page is closed and recorded as expired", async () => {
+    mocks.listAttempts.mockResolvedValue([attempt()])
+    mocks.gateway.expireCheckout.mockResolvedValue({ state: "expired" })
+
+    await expireOpenPayments(order(), tx)
+
+    expect(mocks.gateway.expireCheckout).toHaveBeenCalledWith("cs_1")
+    expect(mocks.updateAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ values: { status: "expired" } }),
+      tx,
+    )
+  })
+
+  test.each([
+    ["paid", "orderPaidOnline"],
+    ["processing", "orderPaymentProcessing"],
+  ])("a page found %s as it is closed refuses", async (state, code) => {
+    mocks.listAttempts.mockResolvedValue([attempt()])
+    mocks.gateway.expireCheckout.mockResolvedValue({ state })
+
+    await expect(expireOpenPayments(order(), tx)).rejects.toMatchObject({
+      code,
+    })
+    expect(mocks.updateAttempt).not.toHaveBeenCalled()
+    expect(mocks.gateway.refund).not.toHaveBeenCalled()
+  })
+
+  test("a disconnected provider's open attempts are let go", async () => {
+    mocks.listAttempts.mockResolvedValue([attempt()])
+    mocks.loadGateway.mockRejectedValue(
+      new ChatbotXException("gone", "paymentProviderNotConnected", 422),
+    )
+
+    await expireOpenPayments(order(), tx)
+
+    expect(mocks.updateAttempt).toHaveBeenCalled()
   })
 })
