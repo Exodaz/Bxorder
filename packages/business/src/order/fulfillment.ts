@@ -40,7 +40,9 @@ const cardInput = async (
   order: Parameters<typeof lineOrderCards>[0],
   text: string,
 ) => {
-  const contentAttributes = await lineOrderCards(order, ["status"])
+  const contentAttributes = await lineOrderCards(order, ["status"], {
+    note: text,
+  })
   return contentAttributes ? { text, contentAttributes } : { text }
 }
 

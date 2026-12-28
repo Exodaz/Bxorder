@@ -90,6 +90,7 @@ const button = (
 
 const bubble = (card: OrderCard) => {
   const sections = [
+    card.note ? [text(card.note)] : undefined,
     card.steps?.map(stepRow),
     card.items?.map(itemRow),
     card.rows?.map(infoRow),

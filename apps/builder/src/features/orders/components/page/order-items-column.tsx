@@ -3,7 +3,7 @@
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Checkbox } from "@chatbotx.io/ui/components/ui/checkbox"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
-import { formatMoneyInput } from "@chatbotx.io/utils/money"
+import { formatMoneyInput, roundMoney } from "@chatbotx.io/utils/money"
 import {
   keepPreviousData,
   useQuery,
@@ -179,7 +179,11 @@ const draftOf = (order: OrderDetailResource): DraftLine[] =>
           variantId: null,
           variants: [],
           quantity: item.quantity,
-          agreedPrice: item.unitPrice,
+          // What one unit was charged, after any discount it had.
+          agreedPrice: roundMoney(
+            (item.lineTotal - item.taxTotal) / item.quantity,
+            order.currency,
+          ),
         },
   )
 

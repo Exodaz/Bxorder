@@ -2568,18 +2568,19 @@ class OrderService extends BaseService {
         alwaysNotified ||
         input.message
       ) {
+        const statusText = buildOrderStatusText(
+          {
+            status: order.status,
+            message: input.message,
+            refunded: input.refunded,
+            paymentExpired: input.paymentExpired,
+          },
+          { language },
+        )
         await this.messageCustomer(
           order,
-          buildOrderStatusText(
-            {
-              status: order.status,
-              message: input.message,
-              refunded: input.refunded,
-              paymentExpired: input.paymentExpired,
-            },
-            { language },
-          ),
-          await lineOrderCards(order, ["status"]),
+          statusText,
+          await lineOrderCards(order, ["status"], { note: statusText }),
         )
       }
     } catch (err) {

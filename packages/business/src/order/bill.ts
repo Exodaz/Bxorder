@@ -66,11 +66,9 @@ const billCards = async (
   order: Parameters<typeof lineOrderCards>[0],
   url: string,
 ) => {
-  const contentAttributes = await lineOrderCards(
-    order,
-    ["order", "transfer"],
-    url,
-  )
+  const contentAttributes = await lineOrderCards(order, ["order", "transfer"], {
+    billUrl: url,
+  })
   return contentAttributes ? { contentAttributes } : {}
 }
 

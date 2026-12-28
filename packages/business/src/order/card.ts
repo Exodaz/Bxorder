@@ -168,8 +168,12 @@ export async function lineOrderCards(
     channel?: string | null
   },
   kinds: OrderCardKind[],
-  /** The bill link, when the caller already made it. */
-  billUrl?: string,
+  options: {
+    /** The bill link, when the caller already made it. */
+    billUrl?: string
+    /** The message's text, shown on the status card: nothing else carries it. */
+    note?: string
+  } = {},
 ): Promise<{ orderCard: OrderCard[] } | null> {
   if (ref.channel !== "line") {
     return null
@@ -180,7 +184,7 @@ export async function lineOrderCards(
     if (!order) {
       return null
     }
-    let url = billUrl
+    let url = options.billUrl
     if (!url) {
       const token = order.billToken ?? newBillToken()
       if (!order.billToken) {
@@ -190,7 +194,12 @@ export async function lineOrderCards(
     }
     const t = billStrings(order.currency)
     const cards = kinds
-      .map((kind) => BUILDERS[kind](order, t, url))
+      .map((kind) => {
+        const card = BUILDERS[kind](order, t, url)
+        return card && kind === "status" && options.note
+          ? { ...card, note: options.note }
+          : card
+      })
       .filter((card) => card !== null)
     return cards.length > 0 ? { orderCard: cards } : null
   } catch (err) {

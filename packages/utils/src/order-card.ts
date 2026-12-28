@@ -13,6 +13,8 @@ export const orderCardButtonSchema = z.union([
 export const orderCardSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().optional(),
+  /** The store's own words for this message, e.g. why an order was cancelled. */
+  note: z.string().optional(),
   items: z
     .array(
       z.object({
