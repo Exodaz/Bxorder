@@ -492,6 +492,40 @@ const productIdsOf = (items: PlaceOrderItem[]) =>
   items.flatMap((item) => (item.productId ? [item.productId] : []))
 
 /**
+ * A charged line as it is asked for again: its agreed price stays, a line
+ * with a product discount is priced from the product.
+ */
+const keptItemOf = (
+  item: {
+    productId: string | null
+    variantId: string | null
+    name: string
+    variantLabel: string | null
+    quantity: number
+    unitPrice: number
+    discountPercent: number
+    lineTotal: number
+    taxTotal: number
+  },
+  currency: string,
+): PlaceOrderItem =>
+  item.productId
+    ? {
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity: item.quantity,
+        unitPrice: item.discountPercent === 0 ? item.unitPrice : null,
+      }
+    : {
+        name: [item.name, item.variantLabel].filter(Boolean).join(" "),
+        quantity: item.quantity,
+        unitPrice: roundMoney(
+          (item.lineTotal - item.taxTotal) / item.quantity,
+          currency,
+        ),
+      }
+
+/**
  * The items that can be ordered right now, and the ones that cannot
  * (inactive, vendor off, variant gone) — named when the product still
  * exists, so the customer knows which one.
@@ -2238,7 +2272,12 @@ class OrderService extends BaseService {
   async updateItems(input: {
     workspaceId: string
     orderId: string
-    items: PlaceOrderItem[]
+    /** The whole new list of lines; left out with `append`. */
+    items?: PlaceOrderItem[]
+    /** Lines added to what the order has, read under the same lock. */
+    append?: PlaceOrderItem[]
+    /** Runs inside the transaction once the lines are replaced. */
+    onUpdated?: (tx: DatabaseClient) => Promise<void>
     /** The delivery cost; left out, the order's own stays. */
     shippingTotal?: number | null
     /** Typed in off the goods, on top of the discount code. */
@@ -2250,10 +2289,6 @@ class OrderService extends BaseService {
   }) {
     const { workspaceId, orderId, scope = ALL_ORDERS } = input
     await findOrderInScope({ workspaceId, orderId, scope })
-    const items = mergeItems(input.items)
-    if (items.length === 0) {
-      throw orderEmptyException()
-    }
     await db.transaction(async (tx) => {
       const current = await orderRepository.findForUpdate(
         { workspaceId, orderId },
@@ -2277,6 +2312,17 @@ class OrderService extends BaseService {
         { workspaceId, orderId },
         tx,
       )
+      const items = mergeItems(
+        input.append
+          ? [
+              ...before.map((item) => keptItemOf(item, current.currency)),
+              ...input.append,
+            ]
+          : (input.items ?? []),
+      )
+      if (items.length === 0) {
+        throw orderEmptyException()
+      }
       // The code before the products, as when placing an order: given back
       // first, so the pricing below can redeem it again.
       const redemption = await discountCodeService.release(
@@ -2400,6 +2446,7 @@ class OrderService extends BaseService {
         },
         tx,
       )
+      await input.onUpdated?.(tx)
       // Last, so nothing above can fail after a page was closed: it was
       // opened for the old total and must not take money any more.
       await expireOpenPayments(current, tx)

@@ -50,6 +50,7 @@ export * from "./smtp-job-ids"
 export const IntegrationJobAction = {
   sendFlow: "sendFlow",
   postStockroomOrder: "postStockroomOrder",
+  captureLiveComment: "captureLiveComment",
   resumeHeavyStep: "resumeHeavyStep",
   sendSequenceFlow: "sendSequenceFlow",
   runRef: "runRef",
@@ -1776,7 +1777,13 @@ export type IntegrationJobPostStockroomOrder = {
   data: { workspaceId: string; event: StockroomOrderEvent }
 }
 
+export type IntegrationJobCaptureLiveComment = {
+  type: typeof IntegrationJobAction.captureLiveComment
+  data: { workspaceId: string; commentId: string }
+}
+
 export type IntegrationJobData =
+  | IntegrationJobCaptureLiveComment
   | IntegrationJobPostStockroomOrder
   | IntegrationJobReceiveMessage
   | IntegrationJobReceiveMessageEcho

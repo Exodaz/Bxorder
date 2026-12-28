@@ -21,6 +21,7 @@ import {
   hasOnDemandProfileApi,
   hasRealAvatar,
   isUnpromotedStandbyCopy,
+  liveSaleService,
   messageCleanupService,
   messageService,
   pendingAdClickService,
@@ -3145,13 +3146,33 @@ const handleComment = async (
     }),
   )
 
+  // An open live sale takes the comment itself; its row is unique per comment,
+  // so a failure here may retry the job.
+  const soldLive =
+    channelPostId &&
+    (await liveSaleService.receive({
+      workspaceId: inbox.workspaceId,
+      channelPostId,
+      externalCommentId: commentData.commentId,
+      messageId: savedComment.id,
+      messageCreatedAt: savedComment.createdAt,
+      conversationId: conversation.id,
+      contactId: contactInbox.contactId,
+      contactInboxId: contactInbox.id,
+      inboxId: inbox.id,
+      text: commentData.message ?? "",
+      commentedAt: new Date(commentData.createdTime * 1000),
+    }))
+
   // Also for a redelivery: the draft is unique per message and code.
-  await recordCfSafely({
-    workspaceId: inbox.workspaceId,
-    contactId: contactInbox.contactId,
-    messageId: savedComment.id,
-    text: commentData.message,
-  })
+  if (!soldLive) {
+    await recordCfSafely({
+      workspaceId: inbox.workspaceId,
+      contactId: contactInbox.contactId,
+      messageId: savedComment.id,
+      text: commentData.message,
+    })
+  }
 
   // Before every early return below, and for a redelivered comment too: the
   // count is guarded by a mark on the stored comment, so it moves once per

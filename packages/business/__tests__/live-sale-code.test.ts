@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest"
+import { matchLiveCode } from "../src/live-sale/code"
+
+const codes = ["a1", "a12", "a1-2"]
+
+describe("matchLiveCode", () => {
+  it.each([
+    ["A1", "a1", 1],
+    ["cf a12", "a12", 1],
+    ["CF:A1 ค่ะ", "a1", 1],
+    ["a1 2", "a1", 2],
+    ["A1x3 ครับ", "a1", 3],
+    ["a1 จำนวน 2 ตัว", "a1", 2],
+    ["a1-2", "a1-2", 1],
+  ])("reads %s", (text, code, quantity) => {
+    expect(matchLiveCode(text, codes)).toEqual({ code, quantity })
+  })
+
+  it.each([
+    "a13",
+    "a1 ราคาเท่าไหร่",
+    "สนใจ a1",
+    "a1 0",
+    "b1",
+    "",
+  ])("leaves %s alone", (text) => {
+    expect(matchLiveCode(text, codes)).toBeNull()
+  })
+})
