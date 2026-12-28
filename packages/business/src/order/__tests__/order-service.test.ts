@@ -194,6 +194,9 @@ vi.mock("../../logger", () => ({
   },
 }))
 
+// Cards read the bill link, which needs the platform settings.
+vi.mock("../card", () => ({ lineOrderCards: async () => null }))
+
 const { orderService } = await import("../service")
 
 const product = (overrides: Record<string, unknown> = {}) => ({

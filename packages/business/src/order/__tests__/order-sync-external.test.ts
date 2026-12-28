@@ -121,6 +121,9 @@ vi.mock("../../ads-conversion/service", () => ({
   },
 }))
 
+// Cards read the bill link, which needs the platform settings.
+vi.mock("../card", () => ({ lineOrderCards: async () => null }))
+
 const { orderService } = await import("../service")
 const { nextMirroredStatus } = await import("../../shopify/mappers")
 
