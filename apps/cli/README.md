@@ -1773,6 +1773,7 @@ chatbotx orders conclude <id>                           # → completed; COD bec
 chatbotx orders cancel <id>                             # [--message as the reason] puts stock back; refunds an online payment first
 chatbotx orders delete <id>                             # Puts stock back unless completed/cancelled; an open order paid online must be cancelled instead
 chatbotx orders undo-payment add <id>                   # Paid by mistake: unpaid again (cod/bankTransfer), nobody told
+chatbotx orders shipping-labels --ids <id1,id2>          # Data of the 100×150 mm parcel labels
 chatbotx orders reopen add <id>                         # shipped → accepted; stock and tracking number stay, nobody told
 chatbotx orders payment-method update <id> --paymentMethod cod|bankTransfer  # Unpaid orders [--paymentAccountId]
 chatbotx orders tracking add <id> --trackingNumber <n>  # [--trackingCompany --trackingUrl --notify false]

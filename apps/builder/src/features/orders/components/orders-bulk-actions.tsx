@@ -151,6 +151,22 @@ export function OrdersBulkActions({
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
+        disabled={none}
+        onClick={() =>
+          window.open(
+            `/space/${workspaceId}/shipping-labels?ids=${ids.join(",")}`,
+            "_blank",
+            "noopener",
+          )
+        }
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <PrinterIcon />
+        {t("orders.labels.open")}
+      </Button>
+      <Button
         disabled={none || labels.isPending}
         onClick={() => labels.execute({ ids })}
         size="sm"

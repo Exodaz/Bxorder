@@ -3764,6 +3764,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.shippingLabels",
+    "path": "/v1/orders/shipping-labels",
+  },
+  {
+    "method": "POST",
     "operationId": "orders.undoPayment",
     "path": "/v1/orders/{id}/undo-payment",
   },

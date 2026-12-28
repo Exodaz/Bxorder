@@ -1,4 +1,4 @@
-import { orderBulkService } from "@chatbotx.io/business"
+import { orderBulkService, orderLabelService } from "@chatbotx.io/business"
 import {
   possibleErrorsOnMutatingResource,
   possibleErrorsOnTransitioningOrder,
@@ -12,6 +12,7 @@ import {
   bulkOrderResponse,
   bulkOrderStatusRequest,
 } from "../schema/bulk"
+import { shippingLabelsResponse } from "../schema/public"
 
 const workspaceTokenAuthAPI = workspaceTokenAuthAPIForScope("ecommerce")
 
@@ -60,6 +61,27 @@ export const orderBulkPublicProcedures = {
         scope: await orderScopeForCaller(context),
       }),
     })),
+
+  shippingLabels: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/orders/shipping-labels",
+      summary: "Get shipping label data",
+      description:
+        "What the store's own 100×150 mm parcel labels show, one per order to deliver: sender, recipient, amount to collect, carrier, tracking number and a staff-only check link. Cancelled and pickup orders are left out; the web app prints them at `/space/{workspaceId}/shipping-labels?ids=`.",
+      tags: ["Orders"],
+    })
+    .input(bulkOrderRequest)
+    .output(shippingLabelsResponse)
+    .errors(possibleErrorsOnMutatingResource)
+    .handler(
+      async ({ context, input }) =>
+        await orderLabelService.list({
+          workspaceId: context.workspace.id,
+          orderIds: input.ids,
+          scope: await orderScopeForCaller(context),
+        }),
+    ),
 
   bulkLabels: workspaceTokenAuthAPI
     .route({

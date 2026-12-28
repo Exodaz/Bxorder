@@ -660,3 +660,29 @@ export const setOrderPaymentMethodRequest = orderIdRequest.extend({
       "Bank account id from `paymentAccounts.list`; left out, the default one.",
     ),
 })
+
+export const shippingLabelsResponse = z.object({
+  labels: z.array(
+    z.object({
+      orderId: z.string(),
+      number: z.number(),
+      shopName: z.string(),
+      senderAddress: z.string().nullable(),
+      recipient: z.string().nullable(),
+      phone: z.string().nullable(),
+      address: z.string().nullable(),
+      codAmount: z.number().nullable(),
+      currency: z.string(),
+      carrier: z.string().nullable(),
+      trackingNumber: z.string().nullable(),
+      checkUrl: z
+        .string()
+        .describe("The order's page, for signed-in store members only."),
+    }),
+  ),
+  courierLabelled: z
+    .array(z.number())
+    .describe(
+      "Order numbers with a booked iShip parcel: print those with `orders.bulkLabels`.",
+    ),
+})

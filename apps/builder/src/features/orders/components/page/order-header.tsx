@@ -127,6 +127,17 @@ export function OrderHeader({
           }
         />
         <DropdownMenuContent align="start" className="min-w-48">
+          <DropdownMenuItem
+            onClick={() =>
+              window.open(
+                `/space/${workspaceId}/shipping-labels?ids=${order.id}`,
+                "_blank",
+                "noopener",
+              )
+            }
+          >
+            {t("orders.labels.open")}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={copyNumber}>
             {t("orders.page.copyNumber")}
           </DropdownMenuItem>

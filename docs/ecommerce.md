@@ -837,6 +837,13 @@ add-ons in the web shop.
   `unitPrice`, no product discount, tax or stock, nothing posted to
   Stockroom. The web shop refuses it like any typed-in price.
 
+### Shipping labels (100×150 mm)
+
+`orders.shippingLabels` gives the data, `/space/{workspaceId}/shipping-labels?ids=`
+prints it: sender (workspace name, store address), recipient, COD amount,
+carrier, Code 128 of the tracking number and a QR to the order's sign-in-only
+page. Orders booked with iShip use the courier's label (`orders.bulkLabels`).
+
 ## Activity Log
 
 `ActivityLog` (`activityLogService`, `activityLogs.list` / `.export`, the

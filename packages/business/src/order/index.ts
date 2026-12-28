@@ -19,6 +19,7 @@ export * from "./bill-strings"
 export * from "./bulk"
 export * from "./errors"
 export * from "./fulfillment"
+export * from "./labels"
 export {
   getOrderMessageTemplates,
   updateOrderMessageTemplates,

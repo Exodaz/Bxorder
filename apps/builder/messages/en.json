@@ -11415,6 +11415,13 @@
         "delivery": "Delivery",
         "pickup": "Pickup"
       }
+    },
+    "labels": {
+      "open": "Shipping label 100×150",
+      "print": "Print {count, plural, one {# label} other {# labels}}",
+      "courierLabelled": "Booked with iShip, print the courier's label instead: {numbers}",
+      "sender": "From",
+      "recipient": "To"
     }
   },
   "products": {
