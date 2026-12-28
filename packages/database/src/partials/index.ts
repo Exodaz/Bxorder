@@ -1,4 +1,5 @@
 export * from "./account-api-token"
+export * from "./activity-log"
 export * from "./ads-attribution"
 export * from "./ads-tracking-link"
 export * from "./ads-view-preference"

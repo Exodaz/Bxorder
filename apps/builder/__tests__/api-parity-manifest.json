@@ -438,6 +438,7 @@
     "orders/bulk-order.action:bulkOrderStatusAction": "covered:orders",
     "orders/delete-order.action:deleteOrderAction": "covered:orders",
     "orders/export-orders.action:exportOrdersAction": "covered:orders",
+    "activity-log/export-activity-log.action:exportActivityLogAction": "covered:activity-log",
     "orders/get-order-detail.action:getOrderDetailAction": "covered:orders",
     "orders/transition-order.action:cancelOrderAction": "covered:orders",
     "orders/transition-order.action:transitionOrderAction": "covered:orders",

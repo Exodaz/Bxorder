@@ -294,6 +294,12 @@ export function OrderHeader({
               </li>
             ))}
           </ul>
+          <Link
+            className="text-sm underline"
+            href={`/space/${workspaceId}/activity-log?orderNumber=${order.number}`}
+          >
+            {t("activityLog.title")}
+          </Link>
         </DialogContent>
       </Dialog>
       {dialog === "delete" ? (

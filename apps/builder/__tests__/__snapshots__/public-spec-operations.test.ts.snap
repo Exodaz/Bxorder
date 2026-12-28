@@ -3,6 +3,16 @@
 exports[`public API spec — operation naming guard > operation list (operationId, method, path) matches the committed snapshot 1`] = `
 [
   {
+    "method": "GET",
+    "operationId": "activityLogs.export",
+    "path": "/v1/activity-logs/export",
+  },
+  {
+    "method": "GET",
+    "operationId": "activityLogs.list",
+    "path": "/v1/activity-logs",
+  },
+  {
     "method": "POST",
     "operationId": "ads.batchCreateRules",
     "path": "/v1/ads/conversion-rules/batch",

@@ -85,6 +85,7 @@ const ECOMMERCE_PAGES = [
   ["product-categories", "productCategories.title"],
   ["ecommerce-analytics", "ecommerceAnalytics.title"],
   ["ecommerce-settings", "settings.title"],
+  ["activity-log", "activityLog.title"],
 ] as const
 
 const SETTINGS_GENERAL_URL_SEGMENT = "/settings/general"
@@ -170,7 +171,11 @@ export function AppSidebar({
         url: `/space/${workspaceId}/orders`,
         icon: ShoppingBagIcon,
         permission: PERMISSION_NAV.products,
-        items: ECOMMERCE_PAGES.map(([segment, label]) => ({
+        items: ECOMMERCE_PAGES.filter(
+          ([segment]) =>
+            segment !== "activity-log" ||
+            hasWorkspacePermission(permissions, "superAdmin"),
+        ).map(([segment, label]) => ({
           title: t(label),
           url: `/space/${workspaceId}/${segment}`,
         })),

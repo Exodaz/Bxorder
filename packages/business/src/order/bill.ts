@@ -1,6 +1,7 @@
 import { orderRepository } from "@chatbotx.io/database/repositories"
 import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
 import { joinAppUrl } from "@chatbotx.io/utils/web-url"
+import { activityLogService } from "../activity-log/service"
 import { conversationService } from "../conversation/service"
 import { ecommerceSettingsService } from "../ecommerce-settings/service"
 import { ChatbotXException, notFoundException } from "../errors"
@@ -144,6 +145,8 @@ class OrderBillService {
       ...input,
       values: { billSentAt: new Date() },
     })
+    // Not the text: it carries the bill's secret link.
+    await activityLogService.recordMessage(order, { text: "bill" })
     return { url }
   }
 

@@ -1,4 +1,5 @@
 export * from "./account-api-token"
+export * from "./activity-log"
 export * from "./admin-workspace"
 export * from "./ads-analytics"
 export * from "./ads-attribution"

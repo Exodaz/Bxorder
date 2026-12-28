@@ -708,6 +708,15 @@ export const registerSchedules = async () => {
     },
   )
 
+  await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.purgeActivityLogs,
+    { pattern: "30 3 * * *" },
+    {
+      name: ScheduleJobData.purgeActivityLogs,
+      data: { type: ScheduleJobData.purgeActivityLogs, data: {} },
+    },
+  )
+
   // Global ledger maintenance is independent of workspace availability.
   // Each tick resumes unfinished work from the database.
   await scheduleQueue.upsertJobScheduler(

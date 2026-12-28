@@ -78,6 +78,7 @@ export const ScheduleJobData = {
   purgeBroadcasts: "purgeBroadcasts",
   purgeAutomationThrottle: "purgeAutomationThrottle",
   purgeErrorLogs: "purgeErrorLogs",
+  purgeActivityLogs: "purgeActivityLogs",
   recoverPlatformAiCharges: "recoverPlatformAiCharges",
   purgePlatformAiCharges: "purgePlatformAiCharges",
   purgePlatformAiUsage: "purgePlatformAiUsage",
@@ -553,6 +554,11 @@ export type ScheduleJobPurgeErrorLogs = {
   data: Record<string, never>
 }
 
+export type ScheduleJobPurgeActivityLogs = {
+  type: typeof ScheduleJobData.purgeActivityLogs
+  data: Record<string, never>
+}
+
 export type ScheduleJobRecoverPlatformAiCharges = {
   type: typeof ScheduleJobData.recoverPlatformAiCharges
   data: Record<string, never>
@@ -746,6 +752,7 @@ export type ScheduleJobData =
   | ScheduleJobPurgeBroadcasts
   | ScheduleJobPurgeAutomationThrottle
   | ScheduleJobPurgeErrorLogs
+  | ScheduleJobPurgeActivityLogs
   | ScheduleJobRecoverPlatformAiCharges
   | ScheduleJobPurgePlatformAiCharges
   | ScheduleJobPurgePlatformAiUsage

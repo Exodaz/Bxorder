@@ -56,6 +56,7 @@ import { runPlatformAiChargeSweep } from "./handlers/platform-ai-charge-sweep"
 import { pollSmtpInboxes } from "./handlers/poll-smtp-inboxes"
 import { prepareBroadcast } from "./handlers/prepare-broadcast"
 import { processBroadcastContacts } from "./handlers/process-broadcast-contacts"
+import { purgeActivityLogs } from "./handlers/purge-activity-logs"
 import { purgeAutomationThrottle } from "./handlers/purge-automation-throttle"
 import { purgeBroadcasts } from "./handlers/purge-broadcasts"
 import { purgeCoexistStaging } from "./handlers/purge-coexist-staging"
@@ -372,6 +373,10 @@ async function startScheduleWorker() {
 
             // Not workspace-scoped, so no `isBlockedJob` guard (invariant 15
             // excludes schedule crons other than the two broadcast handlers).
+            case ScheduleJobData.purgeActivityLogs:
+              await purgeActivityLogs()
+              return
+
             case ScheduleJobData.purgeErrorLogs:
               await purgeErrorLogs()
               return

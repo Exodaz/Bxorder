@@ -812,3 +812,22 @@ add-ons in the web shop.
 - **Editing items** (`orderService.updateItems`, `orders.updateItems`): only while pending or accepted, unpaid and with no booked parcel. In one transaction the discount code is given back and redeemed again, the stock returned and retaken, and open payment pages closed last (`expireOpenPayments`, which refuses rather than refunds). The customer is not messaged and nothing is posted to Stockroom.
 - **Address:** `confirmAddress` on `orders.updateDetails` marks a complete Thai address as confirmed (`line2` subdistrict, `city` district, `state` province). The page sends only the fields that changed.
 - **Bill link:** `orders.billLink` returns the public bill page without messaging the customer; `orders.sendBill` messages them.
+
+## Activity Log
+
+`ActivityLog` (`activityLogService`, `activityLogs.list` / `.export`, the
+**Activity Log** page under Ecommerce, workspace super admin only in the UI) is
+the store's own record of changes, in every edition and apart from the
+enterprise Audit Logs. Categories: order, payment, shipping, stock, cfLive,
+message, integration, settings, error. Each entry names the actor (member,
+customer, system, API token), the bill or product, before/after where known and
+whether it worked. Page views are not recorded.
+
+- Order placement, moves, item changes, payments and deletion write their entry
+  in the same transaction; other entries are best effort and never fail the work.
+- Every `auditService.record` event is copied in (settings, members, webhooks,
+  channel connections).
+- A Stockroom sync is recorded only when it adds products, recovers or fails anew.
+- A bill message is noted without its text, which carries the secret link.
+- Kept 365 days (`purgeActivityLogs`, daily), and drained by workspace purge.
+

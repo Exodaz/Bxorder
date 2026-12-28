@@ -58,11 +58,13 @@ import {
   NotificationJobAction,
   notificationQueue,
 } from "@chatbotx.io/worker-config"
+import { activityChanges, activityLogService } from "../activity-log/service"
 import { factRetentionCutoff } from "../ads-attribution/constants"
 import { enqueueOrderRecount } from "../ads-attribution/recount-enqueue"
 import { adsConversionService } from "../ads-conversion/service"
 import { BaseService } from "../base.service"
 import { conversationService } from "../conversation/service"
+import { toCsvCell } from "../csv"
 import type { CouponLine } from "../discount-code/pricing"
 import {
   type AppliedDiscount,
@@ -145,6 +147,16 @@ export type OrderActor = {
   type: OrderActorType
   userId?: string | null
 }
+
+/** An order's actor as the activity log names it; a member via the API is told apart by the request. */
+const activityActorOf = (actor: OrderActor) =>
+  actor.type === "contact" ? { type: "customer" as const } : undefined
+
+const activityLineOf = (line: {
+  name?: string | null
+  quantity: number
+  unitPrice: number | string
+}) => `${line.name ?? ""} x${line.quantity} @${line.unitPrice}`
 
 /** The conversation an order belongs to, when it has one. */
 export type OrderContactRef = {
@@ -258,18 +270,6 @@ const ORDER_EXPORT_PAGE_SIZE = 50
 
 /** One mirrored order per store order: the unique key on `externalId`. */
 const EXTERNAL_ORDER_CONSTRAINT = "Order_workspaceId_externalId_key"
-
-/**
- * Quoted when it holds a comma, quote or line break; a leading `=`, `+`,
- * `-` or `@` is prefixed with `'` so a spreadsheet never runs it as a formula.
- */
-const CSV_FORMULA_START = /^[=+\-@]/
-const CSV_NEEDS_QUOTES = /[",\r\n]/
-
-const toCsvCell = (value: string) => {
-  const safe = CSV_FORMULA_START.test(value) ? `'${value}` : value
-  return CSV_NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
-}
 
 /** An order in one of these still holds the stock it took. */
 const STOCK_HOLDING_STATUSES: readonly OrderStatus[] = [
@@ -1058,6 +1058,34 @@ class OrderService extends BaseService {
         ],
       })
       await input.onPlaced?.(created, tx)
+      await activityLogService.record(
+        {
+          workspaceId: input.workspaceId,
+          category: "order",
+          action: "orderPlaced",
+          actor: activityActorOf(input.actor),
+          order: created,
+          changes: {
+            total: { after: created.total },
+            paymentMethod: { after: created.paymentMethod },
+            source: { after: created.source },
+          },
+        },
+        tx,
+      )
+      if (input.markPaid) {
+        await activityLogService.record(
+          {
+            workspaceId: input.workspaceId,
+            category: "payment",
+            action: "orderPaid",
+            actor: activityActorOf(input.actor),
+            order: created,
+            changes: { total: { after: created.total } },
+          },
+          tx,
+        )
+      }
       return { created, recorded }
     })
 
@@ -1439,6 +1467,32 @@ class OrderService extends BaseService {
           refunded,
         }),
       })
+      const logged = {
+        workspaceId,
+        actor: activityActorOf(input.actor),
+        order: updated,
+      }
+      await activityLogService.record(
+        {
+          ...logged,
+          category: "order",
+          action: "orderStatusChanged",
+          changes: { status: { before: current.status, after: to } },
+          message,
+        },
+        tx,
+      )
+      if (paid || refunded) {
+        await activityLogService.record(
+          {
+            ...logged,
+            category: "payment",
+            action: refunded ? "orderRefunded" : "orderPaid",
+            changes: { total: { after: updated.total } },
+          },
+          tx,
+        )
+      }
       return { order: updated, from: current.status, refunded, paid, recorded }
     })
 
@@ -1783,6 +1837,19 @@ class OrderService extends BaseService {
         order: paid,
         events: ["orderPaid"],
       })
+      await activityLogService.record(
+        {
+          workspaceId,
+          category: "payment",
+          action: "orderPaid",
+          order: paid,
+          changes: {
+            total: { after: paid.total },
+            paymentMethod: { after: paid.paymentMethod },
+          },
+        },
+        tx,
+      )
       return { order: paid, recorded }
     })
 
@@ -1870,6 +1937,16 @@ class OrderService extends BaseService {
     if (Object.keys(values).length > 0) {
       await orderRepository.update({ workspaceId, orderId, values })
       await this.invalidateCacheTags(`orders:${workspaceId}`)
+      const changes = activityChanges(current, values)
+      if (changes) {
+        await activityLogService.record({
+          workspaceId,
+          category: "order",
+          action: "orderDetailsChanged",
+          order: current,
+          changes,
+        })
+      }
     }
     return await this.getDetail({ workspaceId, orderId, scope })
   }
@@ -2028,6 +2105,23 @@ class OrderService extends BaseService {
         },
         tx,
       )
+      await activityLogService.record(
+        {
+          workspaceId,
+          category: "order",
+          action: "orderItemsChanged",
+          actor: activityActorOf(input.actor),
+          order: current,
+          changes: {
+            items: {
+              before: before.map(activityLineOf),
+              after: lines.map(activityLineOf),
+            },
+            total: { before: current.total, after: totals.total },
+          },
+        },
+        tx,
+      )
       // Last, so nothing above can fail after a page was closed: it was
       // opened for the old total and must not take money any more.
       await expireOpenPayments(current, tx)
@@ -2082,6 +2176,19 @@ class OrderService extends BaseService {
         await this.returnStock({ ...ref, tx })
       }
       await orderRepository.delete(ref, tx)
+      await activityLogService.record(
+        {
+          workspaceId: input.workspaceId,
+          category: "order",
+          action: "orderDeleted",
+          order: current,
+          changes: {
+            status: { before: current.status },
+            total: { before: current.total },
+          },
+        },
+        tx,
+      )
     })
     for (const key of slipKeys) {
       await uploader.deleteObject(key).catch((err) => {
@@ -2254,8 +2361,22 @@ class OrderService extends BaseService {
   }
 
   /** An online order's payment, as the occurrences its transaction records: `orderPaid`, then it is placed. */
-  recordPaid(tx: DatabaseClient, order: OrderModel) {
-    return adsConversionService.recordOrderOccurrences(tx, {
+  async recordPaid(tx: DatabaseClient, order: OrderModel) {
+    await activityLogService.record(
+      {
+        workspaceId: order.workspaceId,
+        category: "payment",
+        action: "orderPaid",
+        actor: { type: "customer" },
+        order,
+        changes: {
+          total: { after: order.total },
+          paymentMethod: { after: order.paymentMethod },
+        },
+      },
+      tx,
+    )
+    return await adsConversionService.recordOrderOccurrences(tx, {
       order,
       events: ["orderPaid", "newOrder"],
     })
@@ -2589,11 +2710,13 @@ class OrderService extends BaseService {
         // A system notification: a failed one is removed, not kept.
         sendFrom: "api",
       })
+      await activityLogService.recordMessage(order, { text })
     } catch (err) {
       logger.warn(
         { err, orderId: order.id, workspaceId: order.workspaceId },
         "[order] could not message the customer about a status change",
       )
+      await activityLogService.recordMessage(order, { text, failed: true })
     }
   }
 

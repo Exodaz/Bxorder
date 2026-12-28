@@ -9,10 +9,10 @@ const save = (blob: Blob, fileName: string) => {
   URL.revokeObjectURL(url)
 }
 
-export const downloadCsv = (csv: string) =>
+export const downloadCsv = (csv: string, fileName = "orders.csv") =>
   save(
     new Blob([CSV_BYTE_ORDER_MARK, csv], { type: "text/csv;charset=utf-8" }),
-    "orders.csv",
+    fileName,
   )
 
 export const downloadBase64Pdf = (file: { fileName: string; base64: string }) =>

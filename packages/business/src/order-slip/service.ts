@@ -3,6 +3,7 @@ import {
   orderRepository,
 } from "@chatbotx.io/database/repositories"
 import { uploader } from "@chatbotx.io/filesystem"
+import { activityLogService } from "../activity-log/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { messageService } from "../message/service"
 
@@ -88,6 +89,13 @@ class OrderSlipService {
       qrData: await input.readQr(bytes),
       source: input.source,
     })
+    await activityLogService.record({
+      workspaceId,
+      category: "payment",
+      action: "slipAdded",
+      actor: input.source === "bill" ? { type: "customer" } : undefined,
+      order,
+    })
     return { id: slip.id }
   }
 
@@ -170,6 +178,12 @@ class OrderSlipService {
     }
     await orderPaymentSlipRepository.delete(input)
     await uploader.deleteObject(slip.objectKey)
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "payment",
+      action: "slipDeleted",
+      order: await orderRepository.find(input),
+    })
   }
 }
 

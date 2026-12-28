@@ -23,6 +23,7 @@ import type {
 } from "@chatbotx.io/database/types"
 import { invalidateCacheByTags } from "@chatbotx.io/redis"
 import { createId } from "@chatbotx.io/utils"
+import { activityLogService } from "../activity-log/service"
 import { BaseService } from "../base.service"
 import { resolveStoreSource } from "../ecommerce-settings/store-source"
 import { ChatbotXException, notFoundException } from "../errors"
@@ -125,6 +126,38 @@ const productParents = (
     (resourceId) => ({ kind: "product" as const, resourceId }),
   ),
 ]
+
+const recordProduct = (
+  action: "productCreated" | "productDeleted",
+  workspaceId: string,
+  product: { id: string; name?: string | null },
+) =>
+  activityLogService.record({
+    workspaceId,
+    category: "stock",
+    action,
+    productId: product.id,
+    subject: product.name ?? null,
+  })
+
+const recordStockAdjusted = (input: {
+  workspaceId: string
+  productId: string
+  quantity?: number | null
+  adjustment?: number | null
+  note?: string | null
+}) =>
+  activityLogService.record({
+    workspaceId: input.workspaceId,
+    category: "stock",
+    action: "stockAdjusted",
+    productId: input.productId,
+    changes:
+      input.adjustment == null
+        ? { quantity: { after: input.quantity } }
+        : { adjustment: { after: input.adjustment } },
+    message: input.note,
+  })
 
 class ProductService extends BaseService {
   private async assertReferencesBelongToWorkspace(input: {
@@ -413,7 +446,9 @@ class ProductService extends BaseService {
       { workspaceId: data.workspaceId, codes: cfCodesOf(data) },
       tx,
     )
-    return await this.insert(data, tx)
+    const product = await this.insert(data, tx)
+    await recordProduct("productCreated", data.workspaceId, product)
+    return product
   }
 
   /**
@@ -445,7 +480,7 @@ class ProductService extends BaseService {
   async createFull(data: ProductFullWriteData): Promise<ProductModel> {
     await this.assertManagedHere({ workspaceId: data.workspaceId })
     const { variantOptions, variants, addons, ...productData } = data
-    return await db.transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       // One guard covering categories and addons together, so the row is never
       // inserted before every reference is known to live in this workspace.
       await this.assertReferencesBelongToWorkspace({
@@ -482,6 +517,8 @@ class ProductService extends BaseService {
       ])
       return product
     })
+    await recordProduct("productCreated", data.workspaceId, created)
+    return created
   }
 
   async update(props: {
@@ -541,8 +578,19 @@ class ProductService extends BaseService {
     }
     // A caller-supplied transaction holds its own locks; otherwise open the
     // locked one here (a bare `db` would release the advisory lock at once).
+    const logged = {
+      workspaceId,
+      category: "stock" as const,
+      action: "productChanged" as const,
+      productId,
+      subject: props.data.name ?? null,
+      changes: Object.fromEntries(
+        Object.keys(props.data).map((field) => [field, {}]),
+      ),
+    }
     if (props.tx) {
       await run(props.tx)
+      await activityLogService.record(logged)
       return
     }
     // The product and the categories/addons the patch points at are locked
@@ -555,6 +603,7 @@ class ProductService extends BaseService {
         ...productParents(props.data),
       ],
     })
+    await activityLogService.record(logged)
   }
 
   async updateFull(
@@ -682,6 +731,13 @@ class ProductService extends BaseService {
         })
       }
     })
+    await activityLogService.record({
+      workspaceId,
+      category: "stock",
+      action: "productChanged",
+      productId,
+      subject: input.name ?? null,
+    })
   }
 
   /**
@@ -786,6 +842,7 @@ class ProductService extends BaseService {
       )
     })
     await invalidateCacheByTags([`products:${workspaceId}`])
+    await recordStockAdjusted(input)
   }
 
   /** Puts a product on sale, with every warehouse variant that has stock. */
@@ -827,6 +884,10 @@ class ProductService extends BaseService {
   }): Promise<void> {
     const { ids, workspaceId } = input
     await this.assertManagedHere({ workspaceId, productIds: ids, tx: input.tx })
+    const doomed = await productRepository.findByIds(
+      { workspaceId, productIds: ids },
+      input.tx,
+    )
     await withDeleteGuard(
       {
         workspaceId,
@@ -837,6 +898,9 @@ class ProductService extends BaseService {
         await this.deleteInTx(tx, { workspaceId, ids })
       },
     )
+    for (const product of doomed) {
+      await recordProduct("productDeleted", workspaceId, product)
+    }
   }
 
   /**

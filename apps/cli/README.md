@@ -69,6 +69,18 @@ Available on every command:
 
 ## Commands
 
+### `activity-logs`
+
+```bash
+chatbotx activity-logs list --category payment        # Who did what, newest first (also --order-number, --actor-type, --from, --to)
+chatbotx activity-logs export                         # The same entries as CSV
+```
+
+The store's log of orders, payments, shipping, stock, customer messages,
+integrations, settings and failures, kept for one year.
+
+---
+
 ### `config`
 
 ```bash

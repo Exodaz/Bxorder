@@ -1,6 +1,7 @@
 import { orderStageOf } from "@chatbotx.io/database/partials"
 import { orderRepository } from "@chatbotx.io/database/repositories"
 import { conversationKindOfSource } from "@chatbotx.io/utils/conversation"
+import { activityLogService } from "../activity-log/service"
 import { conversationService } from "../conversation/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { logger } from "../logger"
@@ -56,6 +57,12 @@ class OrderFulfillmentService {
       orderId,
       values: { packedAt: new Date() },
     })
+    await activityLogService.record({
+      workspaceId,
+      category: "shipping",
+      action: "orderPacked",
+      order,
+    })
     await this.tellCustomer(order, billStrings(order.currency).packedMessage)
     return await orderService.getDetail(input)
   }
@@ -86,6 +93,18 @@ class OrderFulfillmentService {
         trackingCompany: tracking.trackingCompany?.trim() || null,
         trackingNumber,
         trackingUrl: tracking.trackingUrl?.trim() || null,
+      },
+    })
+    await activityLogService.record({
+      workspaceId,
+      category: "shipping",
+      action: "trackingChanged",
+      order,
+      changes: {
+        trackingNumber: {
+          before: order.trackingNumber,
+          after: trackingNumber,
+        },
       },
     })
     const message = trackingMessage(order.currency, {
@@ -126,6 +145,18 @@ class OrderFulfillmentService {
       workspaceId,
       orderId,
       values: { trackingCompany, trackingNumber, trackingUrl: null },
+    })
+    await activityLogService.record({
+      workspaceId,
+      category: "shipping",
+      action: "trackingChanged",
+      order,
+      changes: {
+        trackingNumber: {
+          before: order.trackingNumber,
+          after: trackingNumber,
+        },
+      },
     })
     await this.tellCustomer(
       order,
@@ -168,6 +199,7 @@ class OrderFulfillmentService {
       inboxId: string | null
       workspaceId: string
       id: string
+      number: number
     },
     text: string,
   ): Promise<boolean> {
@@ -191,6 +223,7 @@ class OrderFulfillmentService {
         input: { text },
         sendFrom: "api",
       })
+      await activityLogService.recordMessage(order, { text })
       return true
     } catch (err) {
       // The parcel is packed whether or not the channel took the message.
@@ -198,6 +231,7 @@ class OrderFulfillmentService {
         { err, orderId: order.id, workspaceId: order.workspaceId },
         "[order] could not tell the customer about their parcel",
       )
+      await activityLogService.recordMessage(order, { text, failed: true })
       return false
     }
   }

@@ -1,6 +1,7 @@
 export const HEAVY_WORKSPACE_TABLES = [
   "ErrorLog",
   "AuditLog",
+  "ActivityLog",
   "InboundWebhookRequest",
   "CommentAutomationEvent",
   "CommentAutomationReply",

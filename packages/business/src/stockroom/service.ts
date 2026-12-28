@@ -12,6 +12,7 @@ import {
   type StockroomOrderEvent,
 } from "@chatbotx.io/worker-config"
 import { z } from "zod"
+import { activityLogService } from "../activity-log/service"
 import { BaseService } from "../base.service"
 import { ChatbotXException } from "../errors"
 import { logger } from "../logger"
@@ -116,11 +117,24 @@ class StockroomService extends BaseService {
         syncError: null,
       },
     })
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "integration",
+      action: "integrationConnected",
+      subject: "Stockroom",
+      changes: { postEnabled: { after: input.postEnabled ?? false } },
+    })
   }
 
   async disconnect(workspaceId: string) {
     await db.transaction(async (tx) => {
       await stockroomRepository.deleteIntegration(workspaceId, tx)
+    })
+    await activityLogService.record({
+      workspaceId,
+      category: "integration",
+      action: "integrationDisconnected",
+      subject: "Stockroom",
     })
   }
 
@@ -175,6 +189,16 @@ class StockroomService extends BaseService {
             },
           })
           await invalidateCacheByTags([`products:${workspaceId}`])
+          // It runs every few minutes: only news is worth a line.
+          if (created > 0 || row.syncError) {
+            await activityLogService.record({
+              workspaceId,
+              category: "stock",
+              action: "stockSynced",
+              subject: "Stockroom",
+              changes: { newProducts: { after: created } },
+            })
+          }
           return { skuCount: rows.length, created }
         } catch (error) {
           logger.warn({ err: error, workspaceId }, "[stockroom] sync failed")
@@ -182,6 +206,17 @@ class StockroomService extends BaseService {
             workspaceId,
             values: { syncError: failureMessage(error) },
           })
+          // The same failure repeating is logged once.
+          if (row.syncError !== failureMessage(error)) {
+            await activityLogService.record({
+              workspaceId,
+              category: "error",
+              action: "failed",
+              subject: "Stockroom",
+              success: false,
+              message: failureMessage(error),
+            })
+          }
           throw stockroomError(failureMessage(error))
         }
       },
@@ -351,7 +386,23 @@ class StockroomService extends BaseService {
       return
     }
     const { apiUrl, apiKey } = await this.credentials(input.workspaceId)
-    await postStockroomOrderEvent({ apiUrl, apiKey }, input.event)
+    const logged = {
+      workspaceId: input.workspaceId,
+      category: "integration" as const,
+      action: "stockSynced" as const,
+      subject: "Stockroom",
+    }
+    try {
+      await postStockroomOrderEvent({ apiUrl, apiKey }, input.event)
+    } catch (error) {
+      await activityLogService.record({
+        ...logged,
+        success: false,
+        message: failureMessage(error),
+      })
+      throw error
+    }
+    await activityLogService.record(logged)
   }
 
   async listConnected() {

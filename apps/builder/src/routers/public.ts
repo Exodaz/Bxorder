@@ -1,4 +1,5 @@
 import { inboxTeamsPublicRouter } from "@/enterprise/features/inbox-teams/api/public"
+import { activityLogPublicRouter } from "@/features/activity-log/api/public"
 import { adsPublicRouter } from "@/features/ads/api/public"
 import { aiAgentsPublicRouter } from "@/features/ai-agents/api/public"
 import { aiFilesPublicRouter } from "@/features/ai-files/api/public"
@@ -265,6 +266,7 @@ export const publicRouter = {
   openHours: openHoursPublicRouter,
   orders: ordersPublicRouter,
   cfDrafts: cfDraftsPublicRouter,
+  activityLogs: activityLogPublicRouter,
   paymentAccounts: paymentAccountsPublicRouter,
   paymentProviders: paymentProvidersPublicRouter,
   placeCategories: placeCategoriesPublicRouter,

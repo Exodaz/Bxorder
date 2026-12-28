@@ -1,0 +1,610 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bdcd358a-3789-4f59-af05-647bb29c538e",
+  "prevIds": [
+    "7d4b4b2d-a0be-42ed-95d2-b93087189ea9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "activityActorType"
+      ],
+      "writes": [
+        "s|enum|public.activityActorType",
+        "n|enum|public.activityActorType",
+        "e|enum|public.activityActorType",
+        "n|type|public.activityActorType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "activityCategory"
+      ],
+      "writes": [
+        "s|enum|public.activityCategory",
+        "n|enum|public.activityCategory",
+        "e|enum|public.activityCategory",
+        "n|type|public.activityCategory"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ActivityLog"
+      ],
+      "writes": [
+        "s|tbl|public.ActivityLog",
+        "n|tbl|public.ActivityLog",
+        "e|tbl|public.ActivityLog",
+        "n|rel|public.ActivityLog",
+        "n|type|public.ActivityLog",
+        "n|rel|public.ActivityLog_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.activityCategory",
+        "n|enum|public.activityActorType"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ActivityLog",
+        "ActivityLog_workspaceId_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.ActivityLog_workspaceId_createdAt_idx",
+        "n|idx|public.ActivityLog_workspaceId_createdAt_idx",
+        "e|idx|public.ActivityLog_workspaceId_createdAt_idx",
+        "n|rel|public.ActivityLog_workspaceId_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ActivityLog",
+        "n|sch|public",
+        "n|col|public.ActivityLog.workspaceId",
+        "n|col|public.ActivityLog.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ActivityLog",
+        "ActivityLog_workspaceId_category_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.ActivityLog_workspaceId_category_createdAt_idx",
+        "n|idx|public.ActivityLog_workspaceId_category_createdAt_idx",
+        "e|idx|public.ActivityLog_workspaceId_category_createdAt_idx",
+        "n|rel|public.ActivityLog_workspaceId_category_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ActivityLog",
+        "n|sch|public",
+        "n|col|public.ActivityLog.workspaceId",
+        "n|col|public.ActivityLog.category",
+        "n|col|public.ActivityLog.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ActivityLog",
+        "ActivityLog_workspaceId_orderNumber_idx"
+      ],
+      "writes": [
+        "s|idx|public.ActivityLog_workspaceId_orderNumber_idx",
+        "n|idx|public.ActivityLog_workspaceId_orderNumber_idx",
+        "e|idx|public.ActivityLog_workspaceId_orderNumber_idx",
+        "n|rel|public.ActivityLog_workspaceId_orderNumber_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ActivityLog",
+        "n|sch|public",
+        "n|col|public.ActivityLog.workspaceId",
+        "n|col|public.ActivityLog.orderNumber"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ActivityLog",
+        "ActivityLog_createdAt_idx"
+      ],
+      "writes": [
+        "s|idx|public.ActivityLog_createdAt_idx",
+        "n|idx|public.ActivityLog_createdAt_idx",
+        "e|idx|public.ActivityLog_createdAt_idx",
+        "n|rel|public.ActivityLog_createdAt_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ActivityLog",
+        "n|sch|public",
+        "n|col|public.ActivityLog.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ActivityLog"
+      ],
+      "writes": [
+        "s|fk|public.ActivityLog.ActivityLog_workspaceId_Workspace_id_fkey",
+        "n|fk|public.ActivityLog.ActivityLog_workspaceId_Workspace_id_fkey",
+        "e|fk|public.ActivityLog.ActivityLog_workspaceId_Workspace_id_fkey",
+        "n|con|public.ActivityLog.ActivityLog_workspaceId_Workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ActivityLog",
+        "n|sch|public",
+        "n|tbl|public.Workspace",
+        "n|sch|public",
+        "n|col|public.ActivityLog.workspaceId",
+        "n|col|public.Workspace.id",
+        "e|uniqueness|public.Workspace.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ActivityLog",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "activityActorType",
+        "values": [
+          "user",
+          "customer",
+          "system",
+          "api"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "activityCategory",
+        "values": [
+          "order",
+          "payment",
+          "shipping",
+          "stock",
+          "cfLive",
+          "message",
+          "integration",
+          "settings",
+          "error"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "createdAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "updatedAt",
+        "type": "timestamp(6) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "workspaceId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "category",
+        "type": "activityCategory",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "actorType",
+        "type": "activityActorType",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "actorUserId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "orderId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "orderNumber",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "productId",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "changes",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "success",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_workspaceId_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_workspaceId_category_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "category",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_workspaceId_orderNumber_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspaceId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "orderNumber",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_createdAt_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_workspaceId_Workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspaceId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "Workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ActivityLog",
+        "name": "ActivityLog_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

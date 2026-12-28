@@ -1,6 +1,8 @@
+import type { ActivityAction } from "@chatbotx.io/database/partials"
 import { createId } from "@chatbotx.io/utils"
 import { DefaultJobAction, defaultQueue } from "@chatbotx.io/worker-config"
 import { normalizeError } from "universal-error-normalizer"
+import { activityLogService } from "../activity-log/service"
 import { logger } from "../logger"
 import { getAuditActor } from "./context"
 
@@ -14,12 +16,41 @@ export type AuditRecordInput = {
   source?: string
 }
 
+const INTEGRATION_DETAIL = /webhook|integration|token/i
+
+/** The store's own log keeps these too, in every edition. */
+const mirrorToActivityLog = async (
+  input: AuditRecordInput & { workspaceId: string },
+) => {
+  const connects = input.action === "connect"
+  const disconnects = input.action === "disconnect"
+  const integration =
+    connects || disconnects || INTEGRATION_DETAIL.test(input.detail)
+  let action: ActivityAction = "settingsChanged"
+  if (connects) {
+    action = "integrationConnected"
+  }
+  if (disconnects) {
+    action = "integrationDisconnected"
+  }
+  await activityLogService.record({
+    workspaceId: input.workspaceId,
+    category: integration ? "integration" : "settings",
+    action,
+    actor: input.userId ? { type: "user", userId: input.userId } : undefined,
+    message: input.detail,
+  })
+}
+
 class AuditService {
   /** Queues the entry; false when it was dropped (no actor) or could not be queued (already logged at warn). */
   async record(input: AuditRecordInput): Promise<boolean> {
     const actor = getAuditActor()
     const userId = input.userId ?? actor?.userId
     const workspaceId = input.workspaceId ?? actor?.workspaceId
+    if (workspaceId) {
+      await mirrorToActivityLog({ ...input, workspaceId })
+    }
 
     if (!(userId && workspaceId)) {
       // Every authenticated caller now supplies an actor: session-based

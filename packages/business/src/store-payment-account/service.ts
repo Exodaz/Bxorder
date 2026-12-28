@@ -3,10 +3,15 @@ import {
   type StorePaymentAccountValues,
   storePaymentAccountRepository,
 } from "@chatbotx.io/database/repositories"
+import { activityLogService } from "../activity-log/service"
 import { BaseService } from "../base.service"
 import { ChatbotXException, notFoundException } from "../errors"
 
 const notFound = () => notFoundException("Bank account does not exist.")
+
+/** The bank and the number's last four digits, enough to tell accounts apart. */
+const accountLabel = (account: { bankName: string; accountNumber: string }) =>
+  `${account.bankName} •${account.accountNumber.slice(-4)}`
 
 class StorePaymentAccountService extends BaseService {
   async list(workspaceId: string) {
@@ -15,7 +20,7 @@ class StorePaymentAccountService extends BaseService {
 
   /** The first account is the default one, so an order always has a choice. */
   async create(input: StorePaymentAccountValues & { workspaceId: string }) {
-    return await db.transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       const existing = await storePaymentAccountRepository.list(
         input.workspaceId,
         tx,
@@ -29,6 +34,13 @@ class StorePaymentAccountService extends BaseService {
         tx,
       )
     })
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "settings",
+      action: "bankAccountCreated",
+      subject: accountLabel(created),
+    })
+    return created
   }
 
   async update(input: {
@@ -36,7 +48,7 @@ class StorePaymentAccountService extends BaseService {
     id: string
     values: Partial<StorePaymentAccountValues>
   }) {
-    return await db.transaction(async (tx) => {
+    const updated = await db.transaction(async (tx) => {
       if (input.values.isDefault) {
         await storePaymentAccountRepository.clearDefault(input.workspaceId, tx)
       }
@@ -46,6 +58,16 @@ class StorePaymentAccountService extends BaseService {
       }
       return row
     })
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "settings",
+      action: "bankAccountChanged",
+      subject: accountLabel(updated),
+      changes: Object.fromEntries(
+        Object.keys(input.values).map((field) => [field, {}]),
+      ),
+    })
+    return updated
   }
 
   /** The account a new order asks for, copied onto it. */
@@ -98,9 +120,16 @@ class StorePaymentAccountService extends BaseService {
   }
 
   async delete(input: { workspaceId: string; id: string }) {
+    const account = await storePaymentAccountRepository.find(input)
     if (!(await storePaymentAccountRepository.delete(input))) {
       throw notFound()
     }
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "settings",
+      action: "bankAccountDeleted",
+      subject: account ? accountLabel(account) : null,
+    })
   }
 }
 

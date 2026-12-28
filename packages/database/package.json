@@ -77,6 +77,7 @@
     "./queries/google-click": "./src/queries/google-click.ts",
     "./queries/thread-control": "./src/queries/thread-control.ts",
     "./repositories": "./src/repositories/index.ts",
+    "./repositories/activity-log": "./src/repositories/activity-log/index.ts",
     "./repositories/ai-file-embedding-id": "./src/repositories/ai-file-embedding/embedding-id.ts",
     "./repositories/ads-ad-ownership": "./src/repositories/ads-ad-ownership/index.ts",
     "./repositories/ads-settings": "./src/repositories/ads-settings/index.ts",

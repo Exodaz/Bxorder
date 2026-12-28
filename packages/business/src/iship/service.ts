@@ -7,6 +7,7 @@ import type { IshipShipmentStatus } from "@chatbotx.io/database/schema"
 import { encryptUtils } from "@chatbotx.io/encryption"
 import { PDFDocument } from "pdf-lib"
 import { z } from "zod"
+import { activityLogService } from "../activity-log/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { logger } from "../logger"
 import type { OrderAccessScope } from "../order/access"
@@ -174,16 +175,34 @@ class IshipService {
         ? new Date(Date.now() + token.expireIn * 1000)
         : null,
     })
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "integration",
+      action: "integrationConnected",
+      subject: "iShip",
+    })
   }
 
   async saveSettings(input: IshipSettings & { workspaceId: string }) {
     const { workspaceId, ...values } = input
     await this.credentials(workspaceId)
     await ishipRepository.updateIntegration({ workspaceId, values })
+    await activityLogService.record({
+      workspaceId,
+      category: "integration",
+      action: "settingsChanged",
+      subject: "iShip",
+    })
   }
 
   async disconnect(workspaceId: string) {
     await ishipRepository.deleteIntegration(workspaceId)
+    await activityLogService.record({
+      workspaceId,
+      category: "integration",
+      action: "integrationDisconnected",
+      subject: "iShip",
+    })
   }
 
   async listCouriers(workspaceId: string) {
@@ -298,7 +317,21 @@ class IshipService {
         })),
       })
       await this.booked({ ...input, shipment, ...booked })
+      await activityLogService.record({
+        workspaceId: input.workspaceId,
+        category: "shipping",
+        action: "parcelBooked",
+        order,
+      })
     } catch (error) {
+      await activityLogService.record({
+        workspaceId: input.workspaceId,
+        category: "shipping",
+        action: "parcelBooked",
+        order,
+        success: false,
+        message: messageOf(error),
+      })
       if (error instanceof IshipRefusal) {
         await ishipRepository.deleteShipment(ref)
         throw asIshipError(error)
@@ -353,6 +386,12 @@ class IshipService {
       )
     }
     await this.close(input, shipment)
+    await activityLogService.record({
+      workspaceId: input.workspaceId,
+      category: "shipping",
+      action: "parcelCancelled",
+      order: await orderRepository.find(input),
+    })
   }
 
   /** Marks the parcel cancelled and takes its number off the order. */
