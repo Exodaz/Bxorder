@@ -38,7 +38,7 @@ export function ContactOrdersSection({
   )
 
   return (
-    <section className="grid gap-2">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <h3 className="font-semibold text-sm">{t("inboxPanel.listOrder")}</h3>
       <ContactOrdersBody
         formContext={formContext}
@@ -117,7 +117,8 @@ function ContactOrderPicker({
   }))
 
   return (
-    <div className="grid gap-2">
+    // The long option label must not widen the panel.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <Select
         items={options}
         onValueChange={(next) => {
