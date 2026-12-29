@@ -25,7 +25,7 @@ import {
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { toast } from "sonner"
 import { deleteCfDraftAction } from "@/features/cf-drafts/actions/cf-draft.action"
 import {
@@ -36,6 +36,7 @@ import { toastActionError } from "@/lib/errors/safe-action-error-handler"
 import { orpc } from "@/lib/orpc/query"
 import { createInboxOrderAction } from "../../actions/inbox-order.action"
 import { formatOrderMoney } from "../../lib/order-money"
+import type { AddressValues } from "./address-fill-dialog"
 import { CustomItemButton } from "./create-order/custom-item-button"
 import { MoneyInput } from "./create-order/money-input"
 import { OrderLineRow } from "./create-order/order-line-row"
@@ -47,6 +48,7 @@ import {
   quoteLineFor,
   useOrderDraft,
 } from "./create-order/use-order-draft"
+import { type PlacedOrder, SendBillPrompt } from "./send-bill-prompt"
 
 const PHONE_LOOKUP_DEBOUNCE_MS = 400
 const MIN_PHONE_LENGTH = 6
@@ -64,8 +66,13 @@ export function CreateInboxOrderForm({
   contactId,
   defaultName,
   defaultPhone,
+  addressFill,
+  onAddressFilled,
 }: {
   workspaceId: string
+  /** Address fields read from a chat message, to lay over the form once. */
+  addressFill?: AddressValues | null
+  onAddressFilled?: () => void
   /** Left out on the New order page: no chat, so nothing is messaged. */
   conversationId?: string
   contactId?: string
@@ -78,6 +85,18 @@ export function CreateInboxOrderForm({
   const router = useRouter()
   const draft = useOrderDraft({ workspaceId, defaultName, defaultPhone })
   const { customer, setCustomer } = draft
+  useEffect(() => {
+    if (!addressFill) {
+      return
+    }
+    // A part the message did not give keeps what is already typed.
+    const given = Object.fromEntries(
+      Object.entries(addressFill).filter(([, value]) => value),
+    )
+    setCustomer((current) => ({ ...current, ...given }))
+    onAddressFilled?.()
+  }, [addressFill, onAddressFilled, setCustomer])
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null)
   /** CF requests already in the form; they are done once the order exists. */
   const [cfAdded, setCfAdded] = useState<
     Array<{ id: string; productId: string }>
@@ -158,6 +177,17 @@ export function CreateInboxOrderForm({
         queryClient.invalidateQueries({
           queryKey: orpc.ordersAPI.findOrderByPhoneAPI.key(),
         })
+        if (conversationId && data) {
+          setPlaced({
+            id: data.id,
+            number: data.number,
+            total: money(totals?.total ?? 0),
+            payment: alreadyPaid
+              ? t("inboxPanel.alreadyPaid")
+              : (paymentOptions.find((option) => option.value === payment)
+                  ?.label ?? ""),
+          })
+        }
         draft.reset()
         if (!contactId) {
           router.push(`/space/${workspaceId}/orders/${data?.id}`)
@@ -415,6 +445,13 @@ export function CreateInboxOrderForm({
           {t("inboxPanel.create")}
         </Button>
       </div>
+      {placed ? (
+        <SendBillPrompt
+          onClose={() => setPlaced(null)}
+          placed={placed}
+          workspaceId={workspaceId}
+        />
+      ) : null}
     </div>
   )
 }
@@ -432,7 +469,7 @@ function CustomerFields({
   onChange,
   full,
 }: {
-  /** The whole address, for an order with no chat to ask it in. */
+  /** Email too, for an order with no chat to ask in. */
   full: boolean
   workspaceId: string
   customer: ReturnType<typeof useOrderDraft>["customer"]
@@ -454,6 +491,10 @@ function CustomerFields({
     }),
   )
   const earlierOrder = samePhone.data?.order
+  // A phone filled from a chat message is looked up like a typed one.
+  useEffect(() => {
+    lookUpPhone(customer.phone)
+  }, [customer.phone, lookUpPhone])
   const field = (key: keyof typeof customer) => ({
     "aria-label": t(`fields.${key}`),
     placeholder: t(`fields.${key}`),
@@ -466,23 +507,14 @@ function CustomerFields({
     <>
       <div className="grid grid-cols-2 gap-2">
         <Input {...field("name")} />
-        <Input
-          {...field("phone")}
-          inputMode="tel"
-          onChange={(event) => {
-            onChange({ ...customer, phone: event.target.value })
-            lookUpPhone(event.target.value)
-          }}
-        />
+        <Input {...field("phone")} inputMode="tel" />
       </div>
       {full ? <Input {...field("email")} inputMode="email" /> : null}
       <Input {...field("street")} />
-      {full ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Input {...field("subdistrict")} />
-          <Input {...field("zip")} inputMode="numeric" />
-        </div>
-      ) : null}
+      <div className="grid grid-cols-2 gap-2">
+        <Input {...field("subdistrict")} />
+        <Input {...field("zip")} inputMode="numeric" />
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <Input {...field("city")} />
         <Input {...field("state")} />

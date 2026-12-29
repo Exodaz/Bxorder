@@ -6634,7 +6634,8 @@
     "smsOptInRequired": "This contact has not opted in to SMS. Opt them in with the Set SMS Opt-In flow step.",
     "smsChannelBadge": "SMS",
     "sentViaSms": "Sent via SMS",
-    "receivedViaSms": "Received via SMS"
+    "receivedViaSms": "Received via SMS",
+    "useAsAddress": "Use as shipping address"
   },
   "instagram": {
     "description": "This integration lets you create Instagram bots.",
@@ -11251,7 +11252,6 @@
       "orderTitle": "Order",
       "newOrder": "New Order",
       "listOrder": "List Order",
-      "createdLabel": "Created · {date}",
       "alreadyPaid": "Already paid",
       "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
       "sendBill": "Send bill",
@@ -11264,7 +11264,14 @@
       "cfDismiss": "Dismiss",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Ad source",

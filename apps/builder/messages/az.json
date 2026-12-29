@@ -6634,7 +6634,8 @@
     "smsOptInRequired": "Bu kontakt SMS-ə razılıq verməyib. Onu SMS razılığını təyin et axın addımı ilə razılaşdırın.",
     "smsChannelBadge": "SMS",
     "sentViaSms": "SMS ilə göndərildi",
-    "receivedViaSms": "SMS ilə alındı"
+    "receivedViaSms": "SMS ilə alındı",
+    "useAsAddress": "Use as shipping address"
   },
   "instagram": {
     "description": "Bu inteqrasiya Instagram botları yaratmağa imkan verir.",
@@ -11251,7 +11252,6 @@
       "orderTitle": "Order",
       "newOrder": "New Order",
       "listOrder": "List Order",
-      "createdLabel": "Created · {date}",
       "alreadyPaid": "Already paid",
       "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
       "sendBill": "Send bill",
@@ -11264,7 +11264,14 @@
       "cfDismiss": "Dismiss",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Reklam mənbəyi",

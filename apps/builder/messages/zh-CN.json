@@ -7108,7 +7108,8 @@
     "smsOptInRequired": "此联系人尚未订阅短信。请使用流程步骤“设置短信订阅”让其订阅。",
     "smsChannelBadge": "SMS",
     "sentViaSms": "通过短信发送",
-    "receivedViaSms": "通过短信接收"
+    "receivedViaSms": "通过短信接收",
+    "useAsAddress": "Use as shipping address"
   },
   "messenger": {
     "botProfile": "机器人个人数据",
@@ -7871,7 +7872,6 @@
       "orderTitle": "订单",
       "newOrder": "新订单",
       "listOrder": "订单列表",
-      "createdLabel": "创建于 {date}",
       "alreadyPaid": "已付款",
       "moneyspaceSoon": "信用卡（Moneyspace）— 即将推出",
       "sendBill": "发送账单",
@@ -7884,7 +7884,14 @@
       "cfDismiss": "忽略",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "广告来源",

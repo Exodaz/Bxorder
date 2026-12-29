@@ -7108,7 +7108,8 @@
     "smsOptInRequired": "Den här kontakten har inte samtyckt till SMS. Registrera samtycke med flödessteget Ange SMS-samtycke.",
     "smsChannelBadge": "SMS",
     "sentViaSms": "Skickat via sms",
-    "receivedViaSms": "Mottaget via sms"
+    "receivedViaSms": "Mottaget via sms",
+    "useAsAddress": "Use as shipping address"
   },
   "messenger": {
     "botProfile": "Botprofil",
@@ -7871,7 +7872,6 @@
       "orderTitle": "Order",
       "newOrder": "New Order",
       "listOrder": "List Order",
-      "createdLabel": "Created · {date}",
       "alreadyPaid": "Already paid",
       "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
       "sendBill": "Send bill",
@@ -7884,7 +7884,14 @@
       "cfDismiss": "Dismiss",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Annonskälla",

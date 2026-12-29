@@ -46,6 +46,7 @@ import {
   ExternalLinkIcon,
   ImageIcon,
   LockIcon,
+  MapPinIcon,
   PaperclipIcon,
   PhoneIcon,
   PhoneOffIcon,
@@ -148,6 +149,8 @@ type MessageItemProps = {
    * chat store, which the guest webchat view does not have.
    */
   renderResend?: (message: MessageItemProps["message"]) => ReactNode
+  /** Inbox only: read this customer message as a shipping address. */
+  onUseAsAddress?: () => void
   /** Inbox only: omitted means the bubble renders exactly as before. */
   translation?: MessageItemTranslation
   /**
@@ -223,6 +226,7 @@ export const MessageItem = (props: MessageItemProps) => {
     onChangeHide,
     onReply,
     onPrivateReply,
+    onUseAsAddress,
     canPrivateReply,
     renderResend,
     onDelete,
@@ -582,6 +586,28 @@ export const MessageItem = (props: MessageItemProps) => {
               </TooltipContent>
             </Tooltip>
           )}
+
+        {onUseAsAddress && !isDeleted && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label={t("useAsAddress")}
+                  className="self-center opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                  onClick={onUseAsAddress}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
+                >
+                  <MapPinIcon className="size-4" />
+                </Button>
+              }
+            />
+            <TooltipContent>
+              <p>{t("useAsAddress")}</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
 
         {isComment && !isEditing && !isReviewRoot && (
           <MessageActions

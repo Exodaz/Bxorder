@@ -16,6 +16,7 @@ import {
   type VirtuosoHandle,
 } from "react-virtuoso"
 import { toast } from "sonner"
+import { useAddressFillStore } from "@/features/orders/components/inbox/address-fill-store"
 import { TranslatedMessage } from "@/features/translation/components/translated-message"
 import { useRequestTranslations } from "@/features/translation/hooks/use-request-translations"
 import { useWorkspaceId } from "@/hooks/routing"
@@ -443,6 +444,17 @@ export function MessageList() {
                   onEdit={handleEditMessage}
                   onPrivateReply={handlePrivateReplyComment}
                   onReply={handleReplyComment}
+                  onUseAsAddress={
+                    message.messageType === "incoming" &&
+                    message.text &&
+                    activeConversation
+                      ? () =>
+                          useAddressFillStore.getState().ask({
+                            conversationId: activeConversation.id,
+                            text: message.text ?? "",
+                          })
+                      : undefined
+                  }
                   renderResend={(failed) => (
                     <ResendMessageButton message={failed} />
                   )}

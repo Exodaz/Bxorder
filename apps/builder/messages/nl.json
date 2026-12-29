@@ -5896,7 +5896,8 @@
     "smsOptInRequired": "Dit contact heeft geen toestemming gegeven voor sms. Leg toestemming vast met de flowstap SMS-aanmelding instellen.",
     "smsChannelBadge": "SMS",
     "sentViaSms": "Verzonden via sms",
-    "receivedViaSms": "Ontvangen via sms"
+    "receivedViaSms": "Ontvangen via sms",
+    "useAsAddress": "Use as shipping address"
   },
   "instagram": {
     "description": "Met deze integratie kun je Instagram-bots maken.",
@@ -10200,7 +10201,6 @@
       "orderTitle": "Order",
       "newOrder": "New Order",
       "listOrder": "List Order",
-      "createdLabel": "Created · {date}",
       "alreadyPaid": "Already paid",
       "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
       "sendBill": "Send bill",
@@ -10213,7 +10213,14 @@
       "cfDismiss": "Dismiss",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Advertentiebron",

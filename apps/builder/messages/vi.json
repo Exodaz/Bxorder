@@ -5938,7 +5938,8 @@
     "smsOptInRequired": "Liên hệ này chưa đăng ký nhận SMS. Hãy đăng ký bằng bước luồng Đặt đăng ký nhận SMS.",
     "smsChannelBadge": "SMS",
     "sentViaSms": "Đã gửi qua SMS",
-    "receivedViaSms": "Đã nhận qua SMS"
+    "receivedViaSms": "Đã nhận qua SMS",
+    "useAsAddress": "Use as shipping address"
   },
   "instagram": {
     "description": "Tích hợp này cho phép bạn tạo bot Instagram.",
@@ -10555,7 +10556,6 @@
       "orderTitle": "Đơn hàng",
       "newOrder": "Đơn mới",
       "listOrder": "Danh sách đơn",
-      "createdLabel": "Đã tạo · {date}",
       "alreadyPaid": "Đã thanh toán",
       "moneyspaceSoon": "Thẻ tín dụng (Moneyspace) — sắp ra mắt",
       "sendBill": "Gửi hóa đơn",
@@ -10568,7 +10568,14 @@
       "cfDismiss": "Bỏ qua",
       "needsBankAccount": "Hãy thêm tài khoản ngân hàng ở trang Thanh toán trước",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Nguồn quảng cáo",

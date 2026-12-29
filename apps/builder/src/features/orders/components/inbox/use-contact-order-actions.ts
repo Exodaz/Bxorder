@@ -24,11 +24,13 @@ export function useContactOrderActions({
   workspaceId,
   order,
   onPhoneRequired,
+  onBillSent,
 }: {
   workspaceId: string
   order: Pick<OrderDetailResource, "id" | "customerPhone">
   /** Confirming needs a phone: called when one is missing, to ask for it. */
   onPhoneRequired: () => void
+  onBillSent?: () => void
 }) {
   const t = useTranslations("orders")
   const queryClient = useQueryClient()
@@ -75,6 +77,7 @@ export function useContactOrderActions({
       onSuccess: () => {
         toast.success(t("inboxPanel.billSent"))
         refresh()
+        onBillSent?.()
       },
       onError: toastActionError(t("inboxPanel.billError")),
     },

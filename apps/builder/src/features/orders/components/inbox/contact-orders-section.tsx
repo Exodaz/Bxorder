@@ -1,13 +1,15 @@
 "use client"
 
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@chatbotx.io/ui/components/ui/collapsible"
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@chatbotx.io/ui/components/ui/select"
 import { type UseQueryResult, useQuery } from "@tanstack/react-query"
-import { ChevronRightIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "next-intl"
+import { useState } from "react"
 import { SectionQueryState } from "@/features/contacts/components/section-query-state"
 import { orpc } from "@/lib/orpc/query"
 import type { StoreCurrencyFormat } from "../../lib/order-money"
@@ -58,7 +60,6 @@ function ContactOrdersBody({
   formContext: UseQueryResult<StoreCurrencyFormat>
 }) {
   const t = useTranslations("orders")
-  const format = useFormatter()
 
   if (orders.isPending || orders.isError || !formContext.data) {
     return (
@@ -78,44 +79,75 @@ function ContactOrdersBody({
     )
   }
 
-  // The newest orders come first from the API; the list reads 1, 2, 3 downwards.
-  const oldestFirst = [...orders.data.data].reverse()
+  return (
+    <ContactOrderPicker
+      // A newer order takes the selection.
+      key={orders.data.data[0].id}
+      orders={orders.data.data}
+      store={formContext.data}
+      workspaceId={workspaceId}
+    />
+  )
+}
+
+/** One dropdown of the orders, newest first, and the chosen order's card. */
+function ContactOrderPicker({
+  workspaceId,
+  orders,
+  store,
+}: {
+  workspaceId: string
+  orders: OrderDetailResource[]
+  store: StoreCurrencyFormat
+}) {
+  const t = useTranslations("orders")
+  const format = useFormatter()
+  const [selectedId, setSelectedId] = useState(orders[0].id)
+  const selected = orders.find((order) => order.id === selectedId) ?? orders[0]
+  const options = orders.map((order) => ({
+    value: order.id,
+    label: [
+      t("orderNumber", { number: order.number }),
+      format.dateTime(new Date(order.createdAt), {
+        dateStyle: "short",
+        timeStyle: "short",
+      }),
+      t(`statuses.${order.status}`),
+    ].join(" · "),
+  }))
 
   return (
-    <ul className="overflow-hidden rounded-md border">
-      {oldestFirst.map((order, index) => (
-        <li className="border-b last:border-b-0" key={order.id}>
-          <Collapsible>
-            <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-3 p-2.5 text-start outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground text-xs">
-                {index + 1}
-              </span>
-              <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="font-semibold text-sm">
-                  {t("orderNumber", { number: order.number })}
-                </span>
-                <span className="w-fit rounded-full bg-muted px-2 text-muted-foreground text-xs">
-                  {t("inboxPanel.createdLabel", {
-                    date: format.dateTime(new Date(order.createdAt), {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    }),
-                  })}
-                </span>
-              </span>
-              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90" />
-            </CollapsibleTrigger>
-            <CollapsibleContent className="p-2 pt-0">
-              <ContactOrderCard
-                defaultOpen
-                order={order}
-                store={formContext.data}
-                workspaceId={workspaceId}
-              />
-            </CollapsibleContent>
-          </Collapsible>
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-2">
+      <Select
+        items={options}
+        onValueChange={(next) => {
+          if (typeof next === "string") {
+            setSelectedId(next)
+          }
+        }}
+        value={selected.id}
+      >
+        <SelectTrigger
+          aria-label={t("inboxPanel.listOrder")}
+          className="w-full"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <ContactOrderCard
+        defaultOpen
+        key={selected.id}
+        order={selected}
+        store={store}
+        workspaceId={workspaceId}
+      />
+    </div>
   )
 }

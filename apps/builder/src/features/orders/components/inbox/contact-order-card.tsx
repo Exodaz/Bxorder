@@ -290,13 +290,16 @@ export function ContactOrderCard({
         ) : null}
       </CollapsibleContent>
 
-      <EditOrderDetailsDialog
-        onOpenChange={setEditing}
-        onSaved={refresh}
-        open={editing}
-        order={order}
-        workspaceId={workspaceId}
-      />
+      {/* Mounted while open, so it starts from what the order holds now. */}
+      {editing ? (
+        <EditOrderDetailsDialog
+          onOpenChange={setEditing}
+          onSaved={refresh}
+          open
+          order={order}
+          workspaceId={workspaceId}
+        />
+      ) : null}
     </Collapsible>
   )
 }

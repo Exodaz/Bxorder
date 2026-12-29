@@ -5896,7 +5896,8 @@
     "smsOptInRequired": "Este contacto no ha dado su consentimiento para SMS. Obtén su consentimiento con el paso de flujo «Establecer consentimiento SMS».",
     "smsChannelBadge": "SMS",
     "sentViaSms": "Enviado por SMS",
-    "receivedViaSms": "Recibido por SMS"
+    "receivedViaSms": "Recibido por SMS",
+    "useAsAddress": "Use as shipping address"
   },
   "instagram": {
     "description": "This integración lets tú Crear Instagram bots.",
@@ -10200,7 +10201,6 @@
       "orderTitle": "Order",
       "newOrder": "New Order",
       "listOrder": "List Order",
-      "createdLabel": "Created · {date}",
       "alreadyPaid": "Already paid",
       "moneyspaceSoon": "Credit card (Moneyspace) — coming soon",
       "sendBill": "Send bill",
@@ -10213,7 +10213,14 @@
       "cfDismiss": "Dismiss",
       "needsBankAccount": "Add a bank account on the Payments page first",
       "customItem": "Custom item",
-      "customItemName": "Item name"
+      "customItemName": "Item name",
+      "billAskTitle": "Send the bill now?",
+      "billAskDescription": "The order is created. Send the customer the bill with how to pay?",
+      "billLater": "Not now",
+      "addressTitle": "Shipping address from the message",
+      "addressTarget": "Add to",
+      "addressApply": "Use this address",
+      "addressError": "Could not read the address"
     },
     "adSource": {
       "label": "Origen del anuncio",

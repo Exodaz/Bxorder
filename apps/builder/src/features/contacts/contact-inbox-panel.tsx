@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CreateContactAppointmentDialog } from "@/features/appointment-management/components/inbox/create-contact-appointment-dialog"
+import { useAddressFillStore } from "@/features/orders/components/inbox/address-fill-store"
 import { InboxOrderPanel } from "@/features/orders/components/inbox/inbox-order-panel"
 import { ContactPipelinesSection } from "@/features/pipelines/components/inbox/contact-pipelines-section"
 import { orpc } from "@/lib/orpc/query"
@@ -128,6 +129,14 @@ export const ContactInboxPanel = ({
       ? searchParams.get("conversationId")
       : null,
   )
+
+  // "Use as shipping address" on a message opens the order form.
+  const addressRequest = useAddressFillStore((state) => state.request)
+  useEffect(() => {
+    if (addressRequest?.conversationId === activeConversationId) {
+      setPanelTab("createOrder")
+    }
+  }, [addressRequest, activeConversationId])
 
   const threadControl = useThreadControl(activeConversation)
   const routingSectionKey = t("conversationRouting.panel.title")

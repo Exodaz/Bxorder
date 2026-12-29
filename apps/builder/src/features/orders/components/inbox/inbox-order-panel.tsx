@@ -3,7 +3,9 @@
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { ShoppingCartIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
+import { AddressFillDialog, type AddressValues } from "./address-fill-dialog"
+import { useAddressFillStore } from "./address-fill-store"
 import { ContactOrdersSection } from "./contact-orders-section"
 import { CreateInboxOrderForm } from "./create-inbox-order-form"
 
@@ -27,6 +29,10 @@ export function InboxOrderPanel({
   const t = useTranslations("orders")
   const [draftNumber, setDraftNumber] = useState(0)
   const formRef = useRef<HTMLDivElement>(null)
+  const request = useAddressFillStore((state) => state.request)
+  const clearRequest = useAddressFillStore((state) => state.clear)
+  const [addressFill, setAddressFill] = useState<AddressValues | null>(null)
+  const onAddressFilled = useCallback(() => setAddressFill(null), [])
 
   return (
     <div className="flex flex-col gap-3">
@@ -51,15 +57,30 @@ export function InboxOrderPanel({
       <div ref={formRef}>
         {conversationId ? (
           <CreateInboxOrderForm
+            addressFill={addressFill}
             contactId={contactId}
             conversationId={conversationId}
             defaultName={defaultName}
             defaultPhone={defaultPhone}
             key={`${conversationId}:${contactId}:${draftNumber}`}
+            onAddressFilled={onAddressFilled}
             workspaceId={workspaceId}
           />
         ) : null}
       </div>
+      {request && request.conversationId === conversationId ? (
+        <AddressFillDialog
+          contactId={contactId}
+          key={request.text}
+          onClose={clearRequest}
+          onFillForm={(values) => {
+            setAddressFill(values)
+            formRef.current?.scrollIntoView({ behavior: "smooth" })
+          }}
+          text={request.text}
+          workspaceId={workspaceId}
+        />
+      ) : null}
     </div>
   )
 }

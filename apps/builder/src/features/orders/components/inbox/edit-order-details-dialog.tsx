@@ -26,6 +26,9 @@ type DetailsDraft = {
   street: string
   city: string
   state: string
+  /** Left out keeps what the order has. */
+  subdistrict?: string
+  zip?: string
 }
 
 const orNull = (value: string) => value.trim() || null
@@ -46,18 +49,29 @@ export const changedDetails = (
     changes.customerPhone = orNull(draft.phone)
   }
   const address = order.shippingAddress
+  const line2 =
+    draft.subdistrict === undefined ? address?.line2 : orNull(draft.subdistrict)
+  const zip =
+    draft.zip === undefined ? (address?.zip ?? null) : orNull(draft.zip)
   const addressChanged =
     orNull(draft.street) !== (address?.line1 ?? null) ||
     orNull(draft.city) !== (address?.city ?? null) ||
-    orNull(draft.state) !== (address?.state ?? null)
+    orNull(draft.state) !== (address?.state ?? null) ||
+    (line2 ?? null) !== (address?.line2 ?? null) ||
+    zip !== (address?.zip ?? null)
   if (addressChanged) {
     changes.shippingAddress =
-      orNull(draft.street) || orNull(draft.city) || orNull(draft.state)
+      orNull(draft.street) ||
+      orNull(draft.city) ||
+      orNull(draft.state) ||
+      line2 ||
+      zip
         ? {
             line1: orNull(draft.street),
+            line2,
             city: orNull(draft.city),
             state: orNull(draft.state),
-            zip: address?.zip ?? null,
+            zip,
             country: address?.country ?? null,
           }
         : null
@@ -90,6 +104,10 @@ export function EditOrderDetailsDialog({
   const [street, setStreet] = useState(order.shippingAddress?.line1 ?? "")
   const [city, setCity] = useState(order.shippingAddress?.city ?? "")
   const [state, setState] = useState(order.shippingAddress?.state ?? "")
+  const [subdistrict, setSubdistrict] = useState(
+    order.shippingAddress?.line2 ?? "",
+  )
+  const [zip, setZip] = useState(order.shippingAddress?.zip ?? "")
   const save = useAction(
     updateOrderDetailsAction.bind(null, workspaceId, order.id),
     {
@@ -105,13 +123,20 @@ export function EditOrderDetailsDialog({
     { key: "name", label: t("fields.name"), value: name, set: setName },
     { key: "phone", label: t("fields.phone"), value: phone, set: setPhone },
     { key: "street", label: t("fields.street"), value: street, set: setStreet },
+    {
+      key: "subdistrict",
+      label: t("fields.subdistrict"),
+      value: subdistrict,
+      set: setSubdistrict,
+    },
     { key: "city", label: t("fields.city"), value: city, set: setCity },
     { key: "state", label: t("fields.state"), value: state, set: setState },
+    { key: "zip", label: t("fields.zip"), value: zip, set: setZip },
   ]
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {t("inboxPanel.editTitle", { number: order.number })}
@@ -137,7 +162,15 @@ export function EditOrderDetailsDialog({
             disabled={save.isPending}
             onClick={() =>
               save.execute(
-                changedDetails(order, { name, phone, street, city, state }),
+                changedDetails(order, {
+                  name,
+                  phone,
+                  street,
+                  subdistrict,
+                  city,
+                  state,
+                  zip,
+                }),
               )
             }
           >
