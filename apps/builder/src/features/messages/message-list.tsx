@@ -445,7 +445,9 @@ export function MessageList() {
                   onPrivateReply={handlePrivateReplyComment}
                   onReply={handleReplyComment}
                   onUseAsAddress={
-                    message.messageType === "incoming" &&
+                    // Either side: an agent may type an address taken by phone.
+                    (message.messageType === "incoming" ||
+                      message.messageType === "outgoing") &&
                     message.text &&
                     activeConversation
                       ? () =>

@@ -149,7 +149,7 @@ type MessageItemProps = {
    * chat store, which the guest webchat view does not have.
    */
   renderResend?: (message: MessageItemProps["message"]) => ReactNode
-  /** Inbox only: read this customer message as a shipping address. */
+  /** Inbox only: read this message as a shipping address. */
   onUseAsAddress?: () => void
   /** Inbox only: omitted means the bubble renders exactly as before. */
   translation?: MessageItemTranslation
