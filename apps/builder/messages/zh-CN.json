@@ -19644,7 +19644,19 @@
     "added": "凭证已添加到订单",
     "failed": "出错了",
     "queue": "待核对凭证",
-    "received": "已收到凭证"
+    "received": "已收到凭证",
+    "verify": "Verify slip",
+    "passed": "Slip verified",
+    "needsLook": "Check this slip",
+    "notSlip": "This image is not a bank slip",
+    "notChecked": "Not verified yet ({code})",
+    "problems": {
+      "amount": "The amount differs from the order total",
+      "receiver": "Paid to another account",
+      "receiverUnknown": "The receiving account could not be confirmed",
+      "duplicate": "This slip was used before",
+      "tooOld": "Transferred before the order was made"
+    }
   },
   "fulfillment": {
     "queue": "待打包",
@@ -19783,7 +19795,8 @@
       "liveSaleClosed": "Live sale closed",
       "liveBillCreated": "CF bill created",
       "liveBillMerged": "CF bill merged",
-      "liveBillDrafted": "CF not billed"
+      "liveBillDrafted": "CF not billed",
+      "slipVerified": "Slip checked"
     }
   },
   "liveSales": {

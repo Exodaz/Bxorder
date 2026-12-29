@@ -1,4 +1,14 @@
-import { and, asc, type DatabaseClient, db, desc, eq, ne } from "../../client"
+import {
+  and,
+  asc,
+  type DatabaseClient,
+  db,
+  desc,
+  eq,
+  ne,
+  sql,
+} from "../../client"
+import type { SlipVerification } from "../../partials/ecommerce"
 import { orderModel, orderPaymentSlipModel } from "../../schema"
 
 type SlipRef = { workspaceId: string; orderId: string }
@@ -76,6 +86,42 @@ export const orderPaymentSlipRepository = {
       )
       .limit(1)
     return row?.number ?? null
+  },
+
+  /** As `findOtherOrderByQr`, by the bank's transfer reference. */
+  async findOtherOrderByTransRef(
+    input: SlipRef & { transRef: string },
+    tx: DatabaseClient = db,
+  ): Promise<number | null> {
+    const [row] = await tx
+      .select({ number: orderModel.number })
+      .from(orderPaymentSlipModel)
+      .innerJoin(orderModel, eq(orderModel.id, orderPaymentSlipModel.orderId))
+      .where(
+        and(
+          eq(orderPaymentSlipModel.workspaceId, input.workspaceId),
+          sql`${orderPaymentSlipModel.verification}->>'transRef' = ${input.transRef}`,
+          ne(orderPaymentSlipModel.orderId, input.orderId),
+        ),
+      )
+      .limit(1)
+    return row?.number ?? null
+  },
+
+  async setVerification(
+    input: SlipRef & { id: string; verification: SlipVerification },
+    tx: DatabaseClient = db,
+  ) {
+    await tx
+      .update(orderPaymentSlipModel)
+      .set({ verification: input.verification })
+      .where(
+        and(
+          eq(orderPaymentSlipModel.workspaceId, input.workspaceId),
+          eq(orderPaymentSlipModel.orderId, input.orderId),
+          eq(orderPaymentSlipModel.id, input.id),
+        ),
+      )
   },
 
   async create(

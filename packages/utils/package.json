@@ -23,6 +23,7 @@
     ".": "./src/index.ts",
     "./cache-keys": "./src/cache-keys.ts",
     "./broadcast": "./src/broadcast.ts",
+    "./thai-banks": "./src/thai-banks.ts",
     "./channel": "./src/channel.ts",
     "./channel-post": "./src/channel-post.ts",
     "./color": "./src/color.ts",

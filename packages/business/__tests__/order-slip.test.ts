@@ -20,6 +20,10 @@ vi.mock("../src/message/service", () => ({
   messageService: { findWithAttachments: mocks.findMessage },
 }))
 
+vi.mock("../src/order/service", () => ({ orderService: {} }))
+vi.mock("@chatbotx.io/redis", () => ({ distributedLock: {} }))
+vi.mock("../src/keys", () => ({ keys: () => ({}) }))
+
 const { orderSlipService, SLIP_MAX_BYTES } = await import(
   "../src/order-slip/service"
 )
@@ -33,6 +37,7 @@ const order = {
   conversationId: "c1",
 }
 const readQr = async () => "qr-text"
+const fitImage = async (bytes: Uint8Array) => bytes
 const add = (bytes: Uint8Array = jpeg) =>
   orderSlipService.add({
     workspaceId: "1",
@@ -40,6 +45,7 @@ const add = (bytes: Uint8Array = jpeg) =>
     bytes,
     source: "bill",
     readQr,
+    fitImage,
   })
 
 beforeEach(() => {
@@ -94,6 +100,7 @@ describe("orderSlipService", () => {
         messageCreatedAt: new Date(),
         attachmentId: "a1",
         readQr,
+        fitImage,
       }),
     ).rejects.toThrow("conversation")
     expect(mocks.getObject).not.toHaveBeenCalled()

@@ -34,6 +34,7 @@ export const activityActions = z.enum([
   "paymentMethodChanged",
   "slipAdded",
   "slipDeleted",
+  "slipVerified",
   "bankAccountCreated",
   "bankAccountChanged",
   "bankAccountDeleted",

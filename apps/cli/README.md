@@ -1779,6 +1779,7 @@ chatbotx orders payment-method update <id> --paymentMethod cod|bankTransfer  # U
 chatbotx orders tracking add <id> --trackingNumber <n>  # [--trackingCompany --trackingUrl --notify false]
 chatbotx orders tracking delete <id>                    # Takes a wrong number off
 chatbotx orders slip-upload add <id> --image <base64>   # A slip the store already has
+chatbotx orders slips verify <id> <slipId>             # Check it with the bank; a slip that passes marks the order paid
 chatbotx live-sales list                                  # CF Live sales, newest first
 chatbotx live-broadcasts list                             # Live videos a sale can read comments from
 chatbotx live-sales create --title <t> --paymentMethod cod|bankTransfer  # [--channelPostId --paymentAccountId --shippingTotal --autoCapture]

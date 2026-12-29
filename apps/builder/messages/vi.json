@@ -19644,7 +19644,19 @@
     "added": "Đã thêm biên lai vào đơn",
     "failed": "Đã xảy ra lỗi",
     "queue": "Biên lai chờ kiểm tra",
-    "received": "Đã nhận biên lai"
+    "received": "Đã nhận biên lai",
+    "verify": "Verify slip",
+    "passed": "Slip verified",
+    "needsLook": "Check this slip",
+    "notSlip": "This image is not a bank slip",
+    "notChecked": "Not verified yet ({code})",
+    "problems": {
+      "amount": "The amount differs from the order total",
+      "receiver": "Paid to another account",
+      "receiverUnknown": "The receiving account could not be confirmed",
+      "duplicate": "This slip was used before",
+      "tooOld": "Transferred before the order was made"
+    }
   },
   "fulfillment": {
     "queue": "Chờ đóng gói",
@@ -19783,7 +19795,8 @@
       "liveSaleClosed": "Live sale closed",
       "liveBillCreated": "CF bill created",
       "liveBillMerged": "CF bill merged",
-      "liveBillDrafted": "CF not billed"
+      "liveBillDrafted": "CF not billed",
+      "slipVerified": "Slip checked"
     }
   },
   "liveSales": {

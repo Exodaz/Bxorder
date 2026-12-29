@@ -7,7 +7,10 @@ import {
   SLIP_MAX_BYTES,
   stockroomService,
 } from "@chatbotx.io/business"
-import { readSlipQr } from "@chatbotx.io/business/order-slip/decode"
+import {
+  fitSlipImage,
+  readSlipQr,
+} from "@chatbotx.io/business/order-slip/decode"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { AddressForm } from "@/features/bill/address-form"
@@ -70,6 +73,7 @@ export default async function BillPage({
           bytes: new Uint8Array(await file.arrayBuffer()),
           source: "bill",
           readQr: readSlipQr,
+          fitImage: fitSlipImage,
         })
         outcome = "sent"
       } catch (error) {

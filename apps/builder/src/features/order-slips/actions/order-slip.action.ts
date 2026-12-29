@@ -1,7 +1,10 @@
 "use server"
 
 import { orderService, orderSlipService } from "@chatbotx.io/business"
-import { readSlipQr } from "@chatbotx.io/business/order-slip/decode"
+import {
+  fitSlipImage,
+  readSlipQr,
+} from "@chatbotx.io/business/order-slip/decode"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 import {
@@ -59,6 +62,7 @@ export const addOrderSlipAction = workspaceActionClient
       ...ref,
       ...image,
       readQr: readSlipQr,
+      fitImage: fitSlipImage,
     })
   })
 
@@ -72,6 +76,20 @@ export const uploadOrderSlipAction = workspaceActionClient
       ...ref,
       image: parsedInput.image,
       readQr: readSlipQr,
+      fitImage: fitSlipImage,
+    })
+  })
+
+export const verifyOrderSlipAction = workspaceActionClient
+  .bindArgsSchemas(workspaceId)
+  .inputSchema(orderSlipRequest)
+  .action(async ({ ctx, bindArgsParsedInputs: [ws], parsedInput }) => {
+    const ref = { workspaceId: ws, orderId: parsedInput.id }
+    await assertOrderVisible(ctx, ref)
+    await orderSlipService.verify({
+      ...ref,
+      id: parsedInput.slipId,
+      fitImage: fitSlipImage,
     })
   })
 

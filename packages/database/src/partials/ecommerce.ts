@@ -386,6 +386,22 @@ export const orderShippingAddressSchema = z.object({
 })
 export type OrderShippingAddress = z.infer<typeof orderShippingAddressSchema>
 
+/** What the slip verification service said about one payment slip. */
+export type SlipVerification = {
+  /** `notChecked` can be tried again; the other two are final. */
+  state: "verified" | "notSlip" | "notChecked"
+  checkedAt: string
+  errorCode?: string
+  amount?: number
+  /** When the transfer was made, ISO 8601. */
+  transferredAt?: string
+  transRef?: string
+  receiverName?: string
+  receiverMatch?: "match" | "mismatch" | "unknown"
+  /** The service had seen this slip before. */
+  isDuplicate?: boolean
+}
+
 export type OrderPaymentAccount = {
   bankName: string
   accountNumber: string

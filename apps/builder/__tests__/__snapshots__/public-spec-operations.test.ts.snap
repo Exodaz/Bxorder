@@ -3834,6 +3834,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
   },
   {
     "method": "POST",
+    "operationId": "orders.verifySlip",
+    "path": "/v1/orders/{id}/slips/{slipId}/verify",
+  },
+  {
+    "method": "POST",
     "operationId": "paymentAccounts.create",
     "path": "/v1/payment-accounts",
   },

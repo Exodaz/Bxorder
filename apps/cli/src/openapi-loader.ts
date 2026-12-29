@@ -350,6 +350,7 @@ const COMMAND_NAME_OVERRIDES: Readonly<Record<string, string>> = {
   "POST /v1/orders/{id}/conclude": "orders:conclude",
   "POST /v1/orders/{id}/cancel": "orders:cancel",
   "POST /v1/orders/{id}/mark-paid": "orders:mark-paid",
+  "POST /v1/orders/{id}/slips/{slipId}/verify": "orders:slips:verify",
   // Cancelling a contact sync run is a verb on the run, not a sub-resource.
   "POST /v1/contact-syncs/{runId}/cancel": "contact-syncs:cancel",
   "GET /v1/marketing-messages/campaigns": "marketing-messages:list-campaigns",

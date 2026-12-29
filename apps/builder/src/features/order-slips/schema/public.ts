@@ -37,10 +37,39 @@ export const listOrderSlipsResponse = z.object({
       duplicateOfOrderNumber: z
         .number()
         .nullable()
-        .describe("Another order that was sent a slip with the same QR."),
+        .describe("Another order that was sent the same slip."),
+      verification: z
+        .object({
+          state: z.enum(["verified", "notSlip", "notChecked"]),
+          checkedAt: z.string(),
+          errorCode: z.string().optional(),
+          amount: z.number().optional(),
+          transferredAt: z.string().optional(),
+          transRef: z.string().optional(),
+          receiverName: z.string().optional(),
+          receiverMatch: z.enum(["match", "mismatch", "unknown"]).optional(),
+          isDuplicate: z.boolean().optional(),
+          problems: z
+            .array(
+              z.enum([
+                "amount",
+                "receiver",
+                "receiverUnknown",
+                "duplicate",
+                "tooOld",
+              ]),
+            )
+            .describe("Why a verified slip still needs a person to look."),
+        })
+        .nullable()
+        .describe("Null when the slip was never sent to be verified."),
     }),
   ),
 })
+
+export type OrderSlipView = z.infer<
+  typeof listOrderSlipsResponse
+>["data"][number]
 
 export const orderSlipImageResponse = z.object({
   mimeType: z.string(),

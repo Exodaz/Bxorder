@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "953813f7-137c-4024-9655-b654a0b9e4ea",
+  "prevIds": [
+    "59e29e1c-58eb-49ca-809e-2317be0a9d4c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "OrderPaymentSlip",
+        "verification"
+      ],
+      "writes": [
+        "s|col|public.OrderPaymentSlip.verification",
+        "n|col|public.OrderPaymentSlip.verification",
+        "e|col|public.OrderPaymentSlip.verification"
+      ],
+      "reads": [
+        "n|tbl|public.OrderPaymentSlip",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrderPaymentSlip",
+        "name": "verification",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

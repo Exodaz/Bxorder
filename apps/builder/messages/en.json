@@ -19644,7 +19644,19 @@
     "added": "Slip added to the order",
     "failed": "Something went wrong",
     "queue": "Slips to check",
-    "received": "Slip received"
+    "received": "Slip received",
+    "verify": "Verify slip",
+    "passed": "Slip verified",
+    "needsLook": "Check this slip",
+    "notSlip": "This image is not a bank slip",
+    "notChecked": "Not verified yet ({code})",
+    "problems": {
+      "amount": "The amount differs from the order total",
+      "receiver": "Paid to another account",
+      "receiverUnknown": "The receiving account could not be confirmed",
+      "duplicate": "This slip was used before",
+      "tooOld": "Transferred before the order was made"
+    }
   },
   "fulfillment": {
     "queue": "Ready to pack",
@@ -19761,6 +19773,7 @@
       "paymentMethodChanged": "Payment method changed",
       "slipAdded": "Slip added",
       "slipDeleted": "Slip deleted",
+      "slipVerified": "Slip checked",
       "bankAccountCreated": "Bank account added",
       "bankAccountChanged": "Bank account changed",
       "bankAccountDeleted": "Bank account deleted",

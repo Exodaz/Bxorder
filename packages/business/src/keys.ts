@@ -19,6 +19,8 @@ export const keys = () =>
         .url()
         .regex(LICENSE_REFRESH_URL_SUFFIX, "must end in /refresh")
         .default("https://app.chatbotx.io/portal/api/licenses/refresh"),
+      // Slip verification (api.thunder.in.th); unset turns it off.
+      THUNDER_API_KEY: z.string().optional(),
       LICENSE_REFRESH_ENABLED: z.stringbool().default(true),
       SUPPORT_ACCESS_REQUIRE_CONSENT: z.stringbool().default(true),
     },

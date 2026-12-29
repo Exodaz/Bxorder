@@ -1,5 +1,8 @@
 import { orderService, orderSlipService } from "@chatbotx.io/business"
-import { readSlipQr } from "@chatbotx.io/business/order-slip/decode"
+import {
+  fitSlipImage,
+  readSlipQr,
+} from "@chatbotx.io/business/order-slip/decode"
 import { z } from "zod"
 import {
   possibleErrorsOnCreatingResource,
@@ -87,6 +90,7 @@ export const orderSlipsPublicProcedures = {
         ...image,
         ...(await visibleOrder(context, id)),
         readQr: readSlipQr,
+        fitImage: fitSlipImage,
       })
     }),
 
@@ -108,6 +112,27 @@ export const orderSlipsPublicProcedures = {
         ...(await visibleOrder(context, id)),
         image,
         readQr: readSlipQr,
+        fitImage: fitSlipImage,
+      })
+    }),
+
+  verifySlip: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/orders/{id}/slips/{slipId}/verify",
+      summary: "Verify payment slip",
+      description:
+        "Has a slip checked with the bank. When the amount, receiving account and date all agree and the slip is new, the order is marked paid. Read the result with `orders.listSlips`.",
+      successStatus: 204,
+      tags: ["Orders"],
+    })
+    .input(orderSlipRequest)
+    .errors(possibleErrorsOnCreatingResource)
+    .handler(async ({ context, input }) => {
+      await orderSlipService.verify({
+        ...(await visibleOrder(context, input.id)),
+        id: input.slipId,
+        fitImage: fitSlipImage,
       })
     }),
 
