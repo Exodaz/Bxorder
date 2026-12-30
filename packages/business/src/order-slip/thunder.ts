@@ -4,8 +4,15 @@ const URL = "https://api.thunder.in.th/v2/verify/bank"
 const TIMEOUT_MS = 10_000
 export const THUNDER_MAX_BYTES = 4 * 1024 * 1024
 
-/** The answers that say the image itself is not a slip; the rest can be retried. */
-const NOT_A_SLIP = new Set(["SLIP_NOT_FOUND", "INVALID_IMAGE_FORMAT"])
+/**
+ * The answers that say the image itself holds no slip; the rest can be retried.
+ * `VALIDATION_ERROR` is what an image without a readable slip QR gets.
+ */
+const NOT_A_SLIP = new Set([
+  "SLIP_NOT_FOUND",
+  "INVALID_IMAGE_FORMAT",
+  "VALIDATION_ERROR",
+])
 
 const text = z.string().nullish()
 const maskedAccount = z.object({ account: text }).nullish()

@@ -19648,7 +19648,7 @@
     "verify": "Verify slip",
     "passed": "Slip verified",
     "needsLook": "Check this slip",
-    "notSlip": "This image is not a bank slip",
+    "notSlip": "No readable slip QR in this image",
     "notChecked": "Not verified yet ({code})",
     "problems": {
       "amount": "The amount differs from the order total",

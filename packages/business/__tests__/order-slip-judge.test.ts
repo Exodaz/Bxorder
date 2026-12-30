@@ -92,6 +92,9 @@ describe("askThunder", () => {
       state: "notSlip",
       errorCode: "SLIP_NOT_FOUND",
     })
+    expect(await ask(400, refused("VALIDATION_ERROR"))).toMatchObject({
+      state: "notSlip",
+    })
     expect(await ask(403, refused("QUOTA_EXCEEDED"))).toEqual({
       state: "notChecked",
       errorCode: "QUOTA_EXCEEDED",
