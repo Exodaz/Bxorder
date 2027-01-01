@@ -6,6 +6,7 @@ import {
   workspacePermissionMiddleware,
 } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
+import { pullLiveComments } from "../lib/pull-comments"
 import {
   addLiveSaleItemRequest,
   assignLiveCommentRequest,
@@ -15,6 +16,7 @@ import {
   liveSaleBoardResource,
   liveSaleIdRequest,
   liveSaleResource,
+  pullLiveCommentsResponse,
   removeLiveSaleItemRequest,
   resolveLiveCommentRequest,
   updateLiveSaleRequest,
@@ -137,6 +139,24 @@ export const liveSalesAuthorizedAPI = {
     })
   }),
 
+  pullLiveCommentsAPI: memberAPI(
+    {
+      method: "POST",
+      path: `${base}/{id}/pull-comments`,
+      summary: "Pull a live sale's comments",
+      tags,
+    },
+    liveSaleIdRequest.extend(workspace),
+  )
+    .output(pullLiveCommentsResponse)
+    .handler(
+      async ({ input }) =>
+        await pullLiveComments({
+          workspaceId: input.workspaceId,
+          liveSaleId: input.id,
+        }),
+    ),
+
   assignLiveCommentAPI: memberAPI(
     {
       method: "POST",
@@ -144,7 +164,7 @@ export const liveSalesAuthorizedAPI = {
       summary: "Bill a live comment",
       tags,
     },
-    assignLiveCommentRequest.extend(workspace),
+    assignLiveCommentRequest.safeExtend(workspace),
   ).handler(async ({ context, input }) => {
     await liveSaleService.assign({
       ...input,

@@ -3319,6 +3319,10 @@ const handleComment = async (
   // keeps it off the `integration` queue entirely, and the replay marker lowers
   // the priority of everything the automation sends.
   if (replay) {
+    // A live sale's pull wanted the comment itself, which the sale now has.
+    if (!("automationId" in replay)) {
+      return
+    }
     await runAsMissedCommentReplay(() =>
       processCommentAutomation({
         ...automationData,

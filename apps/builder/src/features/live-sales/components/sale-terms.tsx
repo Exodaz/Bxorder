@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@chatbotx.io/ui/components/ui/checkbox"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
 import { useQuery } from "@tanstack/react-query"
@@ -16,6 +17,7 @@ export function useSaleTerms() {
   const [channelPostId, setChannelPostId] = useState("")
   const [payment, setPayment] = useState(DEFAULT_ACCOUNT)
   const [shipping, setShipping] = useState("")
+  const [useSkuCodes, setUseSkuCodes] = useState(true)
   const isCod = payment === COD
   return {
     channelPostId,
@@ -24,7 +26,10 @@ export function useSaleTerms() {
     setPayment,
     shipping,
     setShipping,
+    useSkuCodes,
+    setUseSkuCodes,
     values: {
+      useSkuCodes,
       channelPostId: channelPostId || null,
       paymentMethod: isCod ? ("cod" as const) : ("bankTransfer" as const),
       paymentAccountId: isCod || payment === DEFAULT_ACCOUNT ? null : payment,
@@ -66,6 +71,7 @@ export function BroadcastSelect({
       {(broadcasts.data?.data ?? []).map((post) => (
         <option key={post.id} value={post.id}>
           {post.liveStatus === "live" ? "● " : ""}
+          {`[${t(`postTypes.${post.contentType === "video" || post.contentType === "reel" ? post.contentType : "live"}`)}] `}
           {post.caption?.slice(0, 60) || post.id}
         </option>
       ))}
@@ -130,6 +136,14 @@ export function SaleTermsFields({
           value={terms.shipping}
         />
       </div>
+      <span className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={terms.useSkuCodes}
+          id={`${id}-sku`}
+          onCheckedChange={(on) => terms.setUseSkuCodes(on === true)}
+        />
+        <Label htmlFor={`${id}-sku`}>{t("useSkuCodes")}</Label>
+      </span>
     </>
   )
 }

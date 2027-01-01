@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e745cb53-c28c-4b3a-9cd1-5f202291ac6b",
+  "prevIds": [
+    "953813f7-137c-4024-9655-b654a0b9e4ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "LiveSale",
+        "useSkuCodes"
+      ],
+      "writes": [
+        "s|col|public.LiveSale.useSkuCodes",
+        "n|col|public.LiveSale.useSkuCodes",
+        "e|col|public.LiveSale.useSkuCodes"
+      ],
+      "reads": [
+        "n|tbl|public.LiveSale",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "LiveSale",
+        "name": "useSkuCodes",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

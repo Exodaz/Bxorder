@@ -199,7 +199,11 @@ async function settleMissedCommentReplay(job: Job<LowJobData>): Promise<void> {
   if (job.data.type !== LowJobAction.replayMissedComment) {
     return
   }
-  const { automationId } = job.data.data.replay
+  const { replay } = job.data.data
+  if (!("automationId" in replay)) {
+    return
+  }
+  const { automationId } = replay
   try {
     await commentAutomationService.finishMissedCommentReplay(automationId)
   } catch (err) {

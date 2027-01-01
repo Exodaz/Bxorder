@@ -302,11 +302,12 @@ export type IntegrationJobReceiveComment = {
       anchor?: "review"
     }
     /**
-     * Set by "process missed comments": the comment is replayed from the
-     * channel's comment list rather than a webhook, and only this automation
-     * runs on it. Absent on every webhook-driven comment.
+     * Set when the comment is replayed from the channel's comment list rather
+     * than a webhook. "Process missed comments" names the one automation that
+     * runs on it; a live sale's pull names the sale and runs none. Absent on
+     * every webhook-driven comment.
      */
-    replay?: { automationId: string }
+    replay?: { automationId: string } | { liveSaleId: string }
     /**
      * TikTok only: this run looks again at a comment whose commenter lookup
      * came back empty, so its automation was withheld. `retry` is one of the

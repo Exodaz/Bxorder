@@ -45,6 +45,8 @@ export const liveSaleModel = pgTable(
     title: text().notNull(),
     status: text().$type<LiveSaleStatus>().notNull().default("open"),
     autoCapture: boolean().notNull().default(true),
+    /** Every product's own SKU is a code, beside the items put on the sale. */
+    useSkuCodes: boolean().notNull().default(false),
     paymentMethod: text().$type<LiveSalePaymentMethod>().notNull(),
     /** A `StorePaymentAccount`; copied onto each bill when it is made. */
     paymentAccountId: bigintAsString(),

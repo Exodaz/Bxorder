@@ -8,6 +8,8 @@ import {
   inArray,
   isNull,
   ne,
+  or,
+  sql,
 } from "@chatbotx.io/database/client"
 import {
   channelPostModel,
@@ -39,6 +41,28 @@ const ofSale = (ref: SaleRef) =>
   and(
     eq(liveSaleModel.workspaceId, ref.workspaceId),
     eq(liveSaleModel.id, ref.liveSaleId),
+  )
+
+const livePostColumns = {
+  id: channelPostModel.id,
+  channel: channelPostModel.channel,
+  contentType: channelPostModel.contentType,
+  caption: channelPostModel.caption,
+  liveStatus: channelPostModel.liveStatus,
+  publishedAt: channelPostModel.publishedAt,
+}
+
+/** Broadcasts, and the videos and reels of a Facebook Page. */
+const sellablePost = (workspaceId: string) =>
+  and(
+    eq(channelPostModel.workspaceId, workspaceId),
+    or(
+      eq(channelPostModel.contentType, "live"),
+      and(
+        eq(channelPostModel.channel, "messenger"),
+        inArray(channelPostModel.contentType, ["video", "reel"]),
+      ),
+    ),
   )
 
 export const liveSaleRepository = {
@@ -89,25 +113,100 @@ export const liveSaleRepository = {
     await tx.update(liveSaleModel).set(values).where(ofSale(ref))
   },
 
-  /** The broadcasts a sale can be tied to, newest first. */
+  /** The posts a sale can be tied to: on air first, then newest. */
   async listLivePosts(workspaceId: string, tx: DatabaseClient = db) {
     return await tx
+      .select(livePostColumns)
+      .from(channelPostModel)
+      .where(sellablePost(workspaceId))
+      .orderBy(
+        sql`${channelPostModel.liveStatus} = 'live' desc nulls last`,
+        sql`${channelPostModel.publishedAt} desc nulls last`,
+      )
+      .limit(60)
+  },
+
+  /** One post a sale can be tied to, however old. */
+  async findSellablePost(
+    input: { workspaceId: string; channelPostId: string },
+    tx: DatabaseClient = db,
+  ) {
+    const [row] = await tx
       .select({
-        id: channelPostModel.id,
-        channel: channelPostModel.channel,
-        caption: channelPostModel.caption,
-        liveStatus: channelPostModel.liveStatus,
-        publishedAt: channelPostModel.publishedAt,
+        ...livePostColumns,
+        externalPostId: channelPostModel.externalPostId,
+        inboxId: channelPostModel.inboxId,
       })
       .from(channelPostModel)
       .where(
         and(
-          eq(channelPostModel.workspaceId, workspaceId),
-          eq(channelPostModel.contentType, "live"),
+          sellablePost(input.workspaceId),
+          eq(channelPostModel.id, input.channelPostId),
         ),
       )
-      .orderBy(desc(channelPostModel.publishedAt))
-      .limit(30)
+    return row
+  },
+
+  /**
+   * The active products and enabled variants whose SKU is one of `skus`
+   * (lower case). `hasVariants` marks a product that cannot be sold as itself.
+   */
+  async findBySkus(
+    input: { workspaceId: string; skus: string[] },
+    tx: DatabaseClient = db,
+  ) {
+    if (input.skus.length === 0) {
+      return []
+    }
+    const active = and(
+      eq(productModel.workspaceId, input.workspaceId),
+      eq(productModel.status, "active"),
+    )
+    const [products, variants] = await Promise.all([
+      tx
+        .select({
+          sku: sql<string>`lower(${productModel.sku})`,
+          productId: productModel.id,
+          price: productModel.price,
+          discount: productModel.discount,
+          hasVariants: sql<boolean>`exists (select 1 from ${productVariantModel} where ${productVariantModel.productId} = ${productModel.id} and ${productVariantModel.isEnabled})`,
+        })
+        .from(productModel)
+        .where(
+          and(active, inArray(sql`lower(${productModel.sku})`, input.skus)),
+        ),
+      tx
+        .select({
+          sku: sql<string>`lower(${productVariantModel.sku})`,
+          productId: productModel.id,
+          variantId: productVariantModel.id,
+          price: productModel.price,
+          variantPrice: productVariantModel.price,
+          discount: productModel.discount,
+        })
+        .from(productVariantModel)
+        .innerJoin(
+          productModel,
+          eq(productModel.id, productVariantModel.productId),
+        )
+        .where(
+          and(
+            active,
+            eq(productVariantModel.isEnabled, true),
+            inArray(sql`lower(${productVariantModel.sku})`, input.skus),
+          ),
+        ),
+    ])
+    return [
+      // A product with variants shares its SKU with none of them for sale.
+      ...products.map(({ hasVariants, ...product }) => ({
+        ...product,
+        variantId: null,
+        variantPrice: null,
+        sellable: !hasVariants,
+      })),
+      ...variants.map((variant) => ({ ...variant, sellable: true })),
+    ]
   },
 
   /** A sale's items with what the product says about each now. */
@@ -139,6 +238,36 @@ export const liveSaleRepository = {
         ),
       )
       .orderBy(asc(liveSaleItemModel.createdAt))
+  },
+
+  async updateItem(
+    input: SaleRef & { itemId: string; code?: string; price: number },
+    tx: DatabaseClient = db,
+  ) {
+    await tx
+      .update(liveSaleItemModel)
+      .set({ price: input.price, ...(input.code ? { code: input.code } : {}) })
+      .where(
+        and(
+          eq(liveSaleItemModel.workspaceId, input.workspaceId),
+          eq(liveSaleItemModel.liveSaleId, input.liveSaleId),
+          eq(liveSaleItemModel.id, input.itemId),
+        ),
+      )
+  },
+
+  /** Which of the platform's comments the sale already holds. */
+  async listExternalCommentIds(ref: SaleRef, tx: DatabaseClient = db) {
+    const rows = await tx
+      .select({ id: liveSaleCommentModel.externalCommentId })
+      .from(liveSaleCommentModel)
+      .where(
+        and(
+          eq(liveSaleCommentModel.workspaceId, ref.workspaceId),
+          eq(liveSaleCommentModel.liveSaleId, ref.liveSaleId),
+        ),
+      )
+    return new Set(rows.map((row) => row.id))
   },
 
   async insertItem(values: LiveSaleItemValues, tx: DatabaseClient = db) {

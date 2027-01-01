@@ -2,6 +2,7 @@ import {
   aiMediaJobChangedSchema,
   contactInboxThreadControlUpdatedSchema,
   contactTagsChangedSchema,
+  liveSaleChangedSchema,
   mediaLibraryFileChangedSchema,
   messageTranslationUpdatedSchema,
   pageProfileChangedSchema,
@@ -50,6 +51,7 @@ export const REALTIME_EVENT_SCHEMAS: {
   [RealtimeEventType.mediaLibraryFileChanged]: mediaLibraryFileChangedSchema,
   [RealtimeEventType.pageProfileChanged]: pageProfileChangedSchema,
   [RealtimeEventType.socialPostPlanChanged]: socialPostPlanChangedSchema,
+  [RealtimeEventType.liveSaleChanged]: liveSaleChangedSchema,
   [RealtimeEventType.messageTranslationUpdated]:
     messageTranslationUpdatedSchema,
 }

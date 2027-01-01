@@ -5,8 +5,10 @@ import {
   liveSaleRepository,
   productRepository,
 } from "@chatbotx.io/database/repositories"
+import { RealtimeEventType } from "@chatbotx.io/realtime-protocol"
 import { distributedLock } from "@chatbotx.io/redis"
 import { createId } from "@chatbotx.io/utils"
+import { discountedUnitPrice } from "@chatbotx.io/utils/money"
 import {
   IntegrationJobAction,
   integrationQueue,
@@ -14,14 +16,16 @@ import {
 import { activityLogService } from "../activity-log/service"
 import { contactInboxService } from "../contact-inbox/service"
 import { conversationService } from "../conversation/service"
+import { ecommerceSettingsService } from "../ecommerce-settings/service"
 import { ChatbotXException, notFoundException } from "../errors"
 import { logger } from "../logger"
 import { messageService } from "../message/service"
 import { buildBillText, orderBillService } from "../order/bill"
 import { billStrings } from "../order/bill-strings"
 import { type OrderActor, orderService } from "../order/service"
+import { queueWorkspaceRealtimeEvent } from "../platform/realtime-broadcast"
 import { storePaymentAccountService } from "../store-payment-account/service"
-import { matchLiveCode, normalizeLiveCode } from "./code"
+import { liveCodeCandidates, matchLiveCode, normalizeLiveCode } from "./code"
 
 const liveSaleError = (message: string) =>
   new ChatbotXException(message, "liveSaleRefused", 409)
@@ -34,6 +38,7 @@ type Item = Awaited<ReturnType<typeof liveSaleRepository.listItems>>[number]
 
 export type LiveSaleTerms = {
   autoCapture?: boolean
+  useSkuCodes?: boolean
   paymentMethod?: LiveSalePaymentMethod
   paymentAccountId?: string | null
   shippingTotal?: number
@@ -44,6 +49,18 @@ export type LiveSaleTerms = {
 const isOpenBill = (order: { status: string; paymentStatus: string }) =>
   order.paymentStatus === "unpaid" &&
   (order.status === "pending" || order.status === "accepted")
+
+/** Tells open selling screens to read the sale again; best effort. */
+const notifyChanged = async (workspaceId: string, liveSaleId: string) => {
+  try {
+    await queueWorkspaceRealtimeEvent(workspaceId, {
+      eventType: RealtimeEventType.liveSaleChanged,
+      data: { liveSaleId },
+    })
+  } catch (error) {
+    logger.warn({ err: error, liveSaleId }, "[live-sale] realtime event failed")
+  }
+}
 
 /** Units left to sell; null when the product is not counted. */
 const onHand = (item: Item) =>
@@ -217,6 +234,29 @@ class LiveSaleService {
     if (!code || input.price <= 0) {
       throw liveSaleError("An item needs a code and a price above zero.")
     }
+    // A product already selling by its SKU takes this code and price instead of
+    // standing on the sale twice.
+    const sku = (variant?.sku ?? product.sku)?.trim().toLowerCase()
+    const items = await liveSaleRepository.listItems({
+      workspaceId,
+      liveSaleId,
+    })
+    const bySku = items.find(
+      (each) =>
+        each.productId === productId &&
+        each.variantId === (variant?.id ?? null) &&
+        each.code === sku,
+    )
+    if (bySku && !items.some((each) => each !== bySku && each.code === code)) {
+      await liveSaleRepository.updateItem({
+        workspaceId,
+        liveSaleId,
+        itemId: bySku.id,
+        code,
+        price: input.price,
+      })
+      return { ...bySku, code, price: input.price }
+    }
     const item = await liveSaleRepository.insertItem({
       id: createId(),
       workspaceId,
@@ -281,6 +321,7 @@ class LiveSaleService {
           backoff: { type: "exponential", delay: 5000 },
         },
       )
+      await notifyChanged(input.workspaceId, sale.id)
     }
     return true
   }
@@ -291,21 +332,14 @@ class LiveSaleService {
       if (comment.state !== "new") {
         return
       }
-      const items = await liveSaleRepository.listItems({
-        workspaceId: ref.workspaceId,
-        liveSaleId: sale.id,
-      })
-      const match = matchLiveCode(
-        comment.text,
-        items.map((item) => item.code),
-      )
-      const item = items.find((each) => each.code === match?.code)
-      if (!(match && item)) {
+      const match = await this.matchCode(sale, comment.text)
+      if (!match) {
         await liveSaleRepository.updateUnbilledComment(ref, {
           state: "unmatched",
         })
         return
       }
+      const { item } = match
       if (!sale.autoCapture) {
         await liveSaleRepository.updateUnbilledComment(ref, {
           state: "pending",
@@ -318,10 +352,14 @@ class LiveSaleService {
     })
   }
 
-  /** A member puts a comment on an item: drag and drop, or a retried draft. */
+  /**
+   * A member puts a comment on an item: drag and drop, a retried draft, or the
+   * code typed for a customer who got it wrong (`A1`, `A1 2`).
+   */
   async assign(
     input: CommentRef & {
-      itemId: string
+      itemId?: string
+      code?: string
       quantity?: number
       actor: OrderActor
     },
@@ -330,11 +368,20 @@ class LiveSaleService {
       if (comment.orderId) {
         throw liveSaleError("This comment already has a bill.")
       }
-      const items = await liveSaleRepository.listItems({
-        workspaceId: input.workspaceId,
-        liveSaleId: sale.id,
-      })
-      const item = items.find((each) => each.id === input.itemId)
+      const typed = input.code
+        ? await this.matchCode(sale, input.code)
+        : undefined
+      if (input.code && !typed) {
+        throw liveSaleError("No item or product has this code.")
+      }
+      const item =
+        typed?.item ??
+        (
+          await liveSaleRepository.listItems({
+            workspaceId: input.workspaceId,
+            liveSaleId: sale.id,
+          })
+        ).find((each) => each.id === input.itemId)
       if (!item) {
         throw notFoundException("This item is not in the sale.")
       }
@@ -342,7 +389,7 @@ class LiveSaleService {
         sale,
         comment,
         item,
-        quantity: input.quantity ?? comment.quantity ?? 1,
+        quantity: input.quantity ?? typed?.quantity ?? comment.quantity ?? 1,
         actor: input.actor,
       })
     })
@@ -380,6 +427,9 @@ class LiveSaleService {
         throw liveSaleError("Its item is no longer in the sale.")
       }
       const quantity = comment.quantity ?? 1
+      if (item.price <= 0) {
+        throw liveSaleError("Its item has no price yet.")
+      }
       const target =
         input.decision === "merge"
           ? await this.openBill(sale, comment.contactId)
@@ -435,6 +485,83 @@ class LiveSaleService {
     })
   }
 
+  /** What a pull of the post's comments needs: where and since when. */
+  async findPullTarget(ref: SaleRef) {
+    const sale = await this.find(ref)
+    if (!(sale.status === "open" && sale.channelPostId)) {
+      throw liveSaleError("Open the sale and choose its post first.")
+    }
+    const post = await liveSaleRepository.findSellablePost({
+      workspaceId: ref.workspaceId,
+      channelPostId: sale.channelPostId,
+    })
+    if (!post) {
+      throw liveSaleError("The post of this sale is gone.")
+    }
+    return {
+      post,
+      since: sale.createdAt,
+      seenCommentIds: await liveSaleRepository.listExternalCommentIds(ref),
+    }
+  }
+
+  /**
+   * The item a line asks for and how many. The sale's own codes come first;
+   * with SKU codes on, a product's SKU puts that product on the sale.
+   */
+  private async matchCode(sale: LiveSaleModel, text: string) {
+    const ref = { workspaceId: sale.workspaceId, liveSaleId: sale.id }
+    const items = await liveSaleRepository.listItems(ref)
+    const own = matchLiveCode(
+      text,
+      items.map((item) => item.code),
+    )
+    if (own) {
+      const item = items.find((each) => each.code === own.code)
+      return item ? { item, quantity: own.quantity } : null
+    }
+    if (!sale.useSkuCodes) {
+      return null
+    }
+    const found = await liveSaleRepository.findBySkus({
+      workspaceId: sale.workspaceId,
+      skus: liveCodeCandidates(text),
+    })
+    const match = matchLiveCode(
+      text,
+      found.map((each) => each.sku),
+    )
+    const products = found.filter((each) => each.sku === match?.code)
+    const [product] = products
+    // Two things under one SKU: which was meant is for a member to say.
+    if (!(match && product?.sellable) || products.length > 1) {
+      return null
+    }
+    const isSame = (item: Item) =>
+      item.productId === product.productId &&
+      item.variantId === product.variantId
+    const onSale = items.find(isSame)
+    if (onSale) {
+      return { item: onSale, quantity: match.quantity }
+    }
+    const settings = await ecommerceSettingsService.get(sale.workspaceId)
+    // Another customer may add the same SKU at once; the code is unique.
+    await liveSaleRepository.insertItem({
+      id: createId(),
+      ...ref,
+      productId: product.productId,
+      variantId: product.variantId,
+      code: match.code,
+      price: discountedUnitPrice(
+        product.variantPrice || product.price,
+        product.discount,
+        settings.payments.currency,
+      ),
+    })
+    const item = (await liveSaleRepository.listItems(ref)).find(isSame)
+    return item ? { item, quantity: match.quantity } : null
+  }
+
   private async find(ref: SaleRef) {
     const sale = await liveSaleRepository.find(ref)
     if (!sale) {
@@ -456,9 +583,12 @@ class LiveSaleService {
       })
     }
     if (terms.channelPostId && terms.status !== "closed") {
-      const posts = await liveSaleRepository.listLivePosts(workspaceId)
-      if (!posts.some((post) => post.id === terms.channelPostId)) {
-        throw liveSaleError("Choose one of the listed live broadcasts.")
+      const post = await liveSaleRepository.findSellablePost({
+        workspaceId,
+        channelPostId: terms.channelPostId,
+      })
+      if (!post) {
+        throw liveSaleError("Choose one of the listed posts.")
       }
       const taken = await liveSaleRepository.findOpenByPost({
         workspaceId,
@@ -492,6 +622,7 @@ class LiveSaleService {
           liveSaleId: comment.liveSaleId,
         })
         await run(comment, sale)
+        await notifyChanged(ref.workspaceId, sale.id)
       },
     })
   }
@@ -537,6 +668,16 @@ class LiveSaleService {
         message: reason,
       })
     }
+    let price = item.price
+    if (price <= 0) {
+      // Put on the sale by SKU before the product had a price: read it again.
+      price = await this.priceBySku(sale, item)
+      if (price <= 0) {
+        await draft("orderNoPrice")
+        return
+      }
+    }
+    const priced = { ...item, price }
     const left = onHand(item)
     if (left !== null && left < quantity) {
       await draft("orderOutOfStock")
@@ -566,7 +707,7 @@ class LiveSaleService {
           conversationId: comment.conversationId,
           channel: contactInbox?.channel ?? null,
         },
-        items: [lineOf(item, quantity)],
+        items: [lineOf(priced, quantity)],
         paymentMethod: sale.paymentMethod,
         paymentAccountId: sale.paymentAccountId,
         shippingTotal: sale.shippingTotal,
@@ -599,6 +740,36 @@ class LiveSaleService {
       subject: `${sale.title} #${order.number}`,
     })
     await this.sendBill({ workspaceId, orderId: order.id, comment })
+  }
+
+  /** The product's price now, kept on the item once there is one. */
+  private async priceBySku(sale: LiveSaleModel, item: Item) {
+    const found = await liveSaleRepository.findBySkus({
+      workspaceId: sale.workspaceId,
+      skus: [item.code],
+    })
+    const product = found.find(
+      (each) =>
+        each.productId === item.productId && each.variantId === item.variantId,
+    )
+    if (!product) {
+      return 0
+    }
+    const settings = await ecommerceSettingsService.get(sale.workspaceId)
+    const price = discountedUnitPrice(
+      product.variantPrice || product.price,
+      product.discount,
+      settings.payments.currency,
+    )
+    if (price > 0) {
+      await liveSaleRepository.updateItem({
+        workspaceId: sale.workspaceId,
+        liveSaleId: sale.id,
+        itemId: item.id,
+        price,
+      })
+    }
+    return price
   }
 
   /**

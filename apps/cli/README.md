@@ -1782,12 +1782,13 @@ chatbotx orders slip-upload add <id> --image <base64>   # A slip the store alrea
 chatbotx orders slips verify <id> <slipId>             # Check it with the bank; a slip that passes marks the order paid
 chatbotx live-sales list                                  # CF Live sales, newest first
 chatbotx live-broadcasts list                             # Live videos a sale can read comments from
-chatbotx live-sales create --title <t> --paymentMethod cod|bankTransfer  # [--channelPostId --paymentAccountId --shippingTotal --autoCapture]
+chatbotx live-sales create --title <t> --paymentMethod cod|bankTransfer  # [--channelPostId --paymentAccountId --shippingTotal --autoCapture --useSkuCodes]
 chatbotx live-sales get <id>                              # Items (stock, reserved, available), comments, bill totals
 chatbotx live-sales update <id>                           # Only what is given; --status closed stops reading comments
 chatbotx live-sales item add <id> --productId <id> --code A1 --price <n>  # [--variantId]
 chatbotx live-sales item delete <id> <itemId>             # Bills already made stay
-chatbotx live-sales comments-assign <commentId> --itemId <id>  # Bill a comment and send it privately [--quantity]
+chatbotx live-sales pull-comments <id>                    # Read the post's comments the sale missed
+chatbotx live-sales comments-assign <commentId> --itemId <id>  # Or --code "A1 2"; bill and send privately [--quantity]
 chatbotx live-sales comments-resolve <commentId> --decision merge|separate|dismiss
 ```
 

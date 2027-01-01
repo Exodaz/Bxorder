@@ -1,0 +1,1 @@
+ALTER TABLE "LiveSale" ADD COLUMN "useSkuCodes" boolean DEFAULT false NOT NULL;

@@ -7,6 +7,9 @@ const repo = vi.hoisted(() => ({
   listOrders: vi.fn(),
   updateUnbilledComment: vi.fn(),
   setSendError: vi.fn(),
+  findBySkus: vi.fn(),
+  insertItem: vi.fn(),
+  updateItem: vi.fn(),
 }))
 const orders = vi.hoisted(() => ({
   place: vi.fn(),
@@ -41,6 +44,14 @@ vi.mock("../src/conversation/service", () => ({
 }))
 vi.mock("../src/message/service", () => ({
   messageService: { createOutgoing },
+}))
+vi.mock("../src/ecommerce-settings/service", () => ({
+  ecommerceSettingsService: {
+    get: vi.fn(async () => ({ payments: { currency: "THB" } })),
+  },
+}))
+vi.mock("../src/platform/realtime-broadcast", () => ({
+  queueWorkspaceRealtimeEvent: vi.fn(),
 }))
 vi.mock("../src/order/bill", () => ({
   buildBillText: () => "bill",
@@ -210,5 +221,133 @@ describe("liveSaleService billing", () => {
 
     expect(orders.updateItems).not.toHaveBeenCalled()
     expect(orders.place).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("liveSaleService SKU codes", () => {
+  const skuSale = { ...sale, useSkuCodes: true }
+  const product = {
+    sku: "lgb-red",
+    productId: "p2",
+    variantId: "v2",
+    price: 0,
+    variantPrice: 250,
+    discount: 0,
+    sellable: true,
+  }
+  const added = {
+    ...item,
+    id: "i2",
+    code: "lgb-red",
+    price: 250,
+    productId: "p2",
+    variantId: "v2",
+    productQuantity: 5,
+  }
+  const says = (text: string) =>
+    repo.findComment.mockResolvedValue({ ...comment, text })
+
+  beforeEach(() => {
+    repo.find.mockResolvedValue(skuSale)
+    repo.findBySkus.mockResolvedValue([product])
+    repo.listItems
+      .mockResolvedValueOnce([item])
+      .mockResolvedValue([item, added])
+  })
+
+  it("puts the product on the sale and bills it at its price", async () => {
+    says("CF LGB-RED 2")
+
+    await liveSaleService.capture(ref)
+
+    expect(repo.insertItem).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "lgb-red", price: 250 }),
+    )
+    expect(orders.place).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          { productId: "p2", variantId: "v2", quantity: 2, unitPrice: 250 },
+        ],
+      }),
+    )
+  })
+
+  it("keeps the sale's own price for a product already on it", async () => {
+    repo.listItems.mockReset()
+    repo.listItems.mockResolvedValue([{ ...added, code: "a9", price: 199 }])
+    says("lgb-red")
+
+    await liveSaleService.capture(ref)
+
+    expect(repo.insertItem).not.toHaveBeenCalled()
+    expect(orders.place).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ unitPrice: 199 })],
+      }),
+    )
+  })
+
+  it.each([
+    ["a product sold by its variants", [{ ...product, sellable: false }]],
+    ["a SKU two things share", [product, { ...product, productId: "p3" }]],
+  ])("leaves %s for a member", async (_name, found) => {
+    repo.findBySkus.mockResolvedValue(found)
+    says("lgb-red")
+
+    await liveSaleService.capture(ref)
+
+    expect(repo.insertItem).not.toHaveBeenCalled()
+    expect(orders.place).not.toHaveBeenCalled()
+    expect(repo.updateUnbilledComment).toHaveBeenCalledWith(ref, {
+      state: "unmatched",
+    })
+  })
+
+  it("drafts a product that has no price", async () => {
+    repo.findBySkus.mockResolvedValue([{ ...product, variantPrice: 0 }])
+    repo.listItems.mockReset()
+    repo.listItems
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ ...added, price: 0 }])
+    says("lgb-red")
+
+    await liveSaleService.capture(ref)
+
+    expect(orders.place).not.toHaveBeenCalled()
+    expect(repo.updateUnbilledComment).toHaveBeenCalledWith(
+      ref,
+      expect.objectContaining({ state: "draft", reason: "orderNoPrice" }),
+    )
+  })
+
+  it("does not look up SKUs when the sale has them off", async () => {
+    repo.find.mockResolvedValue(sale)
+    says("lgb-red")
+
+    await liveSaleService.capture(ref)
+
+    expect(repo.findBySkus).not.toHaveBeenCalled()
+    expect(orders.place).not.toHaveBeenCalled()
+  })
+
+  it("bills the code a member types for a comment", async () => {
+    says("lgb redd")
+
+    await liveSaleService.assign({ ...ref, code: "lgb-red 2", actor })
+
+    expect(orders.place).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ productId: "p2", quantity: 2 })],
+      }),
+    )
+  })
+
+  it("refuses a typed code nothing has", async () => {
+    repo.findBySkus.mockResolvedValue([])
+
+    await expect(
+      liveSaleService.assign({ ...ref, code: "nope", actor }),
+    ).rejects.toThrow("No item or product has this code.")
+    expect(orders.place).not.toHaveBeenCalled()
   })
 })

@@ -6,6 +6,10 @@ const QUANTITY =
 
 const normalize = (value: string) => value.normalize("NFC").trim().toLowerCase()
 
+/** What is said before a quantity at the end of a line. */
+const WITHOUT_QUANTITY =
+  /^(.+?)(?:\s*(?:x|\*|=|\+|จำนวน)\s*|\s+)\d{1,3}(?:\s*(?:ชิ้น|ตัว|อัน))?$/
+
 /** A code as it is stored and matched. */
 export const normalizeLiveCode = (code: string) => normalize(code)
 
@@ -37,5 +41,17 @@ export const matchLiveCode = (text: string, codes: readonly string[]) => {
   return (
     matchSaid(said, codes) ??
     matchSaid(said.replace(CF_PREFIX, "").trim(), codes)
+  )
+}
+
+/** Every string of `text` that could be a code, to look products up by. */
+export const liveCodeCandidates = (text: string) => {
+  const said = normalize(text).replace(PARTICLES, "").trim()
+  const candidates = [said, said.replace(CF_PREFIX, "").trim()].flatMap(
+    (each) => [each, WITHOUT_QUANTITY.exec(each)?.[1]?.trim() ?? ""],
+  )
+  // Longer than any SKU is chatter, not a code.
+  return [...new Set(candidates)].filter(
+    (each) => each.length > 0 && each.length <= 64,
   )
 }

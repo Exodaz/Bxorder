@@ -2863,6 +2863,11 @@ exports[`public API spec — operation naming guard > operation list (operationI
     "path": "/v1/live-broadcasts",
   },
   {
+    "method": "POST",
+    "operationId": "liveSales.pullComments",
+    "path": "/v1/live-sales/{id}/pull-comments",
+  },
+  {
     "method": "DELETE",
     "operationId": "liveSales.removeItem",
     "path": "/v1/live-sales/{id}/items/{itemId}",

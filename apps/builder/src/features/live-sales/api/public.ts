@@ -6,6 +6,7 @@ import {
   possibleErrorsOnLiveSale,
 } from "@/lib/orpc/orpc-error-helper"
 import { workspaceTokenAuthAPIForScope } from "@/orpc"
+import { pullLiveComments } from "../lib/pull-comments"
 import {
   addLiveSaleItemRequest,
   assignLiveCommentRequest,
@@ -15,6 +16,7 @@ import {
   liveSaleBoardResource,
   liveSaleIdRequest,
   liveSaleResource,
+  pullLiveCommentsResponse,
   removeLiveSaleItemRequest,
   resolveLiveCommentRequest,
   updateLiveSaleRequest,
@@ -45,7 +47,7 @@ export const liveSalesPublicRouter = {
       path: "/v1/live-broadcasts",
       summary: "List live broadcasts",
       description:
-        "Live videos of connected pages that a sale can read comments from.",
+        "Posts of connected accounts a sale can read comments from: live videos, and Facebook videos and reels.",
       tags,
     })
     .output(listLiveBroadcastsResponse)
@@ -155,6 +157,26 @@ export const liveSalesPublicRouter = {
         itemId: input.itemId,
       })
     }),
+
+  pullComments: workspaceTokenAuthAPI
+    .route({
+      method: "POST",
+      path: "/v1/live-sales/{id}/pull-comments",
+      summary: "Pull live sale comments",
+      description:
+        "Reads the post's comments from Facebook and queues those the sale has not seen, made since the sale opened. Use it when a comment did not arrive; matching ones are billed like any other.",
+      tags,
+    })
+    .input(liveSaleIdRequest)
+    .output(pullLiveCommentsResponse)
+    .errors(possibleErrorsOnLiveSale)
+    .handler(
+      async ({ context, input }) =>
+        await pullLiveComments({
+          workspaceId: context.workspace.id,
+          liveSaleId: input.id,
+        }),
+    ),
 
   assignComment: workspaceTokenAuthAPI
     .route({

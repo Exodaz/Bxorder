@@ -1,8 +1,9 @@
 "use client"
 
-import { Badge } from "@chatbotx.io/ui/components/ui/badge"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
+import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Switch } from "@chatbotx.io/ui/components/ui/switch"
+import { useDebouncedCallback } from "@chatbotx.io/ui/hooks/use-debounced-callback"
 import { cn } from "@chatbotx.io/ui/lib/utils"
 import {
   DndContext,
@@ -10,37 +11,33 @@ import {
   DragOverlay,
   PointerSensor,
   pointerWithin,
-  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { GripVerticalIcon, Trash2Icon } from "lucide-react"
+import { RefreshCwIcon, Trash2Icon } from "lucide-react"
 import Link from "next/link"
-import { useFormatter, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
 import { formatOrderMoney } from "@/features/orders/lib/order-money"
+import { useWorkspaceRealtimeEvents } from "@/features/realtime/use-workspace-realtime-events"
 import { orpc } from "@/lib/orpc/query"
 import type { LiveSaleBoard } from "../schema/public"
 import { AddItemForm } from "./add-item-form"
+import { CommentPanel } from "./comment-panel"
 import { BroadcastSelect } from "./sale-terms"
 
-/** How often the screen asks for new comments while a sale is open. */
-const POLL_MS = 3000
+/** Changes arrive by realtime; this only covers a dropped connection. */
+const POLL_MS = 10_000
 
-type Comment = LiveSaleBoard["comments"][number]
 type Item = LiveSaleBoard["items"][number]
-
-/** A comment a member may still put on an item. */
-const isAssignable = (comment: Comment) =>
-  !comment.orderId && comment.state !== "dismissed"
 
 /**
  * The selling screen: the live's comments on the left, the items on the right.
- * A comment is billed by itself when it matches a code, or by dragging it onto
- * an item (or choosing one in its list).
+ * A comment is billed by itself when it matches a code; a member drags the rest
+ * onto an item, or types their code.
  */
 export function LiveSaleBoardView({
   workspaceId,
@@ -54,7 +51,7 @@ export function LiveSaleBoardView({
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   )
-  const [tab, setTab] = useState<"all" | "unmatched">("all")
+  const [search, setSearch] = useState("")
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const ref = { workspaceId, id: liveSaleId }
 
@@ -73,6 +70,19 @@ export function LiveSaleBoardView({
     }),
   )
 
+  const refetch = useDebouncedCallback(
+    () => queryClient.invalidateQueries({ queryKey: boardOptions.queryKey }),
+    300,
+    1500,
+  )
+  useWorkspaceRealtimeEvents({
+    liveSaleChanged: (event) => {
+      if (event.data.liveSaleId === liveSaleId) {
+        refetch()
+      }
+    },
+  })
+
   const done = {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: boardOptions.queryKey }),
@@ -90,8 +100,21 @@ export function LiveSaleBoardView({
   const assign = useMutation(
     orpc.liveSalesAPI.assignLiveCommentAPI.mutationOptions(done),
   )
+  // The code bar reports failures itself, all of them together.
+  const assignTyped = useMutation(
+    orpc.liveSalesAPI.assignLiveCommentAPI.mutationOptions({
+      onSettled: done.onSettled,
+    }),
+  )
   const resolve = useMutation(
     orpc.liveSalesAPI.resolveLiveCommentAPI.mutationOptions(done),
+  )
+
+  const pull = useMutation(
+    orpc.liveSalesAPI.pullLiveCommentsAPI.mutationOptions({
+      ...done,
+      onSuccess: ({ queued }) => toast.success(t("pulled", { count: queued })),
+    }),
   )
 
   if (!board.data) {
@@ -106,10 +129,14 @@ export function LiveSaleBoardView({
       : String(amount)
   const isOpen = sale.status === "open"
   const busy = assign.isPending || resolve.isPending
-  const shown =
-    tab === "all"
-      ? comments
-      : comments.filter((comment) => comment.state === "unmatched")
+  const wanted = search.trim().toLowerCase()
+  const shownItems = wanted
+    ? items.filter((item) =>
+        `${item.code} ${item.name} ${item.variantLabel ?? ""}`
+          .toLowerCase()
+          .includes(wanted),
+      )
+    : items
 
   const dragged = comments.find((comment) => comment.id === draggedId)
 
@@ -153,6 +180,28 @@ export function LiveSaleBoardView({
           />
           {t("autoCapture")}
         </span>
+        <span className="flex items-center gap-2 text-sm">
+          <Switch
+            aria-label={t("useSkuCodes")}
+            checked={sale.useSkuCodes}
+            onCheckedChange={(useSkuCodes) =>
+              update.mutate({ ...ref, useSkuCodes })
+            }
+          />
+          {t("useSkuCodes")}
+        </span>
+        <Button
+          disabled={pull.isPending || !(isOpen && sale.channelPostId)}
+          onClick={() => pull.mutate({ ...ref })}
+          type="button"
+          variant="outline"
+        >
+          <RefreshCwIcon
+            aria-hidden
+            className={cn("size-4", pull.isPending && "animate-spin")}
+          />
+          {t("pull")}
+        </Button>
         <Button
           disabled={update.isPending}
           onClick={() =>
@@ -179,51 +228,18 @@ export function LiveSaleBoardView({
         sensors={sensors}
       >
         <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_1fr]">
-          <section className="space-y-2">
-            <div className="flex gap-2">
-              {(["all", "unmatched"] as const).map((key) => (
-                <Button
-                  key={key}
-                  onClick={() => setTab(key)}
-                  size="sm"
-                  type="button"
-                  variant={tab === key ? "default" : "outline"}
-                >
-                  {t(`tabs.${key}`)}
-                </Button>
-              ))}
-            </div>
-            <ul className="max-h-[70vh] space-y-2 overflow-y-auto">
-              {shown.map((comment) => (
-                <CommentRow
-                  busy={busy}
-                  comment={comment}
-                  items={items}
-                  key={comment.id}
-                  onAssign={(itemId) =>
-                    assign.mutate({
-                      workspaceId,
-                      commentId: comment.id,
-                      itemId,
-                    })
-                  }
-                  onResolve={(decision) =>
-                    resolve.mutate({
-                      workspaceId,
-                      commentId: comment.id,
-                      decision,
-                    })
-                  }
-                  workspaceId={workspaceId}
-                />
-              ))}
-              {shown.length === 0 ? (
-                <li className="text-muted-foreground text-sm">
-                  {t("noComments")}
-                </li>
-              ) : null}
-            </ul>
-          </section>
+          <CommentPanel
+            busy={busy}
+            comments={comments}
+            items={items}
+            onAssign={(commentId, code) =>
+              assignTyped.mutateAsync({ workspaceId, commentId, code })
+            }
+            onResolve={(commentId, decision) =>
+              resolve.mutate({ workspaceId, commentId, decision })
+            }
+            workspaceId={workspaceId}
+          />
 
           <section className="space-y-2">
             <AddItemForm
@@ -235,7 +251,16 @@ export function LiveSaleBoardView({
               pending={addItem.isPending}
               workspaceId={workspaceId}
             />
-            {items.map((item) => (
+            {items.length > 0 ? (
+              <Input
+                aria-label={t("searchItems")}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("searchItems")}
+                type="search"
+                value={search}
+              />
+            ) : null}
+            {shownItems.map((item) => (
               <ItemRow
                 item={item}
                 key={item.id}
@@ -265,113 +290,6 @@ function Summary({ label, value }: { label: string; value: string }) {
       <p className="text-muted-foreground text-sm">{label}</p>
       <p className="font-semibold text-2xl tabular-nums">{value}</p>
     </div>
-  )
-}
-
-function CommentRow({
-  comment,
-  items,
-  busy,
-  workspaceId,
-  onAssign,
-  onResolve,
-}: {
-  comment: Comment
-  items: Item[]
-  busy: boolean
-  workspaceId: string
-  onAssign: (itemId: string) => void
-  onResolve: (decision: "merge" | "separate" | "dismiss") => void
-}) {
-  const t = useTranslations("liveSales")
-  const format = useFormatter()
-  const canAssign = isAssignable(comment)
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: comment.id,
-    disabled: !canAssign,
-  })
-  const code = items.find((item) => item.id === comment.itemId)?.code
-
-  return (
-    <li
-      className={cn(
-        "space-y-1 rounded-lg border bg-background p-3 text-sm",
-        isDragging && "opacity-40",
-      )}
-      ref={setNodeRef}
-    >
-      <div className="flex items-center gap-2">
-        {canAssign ? (
-          <button
-            aria-label={t("drag")}
-            className="cursor-grab touch-none text-muted-foreground"
-            type="button"
-            {...attributes}
-            {...listeners}
-          >
-            <GripVerticalIcon aria-hidden className="size-4" />
-          </button>
-        ) : null}
-        <span className="truncate font-medium">{comment.customerName}</span>
-        <span className="ml-auto text-muted-foreground text-xs">
-          {format.dateTime(comment.createdAt, { timeStyle: "short" })}
-        </span>
-      </div>
-      <p className="break-words">{comment.text}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={comment.state === "ordered" ? "default" : "secondary"}>
-          {t(`states.${comment.state}`)}
-          {code ? ` · ${code.toUpperCase()} × ${comment.quantity ?? 1}` : ""}
-        </Badge>
-        {comment.orderId ? (
-          <Link
-            className="text-primary text-xs hover:underline"
-            href={`/space/${workspaceId}/orders/${comment.orderId}`}
-          >
-            #{comment.orderNumber}
-          </Link>
-        ) : null}
-        {comment.sendError ? (
-          <span className="text-destructive text-xs" title={comment.sendError}>
-            {t("notSent")}
-          </span>
-        ) : null}
-      </div>
-      {comment.state === "waitingMerge" ? (
-        <div className="flex flex-wrap gap-2">
-          {(["merge", "separate", "dismiss"] as const).map((decision) => (
-            <Button
-              disabled={busy}
-              key={decision}
-              onClick={() => onResolve(decision)}
-              size="sm"
-              type="button"
-              variant={decision === "merge" ? "default" : "outline"}
-            >
-              {t(`decisions.${decision}`)}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {canAssign && comment.state !== "waitingMerge" && items.length > 0 ? (
-        <select
-          aria-label={t("assign")}
-          className="h-8 w-full rounded-md border bg-transparent px-2 text-xs"
-          disabled={busy}
-          onChange={(event) => onAssign(event.target.value)}
-          value=""
-        >
-          <option disabled value="">
-            {t("assign")}
-          </option>
-          {items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.code.toUpperCase()} · {item.name}
-            </option>
-          ))}
-        </select>
-      ) : null}
-    </li>
   )
 }
 

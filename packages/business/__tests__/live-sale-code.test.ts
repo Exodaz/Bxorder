@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { matchLiveCode } from "../src/live-sale/code"
+import { liveCodeCandidates, matchLiveCode } from "../src/live-sale/code"
 
 const codes = ["a1", "a12", "a1-2", "cf01"]
 
@@ -28,5 +28,17 @@ describe("matchLiveCode", () => {
     "",
   ])("leaves %s alone", (text) => {
     expect(matchLiveCode(text, codes)).toBeNull()
+  })
+})
+
+describe("liveCodeCandidates", () => {
+  it("offers the line with and without its quantity and CF", () => {
+    expect(liveCodeCandidates("CF LGB-Red 2 ครับ")).toEqual(
+      expect.arrayContaining(["lgb-red", "lgb-red 2"]),
+    )
+  })
+
+  it("offers nothing for a long sentence", () => {
+    expect(liveCodeCandidates("ก".repeat(100))).toEqual([])
   })
 })

@@ -19848,6 +19848,20 @@
       "merge": "Merge into bill",
       "separate": "New bill",
       "dismiss": "Dismiss"
+    },
+    "typeCode": "Code the customer meant, e.g. A1 2",
+    "capture": "Capture",
+    "selected": "{count} selected",
+    "codeHint": "Enter to capture, ↑↓ to move",
+    "select": "Select {name}'s comment",
+    "useSkuCodes": "Use product SKUs as codes",
+    "pull": "Pull comments",
+    "pulled": "{count} comments queued",
+    "searchItems": "Search code or product",
+    "postTypes": {
+      "live": "Live",
+      "video": "Video",
+      "reel": "Reel"
     }
   }
 }

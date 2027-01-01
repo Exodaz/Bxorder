@@ -14,11 +14,16 @@ const commentId = zodBigintAsString().describe(
 )
 
 const terms = {
+  useSkuCodes: z
+    .boolean()
+    .describe(
+      "Every active product's SKU is also a code, at the product's price. Items put on the sale win.",
+    ),
   title: z.string().trim().min(1).max(200).describe("Name of the sale."),
   channelPostId: zodBigintAsString()
     .nullable()
     .describe(
-      "The live broadcast, from `liveSales.listBroadcasts`. Comments are read only when one is set.",
+      "The post (live, or a Facebook video or reel), from `liveSales.listBroadcasts`. Comments are read only when one is set.",
     ),
   autoCapture: z
     .boolean()
@@ -44,6 +49,7 @@ export const createLiveSaleRequest = z.object({
   paymentMethod: terms.paymentMethod,
   channelPostId: terms.channelPostId.optional(),
   autoCapture: terms.autoCapture.optional(),
+  useSkuCodes: terms.useSkuCodes.optional(),
   paymentAccountId: terms.paymentAccountId.optional(),
   shippingTotal: terms.shippingTotal.optional(),
 })
@@ -77,10 +83,30 @@ export const removeLiveSaleItemRequest = z.object({
   itemId: zodBigintAsString().describe("Item id, from `liveSales.get`."),
 })
 
-export const assignLiveCommentRequest = z.object({
-  commentId,
-  itemId: zodBigintAsString().describe("Item id, from `liveSales.get`."),
-  quantity: z.number().int().min(1).max(999).optional().describe("Units."),
+export const assignLiveCommentRequest = z
+  .object({
+    commentId,
+    itemId: zodBigintAsString()
+      .optional()
+      .describe("Item id, from `liveSales.get`. Give this or `code`."),
+    code: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .optional()
+      .describe(
+        "A code as a customer types it, e.g. `A1 2`, or a SKU when the sale uses SKU codes.",
+      ),
+    quantity: z.number().int().min(1).max(999).optional().describe("Units."),
+  })
+  .refine((value) => Boolean(value.itemId) !== Boolean(value.code), {
+    message: "Give either `itemId` or `code`.",
+    path: ["code"],
+  })
+
+export const pullLiveCommentsResponse = z.object({
+  queued: z.number().describe("Comments queued to be read."),
 })
 
 export const resolveLiveCommentRequest = z.object({
@@ -98,6 +124,7 @@ export const liveSaleResource = z.object({
   status: z.enum(liveSaleStatuses),
   channelPostId: z.string().nullable(),
   autoCapture: z.boolean(),
+  useSkuCodes: z.boolean(),
   paymentMethod: z.enum(liveSalePaymentMethods),
   paymentAccountId: z.string().nullable(),
   shippingTotal: z.number(),
@@ -114,6 +141,7 @@ export const listLiveBroadcastsResponse = z.object({
     z.object({
       id: z.string(),
       channel: z.string(),
+      contentType: z.string().nullable(),
       caption: z.string().nullable(),
       liveStatus: z.string().nullable(),
       publishedAt: z.date().nullable(),

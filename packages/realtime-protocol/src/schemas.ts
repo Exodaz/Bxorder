@@ -28,6 +28,7 @@ export const RealtimeEventType = {
   mediaLibraryFileChanged: "mediaLibraryFileChanged",
   pageProfileChanged: "pageProfileChanged",
   socialPostPlanChanged: "socialPostPlanChanged",
+  liveSaleChanged: "liveSaleChanged",
 } as const
 
 type RealtimeEventTypeValue =
@@ -63,6 +64,7 @@ export const EVENT_DELIVERY = {
   [RealtimeEventType.mediaLibraryFileChanged]: "workspace",
   [RealtimeEventType.pageProfileChanged]: "workspace",
   [RealtimeEventType.socialPostPlanChanged]: "workspace",
+  [RealtimeEventType.liveSaleChanged]: "workspace",
 } as const satisfies Record<RealtimeEventTypeValue, RealtimeEventDelivery>
 
 const guestRealtimeEventTypes = new Set<RealtimeEventTypeValue>([
@@ -661,6 +663,13 @@ export type SocialPostPlanChangedData = z.infer<
   typeof socialPostPlanChangedSchema
 >
 
+/** A live sale's comments or bills changed; the screen reads the sale again. */
+export const liveSaleChangedSchema = z.object({ liveSaleId: z.string() })
+export type RealtimeEventLiveSaleChanged = {
+  eventType: typeof RealtimeEventType.liveSaleChanged
+  data: z.infer<typeof liveSaleChangedSchema>
+}
+
 export type RealtimeEventSocialPostPlanChanged = {
   eventType: typeof RealtimeEventType.socialPostPlanChanged
   data: SocialPostPlanChangedData
@@ -727,6 +736,7 @@ type AllRealtimeEventData =
   | RealtimeEventMediaLibraryFileChanged
   | RealtimeEventPageProfileChanged
   | RealtimeEventSocialPostPlanChanged
+  | RealtimeEventLiveSaleChanged
 
 type RealtimeConversationScopedEventData = Extract<
   AllRealtimeEventData,

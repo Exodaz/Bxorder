@@ -109,7 +109,7 @@ export type LowJobReplayMissedComment = {
   type: typeof LowJobAction.replayMissedComment
   data: IntegrationJobReceiveComment["data"] & {
     workspaceId: string
-    replay: { automationId: string }
+    replay: { automationId: string } | { liveSaleId: string }
   }
 }
 
