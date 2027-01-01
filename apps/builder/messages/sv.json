@@ -19862,6 +19862,12 @@
       "live": "Live",
       "video": "Video",
       "reel": "Reel"
-    }
+    },
+    "reasons": {
+      "orderOutOfStock": "Out of stock",
+      "orderNoPrice": "No price yet"
+    },
+    "setPrice": "Set price",
+    "removeOverride": "Remove from the list (its SKU still sells)"
   }
 }

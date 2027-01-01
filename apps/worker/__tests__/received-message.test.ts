@@ -8143,6 +8143,35 @@ describe("contact source taxonomy", () => {
     )
   })
 
+  test("a live sale's pulled comment runs no comment automation", async () => {
+    await receiveComment({
+      integrationType: "messenger",
+      integrationIdentifier: "inbox-1",
+      commentData: {
+        commentId: "comment-pulled-1",
+        fromId: "commenter-1",
+        fromName: "Commenter",
+        message: "a1",
+        postId: "post-1",
+        createdTime: 1_783_674_105,
+      },
+      replay: { liveSaleId: "sale-1" },
+    })
+
+    expect(mockCreateOrUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sourceId: "comment-pulled-1",
+        createdAt: new Date(1_783_674_105 * 1000),
+      }),
+    )
+    expect(mockProcessCommentAutomation).not.toHaveBeenCalled()
+    expect(mockIntegrationQueueAdd).not.toHaveBeenCalledWith(
+      "processCommentAutomation",
+      expect.anything(),
+      expect.anything(),
+    )
+  })
+
   test("uses attempts=1 when enqueueing Threads comment automation", async () => {
     vi.mocked(
       integrationService.identifyInboxAndIntegrationAuthFromIdentifier,

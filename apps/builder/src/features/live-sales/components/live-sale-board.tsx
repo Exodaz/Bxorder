@@ -265,7 +265,19 @@ export function LiveSaleBoardView({
                 item={item}
                 key={item.id}
                 money={money}
+                onPrice={(price) =>
+                  addItem.mutate({
+                    ...ref,
+                    productId: item.productId,
+                    variantId: item.variantId,
+                    code: item.code,
+                    price,
+                  })
+                }
                 onRemove={() => removeItem.mutate({ ...ref, itemId: item.id })}
+                removeLabel={t(
+                  sale.useSkuCodes ? "removeOverride" : "removeItem",
+                )}
               />
             ))}
           </section>
@@ -296,11 +308,15 @@ function Summary({ label, value }: { label: string; value: string }) {
 function ItemRow({
   item,
   money,
+  removeLabel,
   onRemove,
+  onPrice,
 }: {
   item: Item
   money: (amount: number) => string
+  removeLabel: string
   onRemove: () => void
+  onPrice: (price: number) => void
 }) {
   const t = useTranslations("liveSales")
   const { setNodeRef, isOver } = useDroppable({ id: item.id })
@@ -350,14 +366,43 @@ function ItemRow({
         ))}
       </dl>
       <Button
-        aria-label={t("removeItem")}
+        aria-label={removeLabel}
         onClick={onRemove}
         size="icon"
+        title={removeLabel}
         type="button"
         variant="ghost"
       >
         <Trash2Icon aria-hidden className="size-4" />
       </Button>
+      {item.price <= 0 ? (
+        <form
+          className="flex basis-full items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const price = Number(new FormData(event.currentTarget).get("price"))
+            if (price > 0) {
+              onPrice(price)
+            }
+          }}
+        >
+          <span className="text-destructive text-xs">
+            {t("reasons.orderNoPrice")}
+          </span>
+          <Input
+            aria-label={t("price")}
+            className="ml-auto w-28"
+            min={0.01}
+            name="price"
+            required
+            step="any"
+            type="number"
+          />
+          <Button size="sm" type="submit">
+            {t("setPrice")}
+          </Button>
+        </form>
+      ) : null}
     </div>
   )
 }

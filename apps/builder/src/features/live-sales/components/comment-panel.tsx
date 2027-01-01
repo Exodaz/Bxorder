@@ -291,6 +291,13 @@ function CommentRow({
           </span>
         ) : null}
       </div>
+      {comment.state === "draft" && comment.reason ? (
+        <p className="text-destructive text-xs">
+          {t.has(`reasons.${comment.reason}`)
+            ? t(`reasons.${comment.reason}`)
+            : comment.reason}
+        </p>
+      ) : null}
       {comment.state === "waitingMerge" ? (
         <div className="flex flex-wrap gap-2">
           {(["merge", "separate", "dismiss"] as const).map((decision) => (

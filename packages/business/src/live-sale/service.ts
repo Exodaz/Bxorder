@@ -553,7 +553,7 @@ class LiveSaleService {
       variantId: product.variantId,
       code: match.code,
       price: discountedUnitPrice(
-        product.variantPrice || product.price,
+        product.variantPrice ?? product.price,
         product.discount,
         settings.payments.currency,
       ),
@@ -757,7 +757,7 @@ class LiveSaleService {
     }
     const settings = await ecommerceSettingsService.get(sale.workspaceId)
     const price = discountedUnitPrice(
-      product.variantPrice || product.price,
+      product.variantPrice ?? product.price,
       product.discount,
       settings.payments.currency,
     )

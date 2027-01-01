@@ -144,7 +144,7 @@ export const liveSalesPublicRouter = {
       path: "/v1/live-sales/{id}/items/{itemId}",
       summary: "Remove live sale item",
       description:
-        "Stops selling the item. Bills already made for it stay as they are.",
+        "Takes the item off the sale. Bills already made for it stay as they are. With `useSkuCodes` on, a later comment naming the product's SKU adds it back at the product's price.",
       successStatus: 204,
       tags,
     })
